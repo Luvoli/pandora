@@ -1370,11 +1370,12 @@ async function whoAmI(){ if(ME) return ME;
   const [{data:{session}},{data}]=await Promise.all([sb.auth.getSession(),sb.from('lists').select('state').eq('id','config').maybeSingle()]);
   const uid=session&&session.user&&session.user.id; ME=((data&&data.state&&data.state.uid)||{})[uid]||null; return ME; }
 async function loadMatch(){ const {data,error}=await sb.from('lists').select('id,state').in('id',['match','match_s','match_w']); if(error) throw error;
-  (data||[]).forEach(r=>{ if(r.id==='match') MATCH=r.state||{deck:[],at:0}; else MV[r.id.slice(6)]=r.state||{}; }); }
+  (data||[]).forEach(r=>{ if(r.id==='match'){ const st=r.state||{deck:[],at:0}, keep=MATCH.at===st.at&&MATCH.roll&&(!st.roll||st.roll.t<MATCH.roll.t)?MATCH.roll:null; MATCH=keep?{...st,roll:keep}:st; } else MV[r.id.slice(6)]=r.state||{}; }); }
 function subMatch(){ if(mChan) return;
   mChan=sb.channel('match-live').on('postgres_changes',{event:'*',schema:'public',table:'lists'},p=>{ const r=p.new; if(!r||!/^match(_[sw])?$/.test(r.id)) return;
     const st=r.state||{}, open=$('#nightDlg').open&&nView==='match';
-    if(r.id==='match'){ if((st.at||0)===MATCH.at) return; MATCH=st.deck?st:{deck:[],at:0}; matchDot(); if(open) matchDraw(); return; } // nouveau match lancé par l'autre
+    if(r.id==='match'){ if((st.at||0)===MATCH.at){ // même match : peut-être un tirage fait par l'autre
+        if(st.roll&&(!MATCH.roll||st.roll.t>MATCH.roll.t)){ MATCH={...MATCH,roll:st.roll}; if($('#nightDlg').open&&(nView==='match'||(nView==='res'&&nFree==='match'))) showRoll(true); } return; } MATCH=st.deck?st:{deck:[],at:0}; matchDot(); if(open) matchDraw(); return; } // nouveau match lancé par l'autre
     const k=r.id.slice(6);
     if(k===ME){ if(mSaving||mPend||(MV[ME]&&MV[ME].sid===st.sid)) return; MV[ME]=st; matchDot(); if(open) matchDraw(); return; } // écho de mes propres votes : on garde la version locale
     MV[k]=st; matchDot(); if(!open) return;
@@ -1403,6 +1404,15 @@ async function newMatch(){
   const r=await Promise.all([sb.from('lists').upsert({id:'match',state:MATCH}),sb.from('lists').upsert({id:'match_'+ME,state:MV[ME]})]);
   const e=r.find(x=>x.error); if(e) dbFail(e.error);
 }
+// tirage partagé : celui qui clique choisit, l'autre voit le même résultat en direct
+function showRoll(fromOther){ const r=MATCH.roll; if(!r||!items.has(r.id)) return; nFree='match'; nPick=r.id; nightShow(r.id,matchPool());
+  if(fromOther&&r.by&&r.by!==ME) toast(nm(r.by)+' a lancé le tirage 🎲'); }
+async function matchRoll(pick){
+  const pool=matchPool().map(([id])=>id); if(!pool.length) return; const prev=MATCH.roll||{};
+  let seen=(prev.seen||[]).filter(id=>pool.includes(id)), id=pick;
+  if(!id){ let cand=pool.filter(x=>!seen.includes(x)); if(!cand.length){ seen=[]; cand=pool.filter(x=>x!==prev.id); if(!cand.length) cand=pool; } id=cand[Math.floor(Math.random()*cand.length)]; }
+  MATCH={...MATCH,roll:{id,t:Date.now(),by:ME,seen:[...seen.filter(x=>x!==id),id]}}; showRoll(false);
+  const {error}=await sb.from('lists').upsert({id:'match',state:MATCH}); if(error) dbFail(error); }
 async function openMatch(){ nView='match';
   $('#nightBody').innerHTML='<div class="nhead"><h2>Match <em>à deux</em></h2><button type="button" class="nx" id="nClose" aria-label="Fermer">×</button></div><p class="nsub">Chargement…</p>';
   try{ await whoAmI(); await loadMatch(); subMatch(); }catch(e){ $('#nightBody .nsub').textContent='Impossible de charger le match, réessaie.'; return; }
@@ -1433,7 +1443,7 @@ function matchDraw(){
     <button type="button" class="nreset nback" id="mUndo2">↩ Revenir sur mon dernier vote</button>`; return; }
   body.innerHTML=head+status+(res.length?`<div class="mwin"><div class="mheart pop">💞</div><b>${res.length>1?res.length+' matchs !':'1 match !'}</b><p>${res.length>1?'Vous êtes d\'accord sur ces titres :':'Vous êtes d\'accord sur ce titre :'}</p></div>
     <div class="mres">${res.map(id=>{ const o=items.get(id); return `<button type="button" class="mr" data-mid="${id}">${o.p?`<img src="${IMG}w185${o.p}" alt="">`:`<span class="ph">${esc(o.t.charAt(0))}</span>`}<b>${esc(o.t)}</b></button>`; }).join('')}</div>
-    <div class="nacts">${res.length>1?`<button type="button" class="ngo" id="mRoll">🎲 Départager au hasard</button>`:''}</div>`
+    <div class="nacts">${MATCH.roll&&res.includes(MATCH.roll.id)?`<button type="button" class="nagain" id="mShowRoll">🎲 Tiré : ${esc(items.get(MATCH.roll.id).t)}</button>`:''}${res.length>1?`<button type="button" class="ngo" id="mRoll">🎲 ${MATCH.roll?'Relancer le tirage':'Départager au hasard'}</button>`:''}</div>`
     :`<div class="mwin"><div class="mheart">🙃</div><b>Aucun match</b><p>Vous n'avez dit oui à aucun titre en commun. On en relance un ?</p></div>`)
     +`<div class="mfoot"><button type="button" class="nreset" id="mFilters">changer les envies</button><button type="button" class="nagain" id="mNew">${mArm?'Sûr ? Ça efface ce match':'↻ Nouveau match'}</button></div>`;
 }
@@ -1517,7 +1527,7 @@ $('#nightDlg').addEventListener('click',e=>{
   if(b.id==='nClose') d.close();
   else if(b.id==='nLucky') nightRoll(true);
   else if(b.id==='nGo') nightRoll(false);
-  else if(b.id==='nAgain') nightRoll(nFree);
+  else if(b.id==='nAgain'){ if(nFree==='match') matchRoll(); else nightRoll(nFree); }
   else if(b.id==='nBack'){ if(nFree==='match') openMatch(); else { nView='pick'; nightDraw(); } }
   else if(b.id==='nMatch') openMatch();
   else if(b.id==='mFilters'){ nView='pick'; nightDraw(); }
@@ -1525,8 +1535,9 @@ $('#nightDlg').addEventListener('click',e=>{
   else if(b.id==='mYes'||b.id==='mNo'){ const c=$('#mDeck .mcard.top'); if(c) fly(c,b.id==='mYes',c.dataset.id); }
   else if(b.id==='mUndo'||b.id==='mUndo2') undoVote();
   else if(b.id==='mTrl'){ const c=$('#mDeck .mcard.top'); if(c) openTrailer(c.dataset.id); }
-  else if(b.id==='mRoll') nightRoll('match');
-  else if(b.dataset.mid){ nFree='match'; nPick=b.dataset.mid; nightShow(b.dataset.mid,matchPool()); }
+  else if(b.id==='mRoll') matchRoll();
+  else if(b.id==='mShowRoll') showRoll(false);
+  else if(b.dataset.mid) matchRoll(b.dataset.mid);
   else if(b.id==='nTr') openTrailer(nPick);
   else if(b.id==='nReset'){ NF.type=NF.orig=NF.era=NF.time=NF.who='all'; NF.ge.clear(); nightDraw(); }
   else if(b.id==='nOk'){ const id=nPick, o=items.get(id); d.close(); if(!o) return;
