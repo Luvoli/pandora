@@ -406,7 +406,10 @@ async function graduateCine(){
 async function migrateStream(){ if(readOnly||mode!=='db') return; for(const [id,o] of [...items.entries()]) if(o.c==='cine'&&o.k==='s') await patch(id,{c:'stream',k:'',r:lastRank('stream')+1000},true); }
 /* ---------- complète tout seul les fiches incomplètes (affiche, date, année, réalisateur) ---------- */
 let refreshing=false;
-function streamOnly(rd){ const all=((rd&&rd.results)||[]).flatMap(x=>x.release_dates||[]); return all.some(r=>r.type===4)&&!all.some(r=>r.type===2||r.type===3); }
+function streamOnly(rd){ const res=(rd&&rd.results)||[], so=l=>l.some(r=>r.type===4)&&!l.some(r=>r.type===2||r.type===3);
+  // la France d'abord : un film en salles aux États-Unis mais directement sur Netflix chez nous compte comme streaming
+  const fr=((res.find(x=>x.iso_3166_1==='FR')||{}).release_dates||[]).filter(r=>r.type>=2&&r.type<=4);
+  return fr.length?so(fr):so(res.flatMap(x=>x.release_dates||[])); }
 function digitalDate(rd){ const res=(rd&&rd.results)||[], pick=x=>((x&&x.release_dates||[]).find(r=>r.type===4)||{}).release_date||'';
   const fr=pick(res.find(x=>x.iso_3166_1==='FR')); if(fr) return fr.slice(0,10);
   return res.map(pick).filter(Boolean).map(x=>x.slice(0,10)).sort()[0]||''; }
