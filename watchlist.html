@@ -402,13 +402,13 @@ body.out .top,body.out main,body.out .add,body.out #sync{display:none}
 .rbanner .rgo{margin-left:auto;font-weight:700;color:#f2c46d;font-size:14px;white-space:nowrap}
 #recapDlg{width:min(620px,100%)}
 dialog .sheet{overflow-x:hidden}
-.rsolo summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.rsolo summary::-webkit-details-marker{display:none}
-.rsolo summary::after{content:"▾";margin-left:auto;color:var(--mut)}
-.rsolo[open] summary::after{content:"▴"}
-.rsolo summary span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:700}
-.rsolo summary small{color:var(--mut);font-size:12px}
-.rsolo>div{margin-top:12px}.rsolo>div>span{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
+.rsolo .sgrid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:10px}
+.rsolo .scard{border:1px solid rgba(242,196,109,.25);border-radius:14px;padding:12px;background:rgba(255,255,255,.03)}
+.rsolo .sh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.rsolo .sh b{font:400 22px/1 var(--disp);letter-spacing:.02em}
+.rsolo .sh em{font:400 30px/1 var(--disp);font-style:normal;color:#f2c46d}
+.rsolo .scard p{margin:6px 0 10px;font-size:13px;color:var(--mut);line-height:1.45}
+.rsolo .rwall{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
 #recapDlg::backdrop{background:rgba(6,5,4,.85);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 #recapDlg .sheet{border-top-color:#f2c46d;max-height:min(92vh,900px);overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(70% 30% at 50% 0%,rgba(242,196,109,.16),transparent 70%),var(--paper)}
 @media(min-width:600px){#recapDlg .sheet{border-color:#f2c46d}}
@@ -1446,8 +1446,13 @@ function topOf(arr,k=1){ const m=new Map(); arr.forEach(x=>{ if(x) m.set(x,(m.ge
 function openRecap(y){
   y=+y||recapDefault(); const L=seenIn(y).sort((a,b)=>a.vt-b.vt), d=$('#recapDlg'), ys=recapYears();
   const solo=k=>seenAll(y).filter(o=>o[k]&&!(o.w&&o.s)).sort((a,b)=>b.vt-a.vt);
-  const soloHtml=['w','s'].map(k=>{ const S=solo(k); return S.length?`<div><span>${esc(nm(k))} · ${plural(S.length,'titre','titres')}</span><div class="rwall">${S.map(o=>`<span title="${esc(o.t)}">${o.p?`<img src="${IMG}w185${o.p}" alt="">`:`<span class="ph">${esc(o.t.charAt(0))}</span>`}</span>`).join('')}</div></div>`:''; }).join('');
-  const soloSec=soloHtml?`<details class="rsec rsolo"><summary><span>Vus chacun de son côté</span><small>pas comptés dans le récap</small></summary>${soloHtml}</details>`:'';
+  // mini récap solo : ce que chacun a vu de son côté, à part du récap commun
+  const soloCard=k=>{ const S=solo(k); if(!S.length) return ''; const f=S.filter(o=>!isTv(o)), se=S.filter(o=>isTv(o)&&o.c!=='anime'), an=S.filter(o=>o.c==='anime');
+    const hh=Math.round(f.reduce((a,o)=>a+(o.rt||0),0)/60), tg=topOf(S.flatMap(o=>o.ge||[]),1)[0];
+    const bits=[f.length&&plural(f.length,'film','films'),se.length&&plural(se.length,'série','séries'),an.length&&plural(an.length,'animé','animés'),hh&&hh+' h de films'].filter(Boolean).join(' · ');
+    return `<div class="scard"><div class="sh"><b>${esc(nm(k))}</b><em>${S.length}</em></div><p>${bits}${tg&&GLAB[tg[0]]?`<br>Genre favori : ${GLAB[tg[0]][1]} ${GLAB[tg[0]][0]}`:''}</p><div class="rwall">${S.map(o=>`<span title="${esc(o.t)}">${o.p?`<img src="${IMG}w185${o.p}" alt="">`:`<span class="ph">${esc(o.t.charAt(0))}</span>`}</span>`).join('')}</div></div>`; };
+  const soloHtml=soloCard('w')+soloCard('s');
+  const soloSec=soloHtml?`<div class="rsec rsolo"><span>En solo</span><p class="rnote">Ce que chacun a vu de son côté (à part du récap à deux).</p><div class="sgrid2">${soloHtml}</div></div>`:'';
   const films=L.filter(o=>!isTv(o)), series=L.filter(o=>isTv(o)&&o.c!=='anime'), animes=L.filter(o=>o.c==='anime');
   const mins=films.reduce((a,o)=>a+(o.rt||0),0), h=Math.round(mins/60);
   const byM=Array(12).fill(0); L.forEach(o=>byM[new Date(o.vt).getMonth()]++); const mx=Math.max(1,...byM), bestM=byM.indexOf(Math.max(...byM));
