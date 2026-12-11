@@ -401,6 +401,13 @@ body.out .top,body.out main,body.out .add,body.out #sync{display:none}
 .rbanner small{color:var(--mut);font-size:12.5px}
 .rbanner .rgo{margin-left:auto;font-weight:700;color:#f2c46d;font-size:14px;white-space:nowrap}
 #recapDlg{width:min(620px,100%)}
+.rsolo summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.rsolo summary::-webkit-details-marker{display:none}
+.rsolo summary::after{content:"▾";margin-left:auto;color:var(--mut)}
+.rsolo[open] summary::after{content:"▴"}
+.rsolo summary span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:700}
+.rsolo summary small{color:var(--mut);font-size:12px}
+.rsolo>div{margin-top:12px}.rsolo>div>span{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
 #recapDlg::backdrop{background:rgba(6,5,4,.85);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 #recapDlg .sheet{border-top-color:#f2c46d;max-height:min(92vh,900px);overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(70% 30% at 50% 0%,rgba(242,196,109,.16),transparent 70%),var(--paper)}
 @media(min-width:600px){#recapDlg .sheet{border-color:#f2c46d}}
@@ -1426,27 +1433,33 @@ document.addEventListener('keydown',e=>{ if(!$('#nightDlg').open||nView!=='match
   if(e.key==='ArrowRight') fly(c,true,c.dataset.id); else if(e.key==='ArrowLeft') fly(c,false,c.dataset.id); });
 /* ---------- Notre année : récap des titres cochés « vu » ---------- */
 const MOIS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
-const seenIn=y=>[...items.values()].filter(o=>o.v&&o.vt&&new Date(o.vt).getFullYear()===y);
-function recapYears(){ const s=new Set([...items.values()].filter(o=>o.v&&o.vt).map(o=>new Date(o.vt).getFullYear())); s.add(new Date().getFullYear()); return [...s].sort((a,b)=>b-a); }
-function recapBanner(){ const y=new Date().getFullYear(), n=seenIn(y).length;
-  return `<button type="button" class="rbanner" data-recap="${y}"><span class="ri">✦</span><span><b>Notre année ${y}</b><small>${n?plural(n,'titre vu','titres vus')+' depuis janvier':'Le récap se remplit à chaque titre coché « vu »'}</small></span><span class="rgo">Voir ›</span></button>`; }
+// le récap commun ne compte que les titres vus à deux (S et W cochés) ; le reste va dans « chacun de son côté »
+const seenAll=y=>[...items.values()].filter(o=>o.v&&o.vt&&new Date(o.vt).getFullYear()===y);
+const seenIn=y=>seenAll(y).filter(o=>o.w&&o.s);
+// du 1er au 15 janvier, on garde l'année qui vient de se finir
+function recapDefault(){ const d=new Date(); return d.getMonth()===0&&d.getDate()<=15?d.getFullYear()-1:d.getFullYear(); }
+function recapYears(){ const s=new Set([...items.values()].filter(o=>o.v&&o.vt).map(o=>new Date(o.vt).getFullYear())); s.add(new Date().getFullYear()); s.add(recapDefault()); return [...s].sort((a,b)=>b-a); }
+function recapBanner(){ const y=recapDefault(), n=seenIn(y).length, late=y<new Date().getFullYear();
+  return `<button type="button" class="rbanner" data-recap="${y}"><span class="ri">✦</span><span><b>Notre année ${y}</b><small>${late?'Encore ici jusqu\'au 15 janvier · ':''}${n?plural(n,'titre vu','titres vus')+' ensemble':'Le récap se remplit avec ce que vous voyez à deux'}</small></span><span class="rgo">Voir ›</span></button>`; }
 function topOf(arr,k=1){ const m=new Map(); arr.forEach(x=>{ if(x) m.set(x,(m.get(x)||0)+1); }); return [...m.entries()].sort((a,b)=>b[1]-a[1]).slice(0,k); }
 function openRecap(y){
-  y=+y||new Date().getFullYear(); const L=seenIn(y).sort((a,b)=>a.vt-b.vt), d=$('#recapDlg'), ys=recapYears();
+  y=+y||recapDefault(); const L=seenIn(y).sort((a,b)=>a.vt-b.vt), d=$('#recapDlg'), ys=recapYears();
+  const solo=k=>seenAll(y).filter(o=>o[k]&&!(o.w&&o.s)).sort((a,b)=>b.vt-a.vt);
+  const soloHtml=['w','s'].map(k=>{ const S=solo(k); return S.length?`<div><span>${esc(nm(k))} · ${plural(S.length,'titre','titres')}</span><div class="rwall">${S.map(o=>`<span title="${esc(o.t)}">${o.p?`<img src="${IMG}w185${o.p}" alt="">`:`<span class="ph">${esc(o.t.charAt(0))}</span>`}</span>`).join('')}</div></div>`:''; }).join('');
+  const soloSec=soloHtml?`<details class="rsec rsolo"><summary><span>Vus chacun de son côté</span><small>pas comptés dans le récap</small></summary>${soloHtml}</details>`:'';
   const films=L.filter(o=>!isTv(o)), series=L.filter(o=>isTv(o)&&o.c!=='anime'), animes=L.filter(o=>o.c==='anime');
   const mins=films.reduce((a,o)=>a+(o.rt||0),0), h=Math.round(mins/60);
   const byM=Array(12).fill(0); L.forEach(o=>byM[new Date(o.vt).getMonth()]++); const mx=Math.max(1,...byM), bestM=byM.indexOf(Math.max(...byM));
   const gen=topOf(L.flatMap(o=>o.ge||[]),3), dir=topOf(films.flatMap(o=>(o.i||'').split(/,\s*/)),1).filter(x=>x[1]>1);
   const og=topOf(L.map(o=>{ const g=originOf(o); return !g?null:g.fr?'🇫🇷 France':g.jp?'🇯🇵 Japon':g.kr?'🇰🇷 Corée':g.us?'🇺🇸 États-Unis / R.-U.':'🌍 Ailleurs'; }),4);
   const oldest=films.filter(o=>yearNum(o)).sort((a,b)=>yearNum(a)-yearNum(b))[0];
-  const both=L.filter(o=>o.w&&o.s).length;
   const tile=(big,lab,cls='')=>`<div class="rt ${cls}"><b data-n="${typeof big==='number'?big:''}">${typeof big==='number'?0:esc(big)}</b><span>${lab}</span></div>`;
   const poster=o=>o.p?`<img src="${IMG}w185${o.p}" alt="">`:`<span class="ph">${esc(o.t.charAt(0))}</span>`;
   $('#recapBody').innerHTML=`
   <div class="nhead"><h2>Notre année <em>${y}</em></h2><button type="button" class="nx" id="rClose" aria-label="Fermer">×</button></div>
   ${ys.length>1?`<div class="nch ryears">${ys.map(x=>`<button type="button" data-ry="${x}" class="${x===y?'on':''}">${x}</button>`).join('')}</div>`:''}
-  ${!L.length?`<div class="rempty"><div class="mheart">🎬</div><p>Aucun titre coché « vu » en ${y} pour l'instant.<br>Chaque titre coché s'ajoute ici tout seul, avec sa date.</p></div>`:`
-  <div class="rhero"><b data-n="${L.length}">0</b><span>${L.length>1?'titres vus ensemble ou chacun de son côté':'titre vu'}</span></div>
+  ${!L.length?`<div class="rempty"><div class="mheart">🎬</div><p>Aucun titre vu à deux en ${y} pour l'instant.<br>Un titre compte ici quand il est coché « vu » et que S et W sont cochés tous les deux.</p></div>${soloSec}`:`
+  <div class="rhero"><b data-n="${L.length}">0</b><span>${L.length>1?'titres vus ensemble':'titre vu ensemble'}</span></div>
   <div class="rgrid">${tile(films.length,films.length>1?'films':'film')}${tile(series.length,series.length>1?'séries':'série')}${tile(animes.length,animes.length>1?'animés':'animé')}${tile(h,'heures de films','gold')}</div>
   <div class="rsec"><span>Mois par mois</span><div class="rbars">${byM.map((v,i)=>`<div class="${i===bestM&&v?'best':''}" style="--i:${i}"><i style="--h:${Math.round(v/mx*100)}%"></i><small>${['jan','fév','mar','avr','mai','juin','juil','août','sep','oct','nov','déc'][i]}</small><em>${v||''}</em></div>`).join('')}</div>
     ${byM[bestM]?`<p class="rnote">Le mois le plus chargé : <b>${['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'][bestM]}</b> (${plural(byM[bestM],'titre','titres')}).</p>`:''}</div>
@@ -1455,11 +1468,11 @@ function openRecap(y){
     ${og.length?`<div><span>D'où ça vient</span><p>${og.map(([k,n])=>`${k} <b>${n}</b>`).join(' · ')}</p></div>`:''}
     ${dir.length?`<div><span>Réalisateur le plus vu</span><p><b>${esc(dir[0][0])}</b> · ${dir[0][1]} films</p></div>`:''}
     ${oldest?`<div><span>Le plus ancien</span><p><b>${esc(oldest.t)}</b> (${yearNum(oldest)})</p></div>`:''}
-    <div><span>Sur la liste de vous deux</span><p><b>${both}</b> sur ${L.length}</p></div>
   </div>
   <div class="rsec"><span>Premier et dernier de l'année</span><div class="rfl"><div>${poster(L[0])}<small>${new Date(L[0].vt).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}</small><b>${esc(L[0].t)}</b></div>${L.length>1?`<div>${poster(L[L.length-1])}<small>${new Date(L[L.length-1].vt).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}</small><b>${esc(L[L.length-1].t)}</b></div>`:''}</div></div>
-  <div class="rsec"><span>Tout ce que vous avez vu</span><div class="rwall">${L.slice().reverse().map(o=>`<span title="${esc(o.t)}">${poster(o)}</span>`).join('')}</div></div>
-  <p class="rfoot">Basé sur le jour où chaque titre a été coché « vu ». Les durées viennent de TMDB.</p>`}`;
+  <div class="rsec"><span>Tout ce que vous avez vu ensemble</span><div class="rwall">${L.slice().reverse().map(o=>`<span title="${esc(o.t)}">${poster(o)}</span>`).join('')}</div></div>
+  ${soloSec}
+  <p class="rfoot">Seuls les titres vus à deux (S et W cochés) comptent. Basé sur le jour où chaque titre a été coché « vu ». Les durées viennent de TMDB.</p>`}`;
   if(!d.open) d.showModal(); d.querySelector('.sheet').scrollTop=0;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   d.querySelectorAll('[data-n]').forEach(el=>{ const n=+el.dataset.n; if(el.dataset.n===''||reduce){ if(el.dataset.n!=='') el.textContent=n; return; } const t0=performance.now(), D=900;
@@ -1503,19 +1516,22 @@ async function findTrailer(o){
   const score=x=>(x.type==='Trailer'?4:x.type==='Teaser'?2:0)+(x.official?1:0);
   const pick=r=>((r&&r.results)||[]).filter(x=>x.site==='YouTube'&&x.key&&/^[\w-]{6,20}$/.test(x.key)&&(x.type==='Trailer'||x.type==='Teaser'))
     .sort((a,b)=>score(b)-score(a)||String(b.published_at||'').localeCompare(String(a.published_at||'')))[0]||null;
-  const fr=pick(await tmdb(base)); if(fr) return {key:fr.key,lang:'VF'};
-  const en=pick(await tmdb(base,{language:'en-US'})); return en?{key:en.key,lang:'VO'}:null;
+  // toujours en VO : langue originale d'abord, puis anglais, jamais la VF
+  const ls=[...new Set([o.lg&&o.lg!=='fr'?o.lg:null,'en'].filter(Boolean))];
+  if(o.lg==='fr') ls.unshift('fr');
+  for(const l of ls){ const v=pick(await tmdb(base,{language:l})); if(v) return {key:v.key,lang:'VO'}; }
+  return null;
 }
 let trTok=0;
 async function openTrailer(id){
   const o=items.get(id); if(!o) return; const tok=++trTok, d=$('#trailerDlg');
   $('#tFrame').innerHTML='<div class="tmsg"><div><div class="spin"></div>Recherche de la bande-annonce…</div></div>';
-  $('#tCap').textContent=o.t; const yt=$('#tYt'); yt.hidden=false; yt.href='https://www.youtube.com/results?search_query='+encodeURIComponent(o.t+' '+(String(o.y||'').slice(0,4))+' bande annonce'); yt.textContent='Chercher sur YouTube ↗';
+  $('#tCap').textContent=o.t; const yt=$('#tYt'); yt.hidden=false; yt.href='https://www.youtube.com/results?search_query='+encodeURIComponent(o.t+' '+(String(o.y||'').slice(0,4))+' official trailer'); yt.textContent='Chercher sur YouTube ↗';
   if(!d.open) d.showModal();
   let v=null; try{ v=await findTrailer(o); }catch(e){}
   if(tok!==trTok||!d.open) return;
   if(!v){ $('#tFrame').innerHTML='<div class="tmsg"><div>Pas de bande-annonce sur TMDB pour ce titre.<br>Essaie la recherche YouTube ci-dessous.</div></div>'; return; }
-  $('#tFrame').innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${v.key}?autoplay=1&rel=0&playsinline=1" title="Bande-annonce" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  $('#tFrame').innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${v.key}?autoplay=1&rel=0&playsinline=1&cc_load_policy=1&cc_lang_pref=fr&hl=fr" title="Bande-annonce" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
   $('#tCap').textContent=o.t+' · '+v.lang; yt.href='https://www.youtube.com/watch?v='+v.key; yt.textContent='Ouvrir sur YouTube ↗';
 }
 $('#trailerDlg').addEventListener('close',()=>{ trTok++; $('#tFrame').innerHTML=''; });

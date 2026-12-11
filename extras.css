@@ -1,4 +1,4 @@
-/* ===== Extras : carte, tirage du week-end, souvenirs, carte du monde, compte à rebours, checklists ===== */
+/* ===== Extras : carte, tirage du week-end, carte du monde, compte à rebours, checklists ===== */
 .xbar{display:flex;flex-wrap:wrap;gap:10px;margin-top:-10px}
 .xbtn{display:inline-flex;align-items:center;gap:8px;font:600 .92rem var(--body);border-radius:99px;padding:10px 16px;cursor:pointer;color:var(--ink);
   background:var(--glass2);border:1px solid var(--line);transition:border-color .2s,transform .2s,background .2s}
@@ -85,27 +85,6 @@
 .leaflet-control-attribution a{color:#ddd!important}
 .placing #xmapc{cursor:crosshair}
 .mhint{background:rgba(242,196,109,.15);color:var(--gold2);border-radius:10px;padding:6px 10px;font-weight:600}
-/* souvenirs */
-.souv{grid-column:2 / -1;margin-top:8px;display:flex;flex-direction:column;gap:6px}
-.souv .ph{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
-.souv .ph img{width:86px;height:86px;object-fit:cover;border-radius:12px;cursor:zoom-in;background:rgba(255,255,255,.06);flex:none;border:1px solid var(--line)}
-.souv q{font:italic 500 1.02rem/1.35 var(--display);color:var(--gold2)}
-.souv q::before{content:"« "}.souv q::after{content:" »"}
-.souv .se{align-self:flex-start}
-.xadd{grid-column:2 / -1;justify-self:start;margin-top:6px;border:1px dashed var(--line);background:none;color:var(--muted);border-radius:99px;padding:4px 11px;font:600 .75rem var(--body);cursor:pointer}
-.xadd:hover{color:var(--gold);border-color:var(--gold)}
-.toast .xtra{background:var(--gold)!important;color:#2a1730!important}
-.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin:6px 0 14px}
-.sgrid .t{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:rgba(255,255,255,.05);border:1px solid var(--line)}
-.sgrid .t img{width:100%;height:100%;object-fit:cover}
-.sgrid .t button{position:absolute;top:5px;right:5px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:15px;cursor:pointer}
-.sgrid label.t{display:grid;place-items:center;cursor:pointer;border-style:dashed;color:var(--muted);font-size:.8rem;text-align:center}
-.sgrid label.t span{display:block;font-size:1.6rem;line-height:1}
-.sgrid input{display:none}
-.xta{width:100%;min-height:90px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.2);color:var(--ink);padding:12px;font:500 1rem/1.4 var(--body);resize:vertical;outline:none}
-.xta:focus{border-color:var(--gold)}
-.sacts{display:flex;justify-content:flex-end;gap:10px;margin-top:14px;align-items:center}
-.sacts .sp{flex:1;font-size:.8rem;color:var(--muted)}
 .xlb{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;cursor:zoom-out;animation:xfade .2s}
 .xlb img{max-width:94vw;max-height:90vh;border-radius:12px}
 /* compte à rebours */
@@ -163,3 +142,15 @@
 
 /* fond OpenStreetMap passé en sombre */
 .leaflet-tile-pane .xdark,.xdark{filter:invert(1) hue-rotate(185deg) brightness(.82) contrast(.92) saturate(.75)}
+
+/* une seule ligne de boutons sous l'en-tête */
+.toolbar.xrow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;padding:2px 2px 4px;margin:-6px -2px 0;gap:6px}
+.toolbar.xrow::-webkit-scrollbar{display:none}
+.toolbar.xrow>*{flex:none;white-space:nowrap}
+.toolbar.xrow .cta,.toolbar.xrow .xbtn{padding:8px 11px;font-size:.84rem}
+.toolbar.xrow #savestate{font-size:.74rem}
+.toolbar.xrow #savestate *{white-space:nowrap}
+.toolbar.xrow .sp{flex:1 0 4px}
+#xcd[hidden]{display:none}
+.ppin{width:100%;margin:6px 0 2px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);padding:7px 9px;font:500 .8rem var(--body);outline:none}
+.ppin:focus{border-color:var(--gold)}

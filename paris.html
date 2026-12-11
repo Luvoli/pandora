@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://image.tmdb.org https://tile.openstreetmap.org https://tyzbletpcxdcrzseffyn.supabase.co; connect-src 'self' https://tyzbletpcxdcrzseffyn.supabase.co wss://tyzbletpcxdcrzseffyn.supabase.co https://nominatim.openstreetmap.org; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://image.tmdb.org https://tile.openstreetmap.org; connect-src 'self' https://tyzbletpcxdcrzseffyn.supabase.co wss://tyzbletpcxdcrzseffyn.supabase.co https://nominatim.openstreetmap.org; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paris à deux, d'ici 2028</title>
@@ -419,7 +419,7 @@ const SS = {
 };
 
 /* ---------- État ---------- */
-const blank = () => ({ v:1, done:{}, removed:{}, removedGroups:{}, custom:[], customGroups:[], edits:{}, gedits:{}, order:[], status:{}, deleted:{}, iorder:{}, geo:{}, souv:{}, trips:[], chk:{} });
+const blank = () => ({ v:1, done:{}, removed:{}, removedGroups:{}, custom:[], customGroups:[], edits:{}, gedits:{}, order:[], status:{}, deleted:{}, iorder:{}, geo:{}, trips:[], chk:{} });
 function normalize(s){ const b = blank(); s = s && typeof s === "object" ? s : {}; for (const k in b) if (s[k] == null || typeof s[k] !== typeof b[k] || Array.isArray(b[k]) !== Array.isArray(s[k])) s[k] = b[k]; return s; }
 let embedded = {};
 try { embedded = JSON.parse(document.getElementById("state").textContent || "{}"); } catch(e) {}
@@ -639,7 +639,7 @@ function renderGroup(g, its, d, gi, pi, peers){
         if (nowDone) state.done[it.id] = Date.now(); else delete state.done[it.id];
         commit();
         const nm = it.n.length > 34 ? it.n.slice(0, 32).trim() + "…" : it.n;
-        toast(nowDone ? "« " + nm + " » fait ✓" : "« " + nm + " » remis à faire", () => { if (nowDone) delete state.done[it.id]; else state.done[it.id] = prev || 1; commit(); }, nowDone && window.__x && __x.souvenirBtn ? __x.souvenirBtn(it.id) : null);
+        toast(nowDone ? "« " + nm + " » fait ✓" : "« " + nm + " » remis à faire", () => { if (nowDone) delete state.done[it.id]; else state.done[it.id] = prev || 1; commit(); });
       }, Q ? 0 : 300);
     });
     const lab = el("label", "name", it.n); lab.htmlFor = id;
