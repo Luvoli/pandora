@@ -153,7 +153,7 @@ async function openMap(focusId){
   try { await leaflet(); } catch(e){ $("#xmapc").textContent = "Impossible de charger la carte."; return; }
   if (!mapObj){
     mapObj = L.map("xmapc", { zoomControl:true, attributionControl:true }).setView(PARIS, 12);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { subdomains:"abcd", maxZoom:19, attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' }).addTo(mapObj);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom:19, className:"xdark", attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(mapObj);
     mLayer = L.layerGroup().addTo(mapObj);
     mapObj.on("click", e => { if (!placing) return; S().geo[placing] = [+e.latlng.lat.toFixed(5), +e.latlng.lng.toFixed(5)]; const id = placing; placing = null; o.classList.remove("placing"); A().commit(); drawPins(); A().toast("Placé sur la carte ✓"); const mk = markers.get(id); if (mk) mk.openPopup(); });
     drawPins(true);

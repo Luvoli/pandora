@@ -160,3 +160,6 @@
 #xmapc.world{background:#14102a}
 .mleg i{display:inline-block;width:12px;height:12px;border-radius:3px}
 .wst{margin-left:auto}
+
+/* fond OpenStreetMap passé en sombre */
+.leaflet-tile-pane .xdark,.xdark{filter:invert(1) hue-rotate(185deg) brightness(.82) contrast(.92) saturate(.75)}
