@@ -393,6 +393,57 @@ body.out .top,body.out main,body.out .add,body.out #sync{display:none}
 .mr .ph{display:grid;place-items:center;font:400 44px var(--disp);color:var(--dim)}
 .mr b{display:block;font-size:12.5px;line-height:1.25;margin-top:7px}
 .mfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;border-top:1px solid var(--line);padding-top:14px}
+/* notre année */
+.rbanner{width:100%;display:flex;align-items:center;gap:14px;text-align:left;margin:4px 0 14px;padding:14px 16px;border-radius:16px;cursor:pointer;color:var(--ink);font:inherit;
+  border:1.5px solid rgba(242,196,109,.4);background:radial-gradient(120% 140% at 0% 0%,rgba(242,196,109,.18),transparent 60%),radial-gradient(120% 140% at 100% 100%,rgba(226,56,79,.16),transparent 60%),var(--paper2)}
+.rbanner .ri{font-size:24px;color:#f2c46d}
+.rbanner b{display:block;font:400 24px/1 var(--disp);letter-spacing:.03em}
+.rbanner small{color:var(--mut);font-size:12.5px}
+.rbanner .rgo{margin-left:auto;font-weight:700;color:#f2c46d;font-size:14px;white-space:nowrap}
+#recapDlg{width:min(620px,100%)}
+#recapDlg::backdrop{background:rgba(6,5,4,.85);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#recapDlg .sheet{border-top-color:#f2c46d;max-height:min(92vh,900px);overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(70% 30% at 50% 0%,rgba(242,196,109,.16),transparent 70%),var(--paper)}
+@media(min-width:600px){#recapDlg .sheet{border-color:#f2c46d}}
+.ryears{margin:12px 0 0}
+.rempty{text-align:center;padding:30px 10px;color:var(--mut)}
+.rhero{text-align:center;margin:18px 0 10px}
+.rhero b{display:block;font:400 110px/.9 var(--disp);background:linear-gradient(180deg,#ffe3a3,#f2c46d 50%,#e2384f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.rhero span{color:var(--mut);font-size:14px}
+.rgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 6px}
+.rt{border:1px solid var(--line);border-radius:14px;padding:12px 6px;text-align:center;background:rgba(255,255,255,.02)}
+.rt b{display:block;font:400 34px/1 var(--disp)}
+.rt span{font-size:11.5px;color:var(--mut)}
+.rt.gold{border-color:rgba(242,196,109,.5)}.rt.gold b{color:#f2c46d}
+.rsec{margin-top:22px}
+.rsec>span,.rfacts span{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin-bottom:9px;font-weight:700}
+.rbars{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;height:120px;align-items:end}
+.rbars div{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.rbars i{display:block;width:100%;height:var(--h);min-height:3px;border-radius:5px 5px 2px 2px;background:var(--line);transform-origin:bottom;animation:rgrow .8s cubic-bezier(.3,1.3,.5,1) backwards}
+.rbars i{animation-delay:calc(var(--i,0)*45ms)}
+.rbars .best i{background:linear-gradient(#f2c46d,#e2384f)}
+.rbars small{font-size:10px;color:var(--dim);margin-top:5px}
+.rbars em{position:absolute;top:-2px;font-style:normal;font-size:10.5px;font-weight:700;color:var(--mut)}
+@keyframes rgrow{from{transform:scaleY(0)}}
+.rnote{font-size:13.5px;color:var(--mut);margin:12px 0 0}
+.rnote b,.rfacts b{color:var(--ink)}
+.rpod{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:end}
+.rpod div{text-align:center;border-radius:14px;padding:12px 6px;border:1px solid var(--line)}
+.rpod .p1{border-color:#f2c46d;background:rgba(242,196,109,.1);padding:20px 6px}
+.rpod em{display:block;font-style:normal;font-size:30px}
+.rpod b{display:block;font:400 22px/1.05 var(--disp);margin:6px 0 2px}
+.rpod small{font-size:11.5px;color:var(--mut)}
+.rfacts{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.rfacts p{margin:0;font-size:14px;color:var(--mut)}
+.rfl{display:flex;gap:16px;justify-content:center}
+.rfl div{width:120px;text-align:center}
+.rfl img,.rfl .ph,.rwall img,.rwall .ph{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:var(--paper2)}
+.rfl .ph,.rwall .ph{display:grid;place-items:center;font:400 40px var(--disp);color:var(--dim)}
+.rfl small{display:block;color:#f2c46d;font-weight:700;font-size:12px;margin-top:7px}
+.rfl b{display:block;font-size:13px;line-height:1.25;margin-top:2px}
+.rwall{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+.rwall .ph{font-size:26px}
+.rfoot{font-size:12px;color:var(--dim);text-align:center;margin:22px 0 4px}
+@media(max-width:420px){.rgrid{grid-template-columns:repeat(2,1fr)}.rfacts{grid-template-columns:1fr}.rhero b{font-size:92px}}
 </style>
 </head>
 <body>
@@ -424,6 +475,7 @@ body.out .top,body.out main,body.out .add,body.out #sync{display:none}
 <main class="wrap">
   <div class="list" id="list"></div>
   <div class="foot">
+    <button data-recap="">Notre année</button>
     <button id="exportBtn">Sauvegarder la liste</button>
     <button id="importBtn">Importer une sauvegarde</button>
     <input type="file" id="importFile" accept="application/json,.json" hidden>
@@ -473,6 +525,7 @@ body.out .top,body.out main,body.out .add,body.out #sync{display:none}
 
 <dialog id="nightDlg" aria-label="Ce soir, on regarde quoi ?"><div class="sheet" id="nightBody"></div></dialog>
 <dialog id="trailerDlg" aria-label="Bande-annonce"><div class="tbox"><div class="tframe" id="tFrame"></div><div class="tbar"><span id="tCap"></span><a id="tYt" target="_blank" rel="noopener">YouTube ↗</a><button type="button" id="tClose">Fermer</button></div></div></dialog>
+<dialog id="recapDlg" aria-label="Notre année"><div class="sheet" id="recapBody"></div></dialog>
 <dialog id="posterDlg"><img id="posterImg" alt=""><p id="posterCap"></p></dialog>
 <div class="toast" id="toast"></div>
 
@@ -783,6 +836,7 @@ function render(){
   if(isUp){ const uc={all:0,cine:0,stream:0}; items.forEach(o=>{ if(UP(o.c)&&o.v===(st.status==='seen')&&whoOk(o)){ uc.all++; uc[o.c]++; } });
     html+=`<div class="upf">${[['all','Tout'],['cine','Cinéma'],['stream','Streaming']].map(([k,l])=>`<button class="${st.upf===k?'on':''}" data-upf="${k}">${l}<sup>${uc[k]}</sup></button>`).join('')}</div>`; }
   else if(st.cat==='all'&&st.status==='todo'&&!q) html+=stripHtml()+recentHtml();
+  else if(st.status==='seen'&&!q&&(st.cat==='all')) html+=recapBanner();
   rows.forEach(([id,o],i)=>{
     let gk=null;
     if(isUp&&st.status==='todo'){ gk=gkey(o); if(gk!==last){ html+=ghead(gk,o.d?monthLabel(o.d.length===4?o.d:o.d.slice(0,7)):'Date à venir'); last=gk; } }
@@ -1197,7 +1251,7 @@ function metaFrom(d,tv){
 let enriching=false, enrDone=0, enrTotal=0;
 async function enrichMeta(){
   if(enriching||readOnly||mode!=='db'||!sb) return; enriching=true;
-  const todo=[...items.entries()].filter(([,o])=>o.tm&&!o.mx&&!o.v); enrTotal=todo.length; enrDone=0; let i=0, stop=false;
+  const todo=[...items.entries()].filter(([,o])=>o.tm&&!o.mx).sort((a,b)=>a[1].v-b[1].v); enrTotal=todo.length; enrDone=0; let i=0, stop=false;
   const worker=async()=>{ while(!stop&&i<todo.length){ const [id,o]=todo[i++];
     try{ const tv=o.tm[0]==='t', d=await tmdb((tv?'/tv/':'/movie/')+o.tm.slice(1)); if(items.has(id)) await patch(id,metaFrom(d,tv),true); }
     catch(e){ if(/40[13]/.test(e.message||'')) stop=true; }
@@ -1370,6 +1424,50 @@ function fly(card,yes,id){ if(!card||card.classList.contains('gone')) return; ca
   setTimeout(()=>vote(id,yes),260); }
 document.addEventListener('keydown',e=>{ if(!$('#nightDlg').open||nView!=='match') return; const c=$('#mDeck .mcard.top'); if(!c) return;
   if(e.key==='ArrowRight') fly(c,true,c.dataset.id); else if(e.key==='ArrowLeft') fly(c,false,c.dataset.id); });
+/* ---------- Notre année : récap des titres cochés « vu » ---------- */
+const MOIS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const seenIn=y=>[...items.values()].filter(o=>o.v&&o.vt&&new Date(o.vt).getFullYear()===y);
+function recapYears(){ const s=new Set([...items.values()].filter(o=>o.v&&o.vt).map(o=>new Date(o.vt).getFullYear())); s.add(new Date().getFullYear()); return [...s].sort((a,b)=>b-a); }
+function recapBanner(){ const y=new Date().getFullYear(), n=seenIn(y).length;
+  return `<button type="button" class="rbanner" data-recap="${y}"><span class="ri">✦</span><span><b>Notre année ${y}</b><small>${n?plural(n,'titre vu','titres vus')+' depuis janvier':'Le récap se remplit à chaque titre coché « vu »'}</small></span><span class="rgo">Voir ›</span></button>`; }
+function topOf(arr,k=1){ const m=new Map(); arr.forEach(x=>{ if(x) m.set(x,(m.get(x)||0)+1); }); return [...m.entries()].sort((a,b)=>b[1]-a[1]).slice(0,k); }
+function openRecap(y){
+  y=+y||new Date().getFullYear(); const L=seenIn(y).sort((a,b)=>a.vt-b.vt), d=$('#recapDlg'), ys=recapYears();
+  const films=L.filter(o=>!isTv(o)), series=L.filter(o=>isTv(o)&&o.c!=='anime'), animes=L.filter(o=>o.c==='anime');
+  const mins=films.reduce((a,o)=>a+(o.rt||0),0), h=Math.round(mins/60);
+  const byM=Array(12).fill(0); L.forEach(o=>byM[new Date(o.vt).getMonth()]++); const mx=Math.max(1,...byM), bestM=byM.indexOf(Math.max(...byM));
+  const gen=topOf(L.flatMap(o=>o.ge||[]),3), dir=topOf(films.flatMap(o=>(o.i||'').split(/,\s*/)),1).filter(x=>x[1]>1);
+  const og=topOf(L.map(o=>{ const g=originOf(o); return !g?null:g.fr?'🇫🇷 France':g.jp?'🇯🇵 Japon':g.kr?'🇰🇷 Corée':g.us?'🇺🇸 États-Unis / R.-U.':'🌍 Ailleurs'; }),4);
+  const oldest=films.filter(o=>yearNum(o)).sort((a,b)=>yearNum(a)-yearNum(b))[0];
+  const both=L.filter(o=>o.w&&o.s).length;
+  const tile=(big,lab,cls='')=>`<div class="rt ${cls}"><b data-n="${typeof big==='number'?big:''}">${typeof big==='number'?0:esc(big)}</b><span>${lab}</span></div>`;
+  const poster=o=>o.p?`<img src="${IMG}w185${o.p}" alt="">`:`<span class="ph">${esc(o.t.charAt(0))}</span>`;
+  $('#recapBody').innerHTML=`
+  <div class="nhead"><h2>Notre année <em>${y}</em></h2><button type="button" class="nx" id="rClose" aria-label="Fermer">×</button></div>
+  ${ys.length>1?`<div class="nch ryears">${ys.map(x=>`<button type="button" data-ry="${x}" class="${x===y?'on':''}">${x}</button>`).join('')}</div>`:''}
+  ${!L.length?`<div class="rempty"><div class="mheart">🎬</div><p>Aucun titre coché « vu » en ${y} pour l'instant.<br>Chaque titre coché s'ajoute ici tout seul, avec sa date.</p></div>`:`
+  <div class="rhero"><b data-n="${L.length}">0</b><span>${L.length>1?'titres vus ensemble ou chacun de son côté':'titre vu'}</span></div>
+  <div class="rgrid">${tile(films.length,films.length>1?'films':'film')}${tile(series.length,series.length>1?'séries':'série')}${tile(animes.length,animes.length>1?'animés':'animé')}${tile(h,'heures de films','gold')}</div>
+  <div class="rsec"><span>Mois par mois</span><div class="rbars">${byM.map((v,i)=>`<div class="${i===bestM&&v?'best':''}" style="--i:${i}"><i style="--h:${Math.round(v/mx*100)}%"></i><small>${['jan','fév','mar','avr','mai','juin','juil','août','sep','oct','nov','déc'][i]}</small><em>${v||''}</em></div>`).join('')}</div>
+    ${byM[bestM]?`<p class="rnote">Le mois le plus chargé : <b>${['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'][bestM]}</b> (${plural(byM[bestM],'titre','titres')}).</p>`:''}</div>
+  ${gen.length?`<div class="rsec"><span>Vos genres préférés</span><div class="rpod">${gen.map(([g,n],i)=>`<div class="p${i+1}"><em>${GLAB[g][1]}</em><b>${GLAB[g][0]}</b><small>${plural(n,'titre','titres')}</small></div>`).join('')}</div></div>`:''}
+  <div class="rsec rfacts">
+    ${og.length?`<div><span>D'où ça vient</span><p>${og.map(([k,n])=>`${k} <b>${n}</b>`).join(' · ')}</p></div>`:''}
+    ${dir.length?`<div><span>Réalisateur le plus vu</span><p><b>${esc(dir[0][0])}</b> · ${dir[0][1]} films</p></div>`:''}
+    ${oldest?`<div><span>Le plus ancien</span><p><b>${esc(oldest.t)}</b> (${yearNum(oldest)})</p></div>`:''}
+    <div><span>Sur la liste de vous deux</span><p><b>${both}</b> sur ${L.length}</p></div>
+  </div>
+  <div class="rsec"><span>Premier et dernier de l'année</span><div class="rfl"><div>${poster(L[0])}<small>${new Date(L[0].vt).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}</small><b>${esc(L[0].t)}</b></div>${L.length>1?`<div>${poster(L[L.length-1])}<small>${new Date(L[L.length-1].vt).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}</small><b>${esc(L[L.length-1].t)}</b></div>`:''}</div></div>
+  <div class="rsec"><span>Tout ce que vous avez vu</span><div class="rwall">${L.slice().reverse().map(o=>`<span title="${esc(o.t)}">${poster(o)}</span>`).join('')}</div></div>
+  <p class="rfoot">Basé sur le jour où chaque titre a été coché « vu ». Les durées viennent de TMDB.</p>`}`;
+  if(!d.open) d.showModal(); d.querySelector('.sheet').scrollTop=0;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  d.querySelectorAll('[data-n]').forEach(el=>{ const n=+el.dataset.n; if(el.dataset.n===''||reduce){ if(el.dataset.n!=='') el.textContent=n; return; } const t0=performance.now(), D=900;
+    const f=t=>{ const k=Math.min(1,(t-t0)/D); el.textContent=Math.round(n*(1-Math.pow(1-k,3))); if(k<1) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  enrichMeta();
+}
+document.addEventListener('click',e=>{ const r=e.target.closest('[data-recap]'); if(r){ e.preventDefault(); openRecap(r.dataset.recap); } });
+$('#recapDlg').addEventListener('click',e=>{ const d=$('#recapDlg'); if(e.target===d||e.target.closest('#rClose')){ d.close(); return; } const y=e.target.closest('[data-ry]'); if(y) openRecap(y.dataset.ry); });
 function openNight(){ nView='pick'; nightDraw(); const d=$('#nightDlg'); if(!d.open) d.showModal(); d.querySelector('.sheet').scrollTop=0; enrichMeta(); }
 $('#nightBtn').onclick=openNight;
 $('#nightDlg').addEventListener('click',e=>{
