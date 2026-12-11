@@ -1373,16 +1373,27 @@ async function loadMatch(){ const {data,error}=await sb.from('lists').select('id
   (data||[]).forEach(r=>{ if(r.id==='match') MATCH=r.state||{deck:[],at:0}; else MV[r.id.slice(6)]=r.state||{}; }); }
 function subMatch(){ if(mChan) return;
   mChan=sb.channel('match-live').on('postgres_changes',{event:'*',schema:'public',table:'lists'},p=>{ const r=p.new; if(!r||!/^match(_[sw])?$/.test(r.id)) return;
-    if(r.id==='match') MATCH=r.state||{deck:[],at:0}; else MV[r.id.slice(6)]=r.state||{};
-    matchDot(); if($('#nightDlg').open&&nView==='match') matchDraw(); }).subscribe(); }
+    const st=r.state||{}, open=$('#nightDlg').open&&nView==='match';
+    if(r.id==='match'){ if((st.at||0)===MATCH.at) return; MATCH=st.deck?st:{deck:[],at:0}; matchDot(); if(open) matchDraw(); return; } // nouveau match lancé par l'autre
+    const k=r.id.slice(6);
+    if(k===ME){ if(mSaving||mPend||(MV[ME]&&MV[ME].sid===st.sid)) return; MV[ME]=st; matchDot(); if(open) matchDraw(); return; } // écho de mes propres votes : on garde la version locale
+    MV[k]=st; matchDot(); if(!open) return;
+    // l'autre vote pendant que je swipe : on met juste à jour le compteur, sans redessiner les cartes
+    const d=mDeck(); if(d.some(id=>!(id in mVotes(ME)))){ const m=$('#nightBody .mstat'); if(m) m.outerHTML=mStat(); } else matchDraw(); }).subscribe(); }
+function mStat(){ const deck=mDeck(), other=OTHER(ME), N=deck.length, left=deck.filter(id=>!(id in mVotes(ME))).length, oDone=mDone(other);
+  return `<div class="mstat"><span class="${left?'':'ok'}">Toi · ${N-left}/${N}</span><span class="${oDone===N?'ok':''}">${esc(nm(other))} · ${oDone}/${N}${oDone===N?' ✓':''}</span></div>`; }
 const mDeck=()=>(MATCH.deck||[]).filter(id=>items.has(id)&&!items.get(id).v);
 const mVotes=k=>{ const v=MV[k]||{}; return v.sid===MATCH.at?(v.votes||{}):{}; };
 const mDone=k=>{ const v=mVotes(k); return mDeck().filter(id=>id in v).length; };
 const mMatches=()=>{ const a=mVotes('s'), b=mVotes('w'); return mDeck().filter(id=>a[id]===1&&b[id]===1); };
 const matchPool=()=>mMatches().map(id=>[id,items.get(id)]);
 function matchDot(){ const b=$('#nightBtn'); if(!b) return; const d=mDeck(); b.classList.toggle('dot',!!(ME&&d.length&&mDone(ME)<d.length)); }
-async function saveVotes(){ const st={v:1,sid:MATCH.at,votes:mVotes(ME)}; MV[ME]=st;
-  const {error}=await sb.from('lists').upsert({id:'match_'+ME,state:st}); if(error) dbFail(error); }
+// une seule sauvegarde à la fois, toujours avec les votes les plus récents (pas de vote perdu si on enchaîne vite)
+let mSaving=false, mPend=false;
+async function saveVotes(){ if(mSaving){ mPend=true; return; } mSaving=true;
+  try{ do{ mPend=false; const st={v:1,sid:MATCH.at,votes:{...mVotes(ME)}};
+      const {error}=await sb.from('lists').upsert({id:'match_'+ME,state:st}); if(error){ dbFail(error); break; } }while(mPend); }
+  finally{ mSaving=false; } }
 async function vote(id,yes){ const v={...mVotes(ME),[id]:yes?1:0}; MV[ME]={v:1,sid:MATCH.at,votes:v}; mHist.push(id); matchDraw(); matchDot(); await saveVotes(); }
 async function undoVote(){ const id=mHist.pop(); if(!id) return; const v={...mVotes(ME)}; delete v[id]; MV[ME]={v:1,sid:MATCH.at,votes:v}; matchDraw(); matchDot(); await saveVotes(); }
 async function newMatch(){
@@ -1411,7 +1422,7 @@ function matchDraw(){
     <div class="nfoot"><div class="ncount"><b>${plural(n,'titre','titres')}</b>selon vos envies · <button type="button" class="nreset" id="mFilters">changer les envies</button></div><button type="button" class="ngo" id="mNew" ${n?'':'disabled'}>💞 Lancer le match</button></div>`;
   if(!deck.length){ body.innerHTML=intro('Pas d\'accord sur quoi regarder ? Swipez chacun de votre côté.'); return; }
   const mine=mVotes(ME), left=deck.filter(id=>!(id in mine)), oDone=mDone(other), N=deck.length;
-  const status=`<div class="mstat"><span class="${left.length?'':'ok'}">Toi · ${N-left.length}/${N}</span><span class="${oDone===N?'ok':''}">${esc(nm(other))} · ${oDone}/${N}${oDone===N?' ✓':''}</span></div>`;
+  const status=mStat();
   if(left.length){ const id=left[0], nx=left[1];
     body.innerHTML=head+status+`<div class="mdeck" id="mDeck">${nx?mCardHtml(nx,'next'):''}${mCardHtml(id,'top')}</div>
       <div class="mbtns"><button type="button" class="mb no" id="mNo" aria-label="Non">✕</button><button type="button" class="mb sm" id="mUndo" aria-label="Annuler le dernier vote" ${mHist.length?'':'disabled'}>↩</button><button type="button" class="mb sm" id="mTrl" aria-label="Bande-annonce">▶</button><button type="button" class="mb yes" id="mYes" aria-label="Oui">♥</button></div>
