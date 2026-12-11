@@ -336,6 +336,63 @@ body.out .top,body.out main,body.out .add,body.out #sync{display:none}
 .tbar button{border:1.5px solid #eee;background:none;color:#eee;border-radius:999px;padding:7px 14px;font:600 13px var(--body);cursor:pointer}
 .ntr{border:0;background:none;color:var(--mut);font:600 13px var(--body);cursor:pointer;margin-top:12px;text-decoration:underline;text-underline-offset:3px}
 #posterCap button{border:0;background:none;color:#ffcf6b;font:inherit;cursor:pointer;padding:0;text-decoration:underline}
+/* match à deux */
+.nmatch{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:1.5px solid rgba(226,56,79,.45);background:rgba(226,56,79,.08);color:var(--ink);border-radius:16px;padding:12px 14px;margin:-8px 0 18px;cursor:pointer;font:inherit}
+.nmatch:hover{background:rgba(226,56,79,.14)}
+.nmatch .ic{font-size:26px}
+.nmatch b{display:block;font:400 22px/1 var(--disp);letter-spacing:.04em;color:#ff8a9a}
+.nmatch small{color:var(--mut);font-size:12.5px}
+.nmatch .live{margin-left:auto;font-size:11px;font-weight:700;color:#fff;background:var(--red);border-radius:999px;padding:3px 8px;white-space:nowrap}
+.night.dot::before{content:"";position:absolute;top:7px;right:9px;width:10px;height:10px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #f2c46d;animation:ndot 1.6s ease-in-out infinite}
+@keyframes ndot{50%{transform:scale(1.35)}}
+.mhow{display:grid;gap:10px;margin:4px 0 8px}
+.mhow div{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.35;color:var(--ink)}
+.mhow b{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(242,196,109,.15);color:#f2c46d;font:400 18px var(--disp)}
+.mhow i{font-style:normal;font-weight:700}.mhow .y{color:var(--ok)}.mhow .n{color:var(--red)}
+.mstat{display:flex;justify-content:center;gap:8px;margin:6px 0 14px}
+.mstat span{font-size:12.5px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:4px 11px;color:var(--mut)}
+.mstat span.ok{border-color:var(--ok);color:var(--ok)}
+.mdeck{position:relative;width:min(300px,78vw);aspect-ratio:2/3;margin:0 auto;touch-action:none;user-select:none}
+.mcard{position:absolute;inset:0;border-radius:18px;overflow:hidden;background:linear-gradient(160deg,#2a241d,#141210);box-shadow:0 24px 50px -20px rgba(0,0,0,.95),0 0 0 1.5px rgba(255,255,255,.08);transition:transform .3s cubic-bezier(.3,1.4,.5,1),opacity .3s;cursor:grab}
+.mcard.next{transform:scale(.93) translateY(14px);opacity:.6;pointer-events:none}
+.mcard.top{animation:mup .35s cubic-bezier(.3,1.4,.5,1)}
+@keyframes mup{from{transform:scale(.93) translateY(14px);opacity:.6}}
+.mcard:active{cursor:grabbing}
+.mcard img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.mph{position:absolute;inset:0;display:grid;place-items:center;font:400 120px var(--disp);color:var(--dim)}
+.mtxt{position:absolute;left:0;right:0;bottom:0;padding:60px 16px 16px;background:linear-gradient(transparent,rgba(8,7,6,.92) 55%);text-align:left}
+.mtxt b{display:block;font:400 28px/1 var(--disp);letter-spacing:.02em;color:#fff}
+.mtxt small{display:block;color:#cfc6b8;font-size:13px;margin-top:5px}
+.mgen{display:block;color:#f2c46d;font-size:12px;font-weight:600;margin-top:5px}
+.mstamp{position:absolute;top:22px;padding:6px 14px;border:4px solid;border-radius:10px;font:400 40px/1 var(--disp);letter-spacing:.08em;opacity:0;pointer-events:none}
+.mstamp.yes{left:18px;color:#4ade80;border-color:#4ade80;transform:rotate(-14deg)}
+.mstamp.no{right:18px;color:#ff5a6e;border-color:#ff5a6e;transform:rotate(14deg)}
+.mcard.gone{transition:transform .32s ease-in,opacity .32s ease-in!important;opacity:0}
+.mcard.gy{transform:translate(140%,-6%) rotate(24deg)!important}
+.mcard.gn{transform:translate(-140%,-6%) rotate(-24deg)!important}
+.mbtns{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:18px}
+.mb{width:64px;height:64px;border-radius:50%;border:2px solid;background:rgba(255,255,255,.03);font-size:28px;cursor:pointer;display:grid;place-items:center;transition:transform .15s,background .15s}
+.mb:hover{transform:scale(1.08)}.mb:active{transform:scale(.94)}
+.mb.no{border-color:#ff5a6e;color:#ff5a6e}.mb.no:hover{background:rgba(255,90,110,.12)}
+.mb.yes{border-color:#4ade80;color:#4ade80}.mb.yes:hover{background:rgba(74,222,128,.12)}
+.mb.sm{width:44px;height:44px;font-size:17px;border-color:var(--line);color:var(--mut)}
+.mb:disabled{opacity:.3;cursor:default;transform:none}
+.mhint{text-align:center;color:var(--dim);font-size:12px;margin:12px 0 0}
+.mwait,.mwin{text-align:center;padding:10px 0 4px}
+.mwait b,.mwin b{display:block;font:400 34px/1 var(--disp);letter-spacing:.03em;margin:6px 0}
+.mwait p,.mwin p{color:var(--mut);font-size:14px;margin:6px 0}
+.mmine{font-size:13px!important}
+.mheart{font-size:54px;animation:mbeat 1.4s ease-in-out infinite}
+.mheart.pop{animation:mpop .7s cubic-bezier(.3,1.6,.5,1),mbeat 1.4s .7s ease-in-out infinite}
+@keyframes mbeat{0%,100%{transform:scale(1)}15%{transform:scale(1.18)}30%{transform:scale(1)}45%{transform:scale(1.12)}}
+@keyframes mpop{from{transform:scale(0) rotate(-30deg)}}
+.mres{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:14px 0 4px}
+.mr{border:0;background:none;color:var(--ink);width:104px;cursor:pointer;padding:0;text-align:center;font:inherit;animation:mpop .5s cubic-bezier(.3,1.6,.5,1) backwards}
+.mr:nth-child(2){animation-delay:.08s}.mr:nth-child(3){animation-delay:.16s}.mr:nth-child(4){animation-delay:.24s}.mr:nth-child(5){animation-delay:.32s}
+.mr img,.mr .ph{display:block;width:104px;height:156px;object-fit:cover;border-radius:10px;box-shadow:0 0 0 2px #f2c46d,0 12px 24px -12px #000;background:var(--paper2)}
+.mr .ph{display:grid;place-items:center;font:400 44px var(--disp);color:var(--dim)}
+.mr b{display:block;font-size:12.5px;line-height:1.25;margin-top:7px}
+.mfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;border-top:1px solid var(--line);padding-top:14px}
 </style>
 </head>
 <body>
@@ -472,6 +529,7 @@ let liveT=null;
 async function startSync(){
   setSync('wait','Synchronisation…'); loadNames(sb).then(()=>render());
   try{ await loadAll(); }catch(e){ setSync('err','Impossible de charger la liste'); return; }
+  whoAmI().then(loadMatch).then(()=>{ subMatch(); matchDot(); }).catch(()=>{});
   setTimeout(async()=>{ await migrateStream(); await graduateCine(); await refreshFromTMDB(); render(); enrichMeta(); },1500);
   if(chan) sb.removeChannel(chan);
   chan=sb.channel('items-live').on('postgres_changes',{event:'*',schema:'public',table:'items'},p=>{
@@ -1180,6 +1238,9 @@ function nightDraw(){
   <div class="nhead"><h2>Ce soir, on regarde <em>quoi&nbsp;?</em></h2><button type="button" class="nx" id="nClose" aria-label="Fermer">×</button></div>
   <p class="nsub">Choisis vos envies, je tire au sort dans votre watchlist. Pas convaincus&nbsp;? On relance.</p>
   <button type="button" class="nlucky" id="nLucky"><span class="ic">🍀</span><span><b>Surprends-moi</b><small>N'importe quoi dans toute la liste. Bonne chance&nbsp;!</small></span></button>
+  ${(()=>{ const d=mDeck(), done=ME&&d.length?mDone(ME):0, both=d.length&&mDone('s')===d.length&&mDone('w')===d.length;
+    const tag=!d.length?'':both?'<span class="live">Résultats !</span>':done<d.length?`<span class="live">À toi · ${d.length-done} restants</span>`:'<span class="live">En attente</span>';
+    return `<button type="button" class="nmatch" id="nMatch"><span class="ic">💞</span><span><b>Match à deux</b><small>Chacun dit oui ou non de son côté, on garde ce qui vous plaît à tous les deux.</small></span>${tag}</button>`; })()}
   <div class="ngrp"><span>Quoi</span>${nChips('type',[['all','Peu importe'],['film','🎬 Film'],['serie','📺 Série'],['anime','⛩️ Animé']])}</div>
   <div class="ngrp"><span>Envie de <i>· plusieurs possibles</i></span><div class="nch" data-k="ge">${gens.map(g=>`<button type="button" data-v="${g}" class="${NF.ge.has(g)?'on':''}">${GLAB[g][1]} ${GLAB[g][0]}<sup>${gc[g]||0}</sup></button>`).join('')||'<small style="color:var(--mut)">Genres en cours de chargement…</small>'}</div></div>
   <div class="ngrp"><span>Origine</span>${nChips('orig',[['all','Peu importe'],['fr','🇫🇷 Français'],['us','🇺🇸 Américain / anglais'],['jp','🇯🇵 Japonais'],['kr','🇰🇷 Coréen'],['other','🌍 Autre']])}</div>
@@ -1194,7 +1255,7 @@ function nightCount(){ const el=$('#nCount'); if(!el) return; const k=nightPool(
   el.innerHTML=k?`<b>${plural(k,'titre','titres')}</b>possible${k>1?'s':''}${any?` · <button type="button" class="nreset" id="nReset">tout effacer</button>`:''}${busy}`:`<b class="zero">0 titre</b>Rien ne correspond, enlève un critère${any?` · <button type="button" class="nreset" id="nReset">tout effacer</button>`:''}${busy}`;
   $('#nGo').disabled=!k; }
 function nightRoll(free){
-  nFree=free; const pool=nightPool(NF,free); if(!pool.length) return;
+  nFree=free; const pool=free==='match'?matchPool():nightPool(NF,free); if(!pool.length) return;
   let cand=pool.filter(([id])=>!nSeen.has(id)); if(!cand.length){ nSeen.clear(); cand=pool.filter(([id])=>id!==nPick); if(!cand.length) cand=pool; }
   const [id]=cand[Math.floor(Math.random()*cand.length)]; nSeen.add(id); nPick=id; nightShow(id,pool);
 }
@@ -1208,7 +1269,7 @@ function nightShow(id,pool){
   const others=pool.filter(([x])=>x!==id), N=Math.min(16,Math.max(6,others.length*2)), reel=[];
   for(let i=0;i<N;i++) reel.push(others.length?others[Math.floor(Math.random()*others.length)][1]:o);
   $('#nightBody').innerHTML=`
-  <div class="nhead"><h2>${nFree?'Le hasard a <em>choisi</em>':'Ce soir, ce sera…'}</h2><button type="button" class="nx" id="nClose" aria-label="Fermer">×</button></div>
+  <div class="nhead"><h2>${nFree==='match'?'Votre <em>match</em> du soir':nFree?'Le hasard a <em>choisi</em>':'Ce soir, ce sera…'}</h2><button type="button" class="nx" id="nClose" aria-label="Fermer">×</button></div>
   <div class="nres" id="nRes">
     <div class="nstage"><div class="nreel"><div class="nstrip" id="nStrip">${reel.map(x=>nCard(x)).join('')}${nCard(o,true)}</div></div><span class="nticket">★ Séance du soir ★</span></div>
     <div class="ninfo">
@@ -1220,7 +1281,7 @@ function nightShow(id,pool){
       <div class="nacts"><button type="button" class="nagain" id="nAgain">${AGAIN} Relancer</button><button type="button" class="ngo" id="nOk">On regarde ça&nbsp;!</button></div>
       <div class="nleft">${pool.length>1?'Tiré parmi '+plural(pool.length,'titre','titres'):'C\'était le seul titre possible'}</div>
       ${o.tm?`<button type="button" class="ntr" id="nTr">▶ Voir la bande-annonce</button>`:''}
-      <button type="button" class="nreset nback" id="nBack">← Changer les envies</button>
+      <button type="button" class="nreset nback" id="nBack">${nFree==='match'?'← Retour au match':'← Changer les envies'}</button>
     </div>
   </div>`;
   const strip=$('#nStrip'), H=strip.firstElementChild.getBoundingClientRect().height||315, res=$('#nRes');
@@ -1231,6 +1292,84 @@ function nightShow(id,pool){
     {duration:2300+Math.min(N,16)*40,easing:'cubic-bezier(.12,.6,.1,1)',fill:'forwards'});
   a.onfinish=land;
 }
+/* ---------- Match à deux : chacun dit oui / non, on garde ce qui plaît aux deux ---------- */
+let ME=null, MATCH={deck:[],at:0}, MV={s:{sid:0,votes:{}},w:{sid:0,votes:{}}}, mChan=null, mArm=false, mHist=[];
+const OTHER=k=>k==='s'?'w':'s';
+const nm=k=>(window.NAMES&&NAMES[k])||(k==='s'?'S':'W');
+async function whoAmI(){ if(ME) return ME;
+  const [{data:{session}},{data}]=await Promise.all([sb.auth.getSession(),sb.from('lists').select('state').eq('id','config').maybeSingle()]);
+  const uid=session&&session.user&&session.user.id; ME=((data&&data.state&&data.state.uid)||{})[uid]||null; return ME; }
+async function loadMatch(){ const {data,error}=await sb.from('lists').select('id,state').in('id',['match','match_s','match_w']); if(error) throw error;
+  (data||[]).forEach(r=>{ if(r.id==='match') MATCH=r.state||{deck:[],at:0}; else MV[r.id.slice(6)]=r.state||{}; }); }
+function subMatch(){ if(mChan) return;
+  mChan=sb.channel('match-live').on('postgres_changes',{event:'*',schema:'public',table:'lists'},p=>{ const r=p.new; if(!r||!/^match(_[sw])?$/.test(r.id)) return;
+    if(r.id==='match') MATCH=r.state||{deck:[],at:0}; else MV[r.id.slice(6)]=r.state||{};
+    matchDot(); if($('#nightDlg').open&&nView==='match') matchDraw(); }).subscribe(); }
+const mDeck=()=>(MATCH.deck||[]).filter(id=>items.has(id)&&!items.get(id).v);
+const mVotes=k=>{ const v=MV[k]||{}; return v.sid===MATCH.at?(v.votes||{}):{}; };
+const mDone=k=>{ const v=mVotes(k); return mDeck().filter(id=>id in v).length; };
+const mMatches=()=>{ const a=mVotes('s'), b=mVotes('w'); return mDeck().filter(id=>a[id]===1&&b[id]===1); };
+const matchPool=()=>mMatches().map(id=>[id,items.get(id)]);
+function matchDot(){ const b=$('#nightBtn'); if(!b) return; const d=mDeck(); b.classList.toggle('dot',!!(ME&&d.length&&mDone(ME)<d.length)); }
+async function saveVotes(){ const st={v:1,sid:MATCH.at,votes:mVotes(ME)}; MV[ME]=st;
+  const {error}=await sb.from('lists').upsert({id:'match_'+ME,state:st}); if(error) dbFail(error); }
+async function vote(id,yes){ const v={...mVotes(ME),[id]:yes?1:0}; MV[ME]={v:1,sid:MATCH.at,votes:v}; mHist.push(id); matchDraw(); matchDot(); await saveVotes(); }
+async function undoVote(){ const id=mHist.pop(); if(!id) return; const v={...mVotes(ME)}; delete v[id]; MV[ME]={v:1,sid:MATCH.at,votes:v}; matchDraw(); matchDot(); await saveVotes(); }
+async function newMatch(){
+  const pool=nightPool(NF).map(([id])=>id); for(let i=pool.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
+  const deck=pool.slice(0,12); if(!deck.length){ toast('Aucun titre avec ces envies'); return; }
+  MATCH={v:1,deck,at:Date.now(),by:ME}; MV[ME]={v:1,sid:MATCH.at,votes:{}}; mHist=[]; mArm=false; matchDraw(); matchDot();
+  const r=await Promise.all([sb.from('lists').upsert({id:'match',state:MATCH}),sb.from('lists').upsert({id:'match_'+ME,state:MV[ME]})]);
+  const e=r.find(x=>x.error); if(e) dbFail(e.error);
+}
+async function openMatch(){ nView='match';
+  $('#nightBody').innerHTML='<div class="nhead"><h2>Match <em>à deux</em></h2><button type="button" class="nx" id="nClose" aria-label="Fermer">×</button></div><p class="nsub">Chargement…</p>';
+  try{ await whoAmI(); await loadMatch(); subMatch(); }catch(e){ $('#nightBody .nsub').textContent='Impossible de charger le match, réessaie.'; return; }
+  matchDraw();
+}
+function mCardHtml(id,cls){ const o=items.get(id), tv=isTv(o);
+  const meta=[String(o.y||'').slice(0,9),tv?(o.c==='anime'?'Animé':'Série'):'Film',o.rt?(tv?'ép. '+fmtRt(o.rt):fmtRt(o.rt)):''].filter(Boolean).join(' · ');
+  return `<div class="mcard ${cls||''}" data-id="${id}">${o.p?`<img src="${IMG}w500${o.p}" alt="" draggable="false">`:`<span class="mph">${esc((o.t||'?').charAt(0))}</span>`}
+    <span class="mstamp yes">OUI</span><span class="mstamp no">NON</span>
+    <div class="mtxt"><b>${esc(o.t)}</b><small>${esc(meta)}</small>${(o.ge||[]).length?`<span class="mgen">${o.ge.slice(0,3).map(g=>GLAB[g][1]+' '+GLAB[g][0]).join(' · ')}</span>`:''}</div></div>`; }
+function matchDraw(){
+  if(nView!=='match') return; const body=$('#nightBody'), head=`<div class="nhead"><h2>Match <em>à deux</em></h2><button type="button" class="nx" id="nClose" aria-label="Fermer">×</button></div>`;
+  if(!ME){ body.innerHTML=head+'<p class="nsub">Je n\'arrive pas à savoir qui est connecté sur cet appareil.</p>'; return; }
+  const deck=mDeck(), other=OTHER(ME), n=nightPool(NF).length;
+  const intro=(why)=>head+`<p class="nsub">${why}</p>
+    <div class="mhow"><div><b>1</b><span>Je tire 12 titres de votre watchlist selon vos envies du moment.</span></div><div><b>2</b><span>Chacun de son côté, sur son téléphone, dit <i class="y">oui</i> ou <i class="n">non</i> à chaque titre.</span></div><div><b>3</b><span>Ceux que vous aimez tous les deux sont vos matchs.</span></div></div>
+    <div class="nfoot"><div class="ncount"><b>${plural(n,'titre','titres')}</b>selon vos envies · <button type="button" class="nreset" id="mFilters">changer les envies</button></div><button type="button" class="ngo" id="mNew" ${n?'':'disabled'}>💞 Lancer le match</button></div>`;
+  if(!deck.length){ body.innerHTML=intro('Pas d\'accord sur quoi regarder ? Swipez chacun de votre côté.'); return; }
+  const mine=mVotes(ME), left=deck.filter(id=>!(id in mine)), oDone=mDone(other), N=deck.length;
+  const status=`<div class="mstat"><span class="${left.length?'':'ok'}">Toi · ${N-left.length}/${N}</span><span class="${oDone===N?'ok':''}">${esc(nm(other))} · ${oDone}/${N}${oDone===N?' ✓':''}</span></div>`;
+  if(left.length){ const id=left[0], nx=left[1];
+    body.innerHTML=head+status+`<div class="mdeck" id="mDeck">${nx?mCardHtml(nx,'next'):''}${mCardHtml(id,'top')}</div>
+      <div class="mbtns"><button type="button" class="mb no" id="mNo" aria-label="Non">✕</button><button type="button" class="mb sm" id="mUndo" aria-label="Annuler le dernier vote" ${mHist.length?'':'disabled'}>↩</button><button type="button" class="mb sm" id="mTrl" aria-label="Bande-annonce">▶</button><button type="button" class="mb yes" id="mYes" aria-label="Oui">♥</button></div>
+      <p class="mhint">Glisse la carte à droite pour oui, à gauche pour non.</p>`;
+    mSwipe($('#mDeck .mcard.top'),id); return; }
+  const res=mMatches();
+  if(oDone<N){ body.innerHTML=head+status+`<div class="mwait"><div class="mheart">💞</div><b>Tu as fini !</b><p>On attend ${esc(nm(other))} (${oDone}/${N}). Les résultats s'affichent tout seuls dès qu'${ME==='w'?'elle':'il'} a terminé.</p><p class="mmine">Tu as dit oui à ${plural(Object.values(mine).filter(x=>x===1).length,'titre','titres')}.</p></div>
+    <button type="button" class="nreset nback" id="mUndo2">↩ Revenir sur mon dernier vote</button>`; return; }
+  body.innerHTML=head+status+(res.length?`<div class="mwin"><div class="mheart pop">💞</div><b>${res.length>1?res.length+' matchs !':'1 match !'}</b><p>${res.length>1?'Vous êtes d\'accord sur ces titres :':'Vous êtes d\'accord sur ce titre :'}</p></div>
+    <div class="mres">${res.map(id=>{ const o=items.get(id); return `<button type="button" class="mr" data-mid="${id}">${o.p?`<img src="${IMG}w185${o.p}" alt="">`:`<span class="ph">${esc(o.t.charAt(0))}</span>`}<b>${esc(o.t)}</b></button>`; }).join('')}</div>
+    <div class="nacts">${res.length>1?`<button type="button" class="ngo" id="mRoll">🎲 Départager au hasard</button>`:''}</div>`
+    :`<div class="mwin"><div class="mheart">🙃</div><b>Aucun match</b><p>Vous n'avez dit oui à aucun titre en commun. On en relance un ?</p></div>`)
+    +`<div class="mfoot"><button type="button" class="nreset" id="mFilters">changer les envies</button><button type="button" class="nagain" id="mNew">${mArm?'Sûr ? Ça efface ce match':'↻ Nouveau match'}</button></div>`;
+}
+function mSwipe(card,id){ if(!card) return; let x0=0,y0=0,dx=0,on=false;
+  const yes=card.querySelector('.mstamp.yes'), no=card.querySelector('.mstamp.no');
+  const set=()=>{ card.style.transform=`translate(${dx}px,${Math.abs(dx)*.06}px) rotate(${dx/18}deg)`; yes.style.opacity=Math.max(0,Math.min(1,dx/90)); no.style.opacity=Math.max(0,Math.min(1,-dx/90)); };
+  card.addEventListener('pointerdown',e=>{ on=true; x0=e.clientX; y0=e.clientY; dx=0; card.setPointerCapture(e.pointerId); card.style.transition='none'; });
+  card.addEventListener('pointermove',e=>{ if(!on) return; dx=e.clientX-x0; set(); });
+  const end=()=>{ if(!on) return; on=false; card.style.transition='';
+    if(Math.abs(dx)>90) fly(card,dx>0,id); else { dx=0; card.style.transform=''; yes.style.opacity=no.style.opacity=0; } };
+  card.addEventListener('pointerup',end); card.addEventListener('pointercancel',end);
+}
+function fly(card,yes,id){ if(!card||card.classList.contains('gone')) return; card.classList.add('gone',yes?'gy':'gn');
+  card.querySelector('.mstamp.'+(yes?'yes':'no')).style.opacity=1; if(navigator.vibrate) try{ navigator.vibrate(10); }catch(e){}
+  setTimeout(()=>vote(id,yes),260); }
+document.addEventListener('keydown',e=>{ if(!$('#nightDlg').open||nView!=='match') return; const c=$('#mDeck .mcard.top'); if(!c) return;
+  if(e.key==='ArrowRight') fly(c,true,c.dataset.id); else if(e.key==='ArrowLeft') fly(c,false,c.dataset.id); });
 function openNight(){ nView='pick'; nightDraw(); const d=$('#nightDlg'); if(!d.open) d.showModal(); d.querySelector('.sheet').scrollTop=0; enrichMeta(); }
 $('#nightBtn').onclick=openNight;
 $('#nightDlg').addEventListener('click',e=>{
@@ -1243,7 +1382,15 @@ $('#nightDlg').addEventListener('click',e=>{
   else if(b.id==='nLucky') nightRoll(true);
   else if(b.id==='nGo') nightRoll(false);
   else if(b.id==='nAgain') nightRoll(nFree);
-  else if(b.id==='nBack'){ nView='pick'; nightDraw(); }
+  else if(b.id==='nBack'){ if(nFree==='match') openMatch(); else { nView='pick'; nightDraw(); } }
+  else if(b.id==='nMatch') openMatch();
+  else if(b.id==='mFilters'){ nView='pick'; nightDraw(); }
+  else if(b.id==='mNew'){ const d=mDeck(); if(d.length&&!mArm){ mArm=true; matchDraw(); setTimeout(()=>{ if(mArm){ mArm=false; matchDraw(); } },4000); } else newMatch(); }
+  else if(b.id==='mYes'||b.id==='mNo'){ const c=$('#mDeck .mcard.top'); if(c) fly(c,b.id==='mYes',c.dataset.id); }
+  else if(b.id==='mUndo'||b.id==='mUndo2') undoVote();
+  else if(b.id==='mTrl'){ const c=$('#mDeck .mcard.top'); if(c) openTrailer(c.dataset.id); }
+  else if(b.id==='mRoll') nightRoll('match');
+  else if(b.dataset.mid){ nFree='match'; nPick=b.dataset.mid; nightShow(b.dataset.mid,matchPool()); }
   else if(b.id==='nTr') openTrailer(nPick);
   else if(b.id==='nReset'){ NF.type=NF.orig=NF.era=NF.time=NF.who='all'; NF.ge.clear(); nightDraw(); }
   else if(b.id==='nOk'){ const id=nPick, o=items.get(id); d.close(); if(!o) return;
