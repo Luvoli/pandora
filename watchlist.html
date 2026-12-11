@@ -532,7 +532,7 @@ dialog .sheet{overflow-x:hidden}
 </form></dialog>
 
 <dialog id="nightDlg" aria-label="Ce soir, on regarde quoi ?"><div class="sheet" id="nightBody"></div></dialog>
-<dialog id="trailerDlg" aria-label="Bande-annonce"><div class="tbox"><div class="tframe" id="tFrame"></div><div class="tbar"><span id="tCap"></span><a id="tYt" target="_blank" rel="noopener">YouTube ↗</a><button type="button" id="tClose">Fermer</button></div></div></dialog>
+<dialog id="trailerDlg" aria-label="Bande-annonce"><div class="tbox"><div class="tframe" id="tFrame"></div><div class="tbar"><span id="tCap"></span><button type="button" id="tNext" hidden></button><a id="tYt" target="_blank" rel="noopener">YouTube ↗</a><button type="button" id="tClose">Fermer</button></div></div></dialog>
 <dialog id="recapDlg" aria-label="Notre année"><div class="sheet" id="recapBody"></div></dialog>
 <dialog id="posterDlg"><img id="posterImg" alt=""><p id="posterCap"></p></dialog>
 <div class="toast" id="toast"></div>
@@ -1511,30 +1511,47 @@ $('#nightDlg').addEventListener('click',e=>{
     toast('Bonne séance 🍿'); }
 });
 /* ---------- bande-annonce (TMDB → YouTube) ---------- */
-async function findTrailer(o){
-  if(!o||!o.tm) return null;
-  const base=(o.tm[0]==='t'?'/tv/':'/movie/')+o.tm.slice(1)+'/videos';
-  const score=x=>(x.type==='Trailer'?4:x.type==='Teaser'?2:0)+(x.official?1:0);
-  const pick=r=>((r&&r.results)||[]).filter(x=>x.site==='YouTube'&&x.key&&/^[\w-]{6,20}$/.test(x.key)&&(x.type==='Trailer'||x.type==='Teaser'))
-    .sort((a,b)=>score(b)-score(a)||String(b.published_at||'').localeCompare(String(a.published_at||'')))[0]||null;
-  // toujours en VO : langue originale d'abord, puis anglais, jamais la VF
-  const ls=[...new Set([o.lg&&o.lg!=='fr'?o.lg:null,'en'].filter(Boolean))];
-  if(o.lg==='fr') ls.unshift('fr');
-  for(const l of ls){ const v=pick(await tmdb(base,{language:l})); if(v) return {key:v.key,lang:'VO'}; }
-  return null;
+// classe les vidéos : la bande-annonce principale ou finale d'abord, jamais les spots TV, extraits, rééditions ou « trailer 2 »
+function trScore(x,rel){
+  const n=String(x.name||''); let sc=(x.type==='Trailer'?10:2)+(x.official?2:0)+((x.size||0)>=1080?1:0);
+  if(/final/i.test(n)) sc+=4;
+  if(/\b(official|main|officiel(le)?)\s*(trailer|bande[- ]annonce)\b/i.test(n)||/^(trailer|bande[- ]annonce)$/i.test(n.trim())) sc+=2;
+  if(/(trailer|bande[- ]annonce|teaser)\s*(n°|#|no\.?)?\s*[2-9]\b|#\s*[2-9]\b|\b(second|third|new|nouvelle)\b/i.test(n)) sc-=4;
+  if(/tv spot|\bspot\b|clip|extrait|featurette|recap|behind|making|reaction|review|interview|sneak|look|imax|\b4k\b|re-?release|anniversary|anniversaire|remaster|extended|dolby|vf\b|version fran/i.test(n)) sc-=7;
+  const pub=Date.parse(x.published_at||''); if(rel&&pub&&pub>rel+120*864e5) sc-=6; // vidéo bien après la sortie = réédition
+  return sc;
 }
-let trTok=0;
+async function findTrailer(o){
+  if(!o||!o.tm) return [];
+  const base=(o.tm[0]==='t'?'/tv/':'/movie/')+o.tm.slice(1)+'/videos', rel=Date.parse(o.d||'')||0;
+  const ok=x=>x.site==='YouTube'&&x.key&&/^[\w-]{6,20}$/.test(x.key)&&(x.type==='Trailer'||x.type==='Teaser');
+  const sort=a=>a.filter(ok).map(x=>({x,s:trScore(x,rel)})).filter(v=>v.s>0).sort((a,b)=>b.s-a.s||String(a.x.published_at||'').localeCompare(String(b.x.published_at||''))).map(v=>v.x);
+  const out=[], seen=new Set(), add=(arr,lang)=>arr.forEach(x=>{ if(!seen.has(x.key)){ seen.add(x.key); out.push({key:x.key,lang,name:x.name||''}); } });
+  const get=async l=>{ try{ const r=await tmdb(base,{language:l}); return (r&&r.results)||[]; }catch(e){ return []; } };
+  const fr=await get('fr');
+  if(o.lg==='fr') add(sort(fr),'VO');
+  else add(sort(fr.filter(x=>/vost|sous[- ]?titr/i.test(x.name||''))),'VOSTFR'); // VO sous-titrée français si TMDB en a une
+  for(const l of [...new Set([o.lg&&o.lg!=='fr'?o.lg:null,'en'].filter(Boolean))]) add(sort(await get(l)),'VO');
+  return out.slice(0,6);
+}
+let trTok=0, trList=[], trI=0, trO=null;
+function trShow(){
+  const v=trList[trI], yt=$('#tYt');
+  $('#tFrame').innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${v.key}?autoplay=1&rel=0&playsinline=1&cc_load_policy=1&cc_lang_pref=fr&hl=fr" title="Bande-annonce" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  $('#tCap').textContent=trO.t+' · '+v.lang; yt.href='https://www.youtube.com/watch?v='+v.key; yt.textContent='Ouvrir sur YouTube ↗';
+  const nx=$('#tNext'); nx.hidden=trList.length<2; nx.textContent=`Autre version (${trI+1}/${trList.length}) ›`;
+}
 async function openTrailer(id){
-  const o=items.get(id); if(!o) return; const tok=++trTok, d=$('#trailerDlg');
+  const o=items.get(id); if(!o) return; const tok=++trTok, d=$('#trailerDlg'); trO=o; trList=[]; trI=0; $('#tNext').hidden=true;
   $('#tFrame').innerHTML='<div class="tmsg"><div><div class="spin"></div>Recherche de la bande-annonce…</div></div>';
   $('#tCap').textContent=o.t; const yt=$('#tYt'); yt.hidden=false; yt.href='https://www.youtube.com/results?search_query='+encodeURIComponent(o.t+' '+(String(o.y||'').slice(0,4))+' official trailer'); yt.textContent='Chercher sur YouTube ↗';
   if(!d.open) d.showModal();
-  let v=null; try{ v=await findTrailer(o); }catch(e){}
+  let L=[]; try{ L=await findTrailer(o); }catch(e){}
   if(tok!==trTok||!d.open) return;
-  if(!v){ $('#tFrame').innerHTML='<div class="tmsg"><div>Pas de bande-annonce sur TMDB pour ce titre.<br>Essaie la recherche YouTube ci-dessous.</div></div>'; return; }
-  $('#tFrame').innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${v.key}?autoplay=1&rel=0&playsinline=1&cc_load_policy=1&cc_lang_pref=fr&hl=fr" title="Bande-annonce" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
-  $('#tCap').textContent=o.t+' · '+v.lang; yt.href='https://www.youtube.com/watch?v='+v.key; yt.textContent='Ouvrir sur YouTube ↗';
+  if(!L.length){ $('#tFrame').innerHTML='<div class="tmsg"><div>Pas de bande-annonce en VO sur TMDB pour ce titre.<br>Essaie la recherche YouTube ci-dessous.</div></div>'; return; }
+  trList=L; trShow();
 }
+$('#tNext').onclick=()=>{ if(trList.length<2) return; trI=(trI+1)%trList.length; trShow(); };
 $('#trailerDlg').addEventListener('close',()=>{ trTok++; $('#tFrame').innerHTML=''; });
 $('#tClose').onclick=()=>$('#trailerDlg').close();
 $('#mTr').onclick=()=>{ $('#menuDlg').close(); openTrailer(menuId); };

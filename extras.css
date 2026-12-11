@@ -71,9 +71,9 @@
 .pin.me{border-radius:50%;transform:none;background:#4aa8ff;box-shadow:0 0 0 6px rgba(74,168,255,.25)}
 .mleg .pin{display:inline-block;width:12px;height:12px}
 .leaflet-container{font:inherit;background:#0f1020}
-.leaflet-popup-content-wrapper{background:rgba(30,23,58,.97);color:var(--ink);border:1px solid var(--line);border-radius:14px}
-.leaflet-popup-tip{background:rgba(30,23,58,.97)}
-.leaflet-popup-content{margin:12px 14px;min-width:200px}
+.leaflet-container .leaflet-popup-content-wrapper{background:rgba(30,23,58,.97);color:var(--ink);border:1px solid var(--line);border-radius:14px}
+.leaflet-container .leaflet-popup-tip{background:rgba(30,23,58,.97)}
+.leaflet-container .leaflet-popup-content{margin:12px 14px;min-width:200px}
 .leaflet-container a.leaflet-popup-close-button{color:var(--muted)}
 .pp b{display:block;font:600 1.15rem/1.15 var(--display)}
 .pp small{display:block;color:var(--muted);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;margin:2px 0 6px}
@@ -155,3 +155,5 @@
 .ppin{width:100%;margin:6px 0 2px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);padding:7px 9px;font:500 .8rem var(--body);outline:none}
 .ppin:focus{border-color:var(--gold)}
 .xsheet{overflow-x:hidden}
+.leaflet-container .leaflet-popup-content-wrapper,.leaflet-container .leaflet-popup-tip{box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.leaflet-container .pp{font-family:var(--body);color:var(--ink)}

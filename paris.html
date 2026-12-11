@@ -64,11 +64,6 @@ h1 em{font-style:italic;font-weight:500}
 .count{font:600 1.25rem var(--display);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--gold2)}
 
 /* Astuces */
-.tips{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:16px 18px 16px 20px;position:relative;overflow:hidden;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.tips::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--gold),var(--rose))}
-.tips strong{font:600 1.25rem var(--display);color:var(--gold2)}
-.tips ul{margin:8px 0 0;padding-left:18px;display:grid;gap:5px;color:#e6dbe3}
-.tips li::marker{color:var(--gold)}
 
 /* Filtres */
 .filters{display:flex;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:5;padding:10px 0;margin:-10px 0}
@@ -126,6 +121,8 @@ li.item input.just::before{content:"";position:absolute;inset:-7px;border-radius
 .tag{font:600 .72rem var(--body);letter-spacing:.03em;padding:2px 9px;border-radius:99px;border:1px solid}
 .tag.free{background:rgba(242,196,109,.12);color:var(--gold2);border-color:rgba(242,196,109,.35)}
 .tag.pay{background:rgba(255,143,163,.1);color:var(--rose);border-color:rgba(255,143,163,.32)}
+.tag.resa{background:rgba(110,231,160,.1);color:#8ef0b8;border-color:rgba(110,231,160,.32)}
+.tag.id{background:rgba(255,255,255,.06);color:#d9d3ef;border-color:rgba(255,255,255,.22)}
 .tag.out{background:rgba(160,170,255,.1);color:#b9c0ff;border-color:rgba(160,170,255,.32)}
 li.item:hover .tag{box-shadow:0 0 10px -2px currentColor}
 .x{background:none;border:none;color:var(--muted);font-size:1.2rem;line-height:1;padding:3px 7px;border-radius:8px;transition:color .2s,background .2s,transform .2s}
@@ -312,14 +309,6 @@ body.noanim header .txt,body.noanim .ring{animation:none!important}
     <span id="savestate" aria-live="polite"></span>
   </div>
 
-  <div class="tips">
-    <strong>Pour que ce soit gratuit</strong>
-    <ul>
-      <li>Moins de 26 ans + résidents UE = gratuit dans la plupart des monuments et musées nationaux. Vous êtes couverts tous les deux sur toute la période. Prenez vos cartes d'identité.</li>
-      <li>Même gratuit, beaucoup de lieux exigent un créneau réservé en ligne (Louvre, Sainte-Chapelle, tours de Notre-Dame, Versailles…).</li>
-      <li>Les collections permanentes des musées de la Ville de Paris (Petit Palais, Carnavalet, MAM…) sont gratuites pour tout le monde.</li>
-    </ul>
-  </div>
 
   <div class="searchrow"><span class="ico" aria-hidden="true">🔍</span><input id="q" type="search" placeholder="Rechercher une activité…" autocomplete="off" aria-label="Rechercher"><button type="button" class="clr" id="qclr" aria-label="Effacer la recherche" hidden>×</button></div>
   <div class="filters" id="filters" role="group" aria-label="Filtrer"></div>
@@ -341,7 +330,7 @@ window.CFG={
   localKey:"paris-a-deux-v2",
   legacy:{done:"paris-a-deux-v1",removed:"paris-a-deux-removed-v1",groups:"paris-a-deux-removedcats-v1",flag:"paris-a-deux-migrated-v2"},
   groups:[], /* contenu chargé depuis la base après connexion */
-  tagDefs:{free:{label:"Gratuit pour vous",excl:["pay"]},pay:{label:"Payant",excl:["free"]},out:{label:"Hors Navigo"}},
+  tagDefs:{free:{label:"Gratuit pour vous",excl:["pay"]},pay:{label:"Payant",excl:["free"]},out:{label:"Hors Navigo"},resa:{label:"📅 Créneau à réserver"},id:{label:"🪪 Pièce d'identité"}},
   filters:[
     {id:"all",label:"Tout",test:()=>true},
     {id:"free",label:"Gratuit pour vous",test:it=>it.tags.includes("free")},
