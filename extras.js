@@ -1,0 +1,249 @@
+/* ===== Extras partagés (Paris à deux / Le monde à deux) =====
+   carte, tirage « Ce week-end ? », souvenirs (photo + petit mot), carte du monde, compte à rebours, checklists */
+(function(){
+"use strict";
+const A = () => window.__app, S = () => window.__app.state, X = window.__x = {};
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const KIND = (window.CFG && CFG.listId) || "";
+const live = () => { const st = S(); return A().allItems().filter(it => !st.removed[it.id] && !st.removedGroups[it.g]); };
+const gTitle = id => { const g = A().groups().find(x => x.id === id); return g ? g.t : ""; };
+const plural = (n, s, p) => n + " " + (n > 1 ? p : s);
+function overlay(id, cls){ let o = document.getElementById(id); if (!o){ o = document.createElement("div"); o.id = id; o.className = "xov " + (cls || ""); o.hidden = true; o.innerHTML = '<div class="xsheet" role="dialog" aria-modal="true"></div>';
+  o.addEventListener("click", e => { if (e.target === o) closeOv(o); }); document.body.appendChild(o); } return o; }
+function openOv(o){ o.hidden = false; document.documentElement.style.overflow = "hidden"; }
+function closeOv(o){ o.hidden = true; if (![...document.querySelectorAll(".xov")].some(x => !x.hidden)) document.documentElement.style.overflow = ""; if (o._onclose) o._onclose(); }
+document.addEventListener("keydown", e => { if (e.key !== "Escape") return; const lb = $(".xlb"); if (lb){ lb.remove(); return; } const open = [...document.querySelectorAll(".xov")].filter(x => !x.hidden).pop(); if (open) closeOv(open); });
+const head = (title, sub) => `<div class="xhead"><h2>${title}</h2><button type="button" class="xx" data-x="close" aria-label="Fermer">×</button></div>${sub ? `<p class="xsub">${sub}</p>` : ""}`;
+const sheetOf = o => o.querySelector(".xsheet");
+
+/* ---------- Souvenirs : photos dans un stockage privé + un petit mot ---------- */
+const BUCKET = "souvenirs", urlCache = new Map();
+const hash = s => { let h = 5381; for (const c of String(s)) h = (h * 33 + c.codePointAt(0)) >>> 0; return h.toString(36); };
+async function signed(paths){ const need = paths.filter(p => { const c = urlCache.get(p); return !c || c.exp < Date.now(); });
+  if (need.length){ const { data } = await window.sb.storage.from(BUCKET).createSignedUrls(need, 3600); (data || []).forEach(r => { if (r.signedUrl) urlCache.set(r.path, { url:r.signedUrl, exp:Date.now() + 3300e3 }); }); }
+  return paths.map(p => (urlCache.get(p) || {}).url || ""); }
+let hydT = null;
+function hydrate(){ clearTimeout(hydT); hydT = setTimeout(async () => { const imgs = [...document.querySelectorAll("img[data-sp]:not([src])")]; if (!imgs.length) return;
+  try { const urls = await signed([...new Set(imgs.map(i => i.dataset.sp))]); const m = new Map([...new Set(imgs.map(i => i.dataset.sp))].map((p, i) => [p, urls[i]])); imgs.forEach(i => { const u = m.get(i.dataset.sp); if (u) i.src = u; }); } catch(e) {} }, 30); }
+X.itemExtra = (it, li, isDone) => {
+  const sv = S().souv[it.id];
+  if (sv && (sv.t || (sv.ph || []).length)){
+    const d = document.createElement("div"); d.className = "souv";
+    if ((sv.ph || []).length){ const ph = document.createElement("div"); ph.className = "ph"; sv.ph.forEach(p => { const im = document.createElement("img"); im.alt = "Souvenir"; im.loading = "lazy"; im.dataset.sp = p; im.addEventListener("click", () => lightbox(im.src)); ph.appendChild(im); }); d.appendChild(ph); }
+    if (sv.t){ const q = document.createElement("q"); q.textContent = sv.t; d.appendChild(q); }
+    const b = document.createElement("button"); b.type = "button"; b.className = "xlink se"; b.textContent = "Modifier le souvenir"; b.addEventListener("click", () => openSouv(it.id)); d.appendChild(b);
+    li.appendChild(d); hydrate();
+  } else if (isDone){ const b = document.createElement("button"); b.type = "button"; b.className = "xadd"; b.textContent = "📸 Ajouter un souvenir"; b.addEventListener("click", () => openSouv(it.id)); li.appendChild(b); }
+};
+X.souvenirBtn = id => ({ label:"📸 Souvenir", fn:() => openSouv(id) });
+function lightbox(src){ if (!src) return; const d = document.createElement("div"); d.className = "xlb"; d.innerHTML = `<img alt="">`; d.querySelector("img").src = src; d.addEventListener("click", () => d.remove()); document.body.appendChild(d); }
+async function shrink(file){
+  const bmp = await createImageBitmap(file, { imageOrientation:"from-image" }).catch(() => createImageBitmap(file));
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return await new Promise(r => c.toBlob(r, "image/jpeg", .82));
+}
+function openSouv(id){
+  const it = live().find(x => x.id === id); if (!it) return;
+  const o = overlay("xSouv"), sh = sheetOf(o), cur = S().souv[id] || { t:"", ph:[] };
+  const keep = (cur.ph || []).slice(), del = [], add = []; let busy = false;
+  const when = S().done[id] > 1 ? new Date(S().done[id]).toLocaleDateString("fr-FR", { day:"numeric", month:"long", year:"numeric" }) : "";
+  const draw = () => {
+    sh.innerHTML = head("Un <em>souvenir</em>", esc(it.n) + (when ? " · fait le " + when : "")) +
+      `<div class="sgrid">${keep.map((p, i) => `<div class="t"><img data-sp="${esc(p)}" alt=""><button type="button" data-k="${i}" aria-label="Retirer la photo">×</button></div>`).join("")}
+       ${add.map((f, i) => `<div class="t"><img src="${f.url}" alt=""><button type="button" data-a="${i}" aria-label="Retirer la photo">×</button></div>`).join("")}
+       ${keep.length + add.length < 6 ? `<label class="t"><span>＋</span>Photo<input type="file" accept="image/*" multiple></label>` : ""}</div>
+      <textarea class="xta" maxlength="400" placeholder="Un petit mot : ce que vous avez aimé, une anecdote…">${esc(cur._draft != null ? cur._draft : cur.t || "")}</textarea>
+      <div class="sacts"><span class="sp" id="sMsg"></span>${(cur.t || keep.length) ? `<button type="button" class="xlink" data-x="del">Supprimer</button>` : ""}<button type="button" class="xghost" data-x="close">Annuler</button><button type="button" class="xgo" data-x="save">Enregistrer</button></div>`;
+    hydrate();
+    sh.querySelector("input[type=file]") && sh.querySelector("input[type=file]").addEventListener("change", e => {
+      [...e.target.files].slice(0, 6 - keep.length - add.length).forEach(f => add.push({ f, url:URL.createObjectURL(f) })); cur._draft = sh.querySelector("textarea").value; draw(); });
+  };
+  o._onclose = () => { add.forEach(a => URL.revokeObjectURL(a.url)); delete cur._draft; };
+  sh.onclick = async e => {
+    const b = e.target.closest("button"); if (!b || busy) return;
+    if (b.dataset.k != null){ del.push(keep.splice(+b.dataset.k, 1)[0]); cur._draft = sh.querySelector("textarea").value; draw(); return; }
+    if (b.dataset.a != null){ const [a] = add.splice(+b.dataset.a, 1); URL.revokeObjectURL(a.url); cur._draft = sh.querySelector("textarea").value; draw(); return; }
+    const x = b.dataset.x; if (x === "close"){ closeOv(o); return; }
+    const msg = t => { const m = sh.querySelector("#sMsg"); if (m) m.textContent = t; };
+    if (x === "del" && !b.dataset.arm){ b.dataset.arm = 1; b.textContent = "Sûr ? Re-clique"; return; }
+    busy = true; b.disabled = true;
+    try {
+      const st = window.sb.storage.from(BUCKET), dir = A().LIST_ID + "/" + hash(id) + "/";
+      if (x === "del"){ const all = keep.concat(del); if (all.length) await st.remove(all); delete S().souv[id]; A().commit(); closeOv(o); A().toast("Souvenir supprimé"); return; }
+      const t = sh.querySelector("textarea").value.trim().slice(0, 400), up = [];
+      for (let i = 0; i < add.length; i++){ msg("Envoi des photos… " + (i + 1) + "/" + add.length);
+        const blob = await shrink(add[i].f), path = dir + Date.now().toString(36) + i + ".jpg";
+        const { error } = await st.upload(path, blob, { contentType:"image/jpeg", upsert:false }); if (error) throw error; up.push(path); }
+      if (del.length) await st.remove(del);
+      const ph = keep.concat(up);
+      if (!t && !ph.length) delete S().souv[id]; else S().souv[id] = { t, ph, at:Date.now() };
+      A().commit(); closeOv(o); A().toast("Souvenir enregistré 📸");
+    } catch(err){ busy = false; b.disabled = false; msg("L'envoi a échoué, réessaie."); console.warn(err); }
+  };
+  draw(); openOv(o);
+}
+X.openSouv = openSouv;
+
+/* ---------- Carte de Paris (Leaflet + fond CARTO sombre) ---------- */
+let Lp = null;
+function leaflet(){ if (window.L) return Promise.resolve(); if (Lp) return Lp;
+  Lp = new Promise((res, rej) => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "vendor/leaflet/leaflet.css"; document.head.appendChild(l);
+    const s = document.createElement("script"); s.src = "vendor/leaflet/leaflet.js"; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); return Lp; }
+const ADDR = /\b\d{1,4}\s*(?:bis|ter)?,?\s+(?:rue|bd|boulevard|av\.?|avenue|place|quai|allée|passage|cours|impasse|square|villa|chemin|route)\s+[^,.;()]{2,60}/i;
+let mapObj = null, mLayer = null, mDone = false, placing = null, meMk = null, geoBusy = false;
+const PARIS = [48.8566, 2.3522];
+const dist = (a, b) => { const R = 6371, t = x => x * Math.PI / 180, dl = t(b[0] - a[0]), dg = t(b[1] - a[1]); const h = Math.sin(dl / 2) ** 2 + Math.cos(t(a[0])) * Math.cos(t(b[0])) * Math.sin(dg / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+async function geocodeMissing(){
+  if (geoBusy) return; geoBusy = true; const st = S();
+  const todo = live().filter(it => !it.geo && st.geo[it.id] === undefined && !it.builtin).slice(0, 15);
+  for (const it of todo){
+    const m = (it.note || "").match(ADDR) || (it.place || "").match(ADDR), q = m ? m[0] + ", Île-de-France" : it.n + (it.place ? ", " + it.place : "") + ", Île-de-France";
+    try { const r = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=fr&viewbox=1.4,49.3,3.6,48.1&bounded=1&q=" + encodeURIComponent(q), { headers:{ "Accept-Language":"fr" } });
+      const j = r.ok ? await r.json() : []; st.geo[it.id] = j[0] ? [+(+j[0].lat).toFixed(5), +(+j[0].lon).toFixed(5)] : 0; } catch(e) { break; }
+    await new Promise(r => setTimeout(r, 1100));
+  }
+  geoBusy = false; if (todo.length){ A().commit(); if (mapObj) drawPins(); }
+}
+function pinIcon(done){ return L.divIcon({ className:"", html:`<span class="pin${done ? " done" : ""}"></span>`, iconSize:[18,18], iconAnchor:[9,18], popupAnchor:[0,-16] }); }
+function popupHtml(it){
+  const done = !!S().done[it.id], free = (it.tags || []).includes("free");
+  return `<div class="pp"><b>${esc(it.n)}</b><small>${esc(gTitle(it.g))}</small>${it.note ? `<p>${esc(it.note.length > 150 ? it.note.slice(0, 148) + "…" : it.note)}</p>` : ""}
+    ${(free || it.price) ? `<p>${free ? "🎟️ Gratuit pour vous" : ""}${free && it.price ? " · " : ""}${it.price ? "💰 " + esc(it.price) : ""}</p>` : ""}
+    <div class="pa"><button type="button" class="${done ? "" : "y"}" data-p="done" data-id="${esc(it.id)}">${done ? "↩ Remettre à faire" : "✓ C'est fait"}</button><button type="button" data-p="list" data-id="${esc(it.id)}">Voir dans la liste</button><button type="button" data-p="move" data-id="${esc(it.id)}">Déplacer</button></div></div>`;
+}
+const markers = new Map();
+function drawPins(fit){
+  if (!mapObj) return; mLayer.clearLayers(); markers.clear();
+  const st = S(), all = live(), shown = all.filter(it => it.geo && (mDone || !st.done[it.id]));
+  shown.forEach(it => { const mk = L.marker(it.geo, { icon:pinIcon(!!st.done[it.id]), title:it.n, riseOnHover:true }).bindPopup(popupHtml(it)); mk._id = it.id; mLayer.addLayer(mk); markers.set(it.id, mk); });
+  if (fit && shown.length){ const near = shown.filter(it => dist(PARIS, it.geo) < 9); mapObj.fitBounds(L.latLngBounds((near.length > 4 ? near : shown).map(it => it.geo)).pad(.08)); }
+  const miss = all.filter(it => !it.geo && (mDone || !st.done[it.id]));
+  const f = $("#xmapFoot"); if (!f) return;
+  f.innerHTML = `<span class="mleg"><span class="pin"></span>à faire</span><span class="mleg"><span class="pin done"></span>déjà fait</span>` +
+    (placing ? `<span class="mhint">Touche la carte pour placer « ${esc((all.find(x => x.id === placing) || {}).n || "")} » · <button type="button" data-p="cancel">annuler</button></span>` :
+     miss.length ? `<span>Sans position (${miss.length}) :</span>` + miss.slice(0, 12).map(it => `<button type="button" data-p="place" data-id="${esc(it.id)}">${esc(it.n.length > 28 ? it.n.slice(0, 26) + "…" : it.n)}</button>`).join("") : "") +
+    (geoBusy ? ` <span>· recherche des adresses…</span>` : "");
+}
+async function openMap(focusId){
+  const o = overlay("xMap", "xmap"), sh = sheetOf(o);
+  if (!sh.dataset.ready){
+    sh.innerHTML = `<div class="xhead"><h2>La <em>carte</em></h2><div class="mtools"><button type="button" data-p="done">Afficher ce qui est fait</button><button type="button" data-p="me">📍 Autour de moi</button></div><button type="button" class="xx" data-x="close" aria-label="Fermer">×</button></div><div id="xmapc"></div><div class="mfoot" id="xmapFoot"></div>`;
+    sh.dataset.ready = 1;
+    sh.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.x === "close"){ closeOv(o); return; }
+      const p = b.dataset.p, id = b.dataset.id;
+      if (p === "done" && !id){ mDone = !mDone; b.classList.toggle("on", mDone); drawPins(); }
+      else if (p === "me") locate(b);
+      else if (p === "place"){ placing = id; o.classList.add("placing"); drawPins(); }
+      else if (p === "cancel"){ placing = null; o.classList.remove("placing"); drawPins(); }
+    });
+    // boutons des bulles (le contenu des bulles vit hors de la feuille dans le DOM de Leaflet, mais à l'intérieur de #xmapc)
+    sh.addEventListener("click", e => { const b = e.target.closest(".pp button"); if (!b) return; e.stopPropagation(); const id = b.dataset.id, st = S();
+      if (b.dataset.p === "done"){ const was = st.done[id]; if (was) delete st.done[id]; else st.done[id] = Date.now(); A().commit(); mapObj.closePopup(); drawPins();
+        A().toast(was ? "Remis à faire" : "Fait ✓", () => { if (was) st.done[id] = was; else delete st.done[id]; A().commit(); drawPins(); }, !was && X.souvenirBtn ? X.souvenirBtn(id) : null); }
+      else if (b.dataset.p === "list"){ closeOv(o); A().reveal(id); }
+      else if (b.dataset.p === "move"){ const mk = markers.get(id); if (!mk) return; mapObj.closePopup(); mk.dragging.enable(); mk.getElement().style.filter = "drop-shadow(0 0 8px #f2c46d)";
+        A().toast("Fais glisser le point au bon endroit");
+        mk.once("dragend", () => { const ll = mk.getLatLng(); S().geo[id] = [+ll.lat.toFixed(5), +ll.lng.toFixed(5)]; A().commit(); mk.dragging.disable(); drawPins(); A().toast("Position enregistrée"); }); }
+    }, true);
+  }
+  openOv(o);
+  try { await leaflet(); } catch(e){ $("#xmapc").textContent = "Impossible de charger la carte."; return; }
+  if (!mapObj){
+    mapObj = L.map("xmapc", { zoomControl:true, attributionControl:true }).setView(PARIS, 12);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { subdomains:"abcd", maxZoom:19, attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' }).addTo(mapObj);
+    mLayer = L.layerGroup().addTo(mapObj);
+    mapObj.on("click", e => { if (!placing) return; S().geo[placing] = [+e.latlng.lat.toFixed(5), +e.latlng.lng.toFixed(5)]; const id = placing; placing = null; o.classList.remove("placing"); A().commit(); drawPins(); A().toast("Placé sur la carte ✓"); const mk = markers.get(id); if (mk) mk.openPopup(); });
+    drawPins(true);
+  } else { mapObj.invalidateSize(); drawPins(!focusId); }
+  setTimeout(() => mapObj.invalidateSize(), 60);
+  if (focusId){ const it = live().find(x => x.id === focusId); if (it && it.geo){ if (S().done[focusId] && !mDone){ mDone = true; drawPins(); } mapObj.setView(it.geo, 15); const mk = markers.get(focusId); if (mk) setTimeout(() => mk.openPopup(), 250); } }
+  geocodeMissing();
+}
+function locate(b){
+  if (!navigator.geolocation){ A().toast("La localisation n'est pas disponible ici"); return; }
+  b.textContent = "📍 Localisation…";
+  navigator.geolocation.getCurrentPosition(p => {
+    b.textContent = "📍 Autour de moi"; const me = [p.coords.latitude, p.coords.longitude];
+    if (meMk) meMk.remove(); meMk = L.marker(me, { icon:L.divIcon({ className:"", html:'<span class="pin me"></span>', iconSize:[16,16], iconAnchor:[8,8] }), zIndexOffset:1000 }).addTo(mapObj).bindPopup("Vous êtes ici");
+    const st = S(), near = live().filter(it => it.geo && !st.done[it.id]).map(it => [it, dist(me, it.geo)]).sort((a, c) => a[1] - c[1]).slice(0, 5);
+    if (near.length) mapObj.fitBounds(L.latLngBounds([me, ...near.map(x => x[0].geo)]).pad(.2)); else mapObj.setView(me, 14);
+    const f = $("#xmapFoot"); if (f && near.length) f.innerHTML = `<span><b>Le plus près :</b></span>` + near.map(([it, d]) => `<button type="button" data-near="${esc(it.id)}">${esc(it.n.length > 26 ? it.n.slice(0, 24) + "…" : it.n)} · ${d < 1 ? Math.round(d * 1000) + " m" : d.toFixed(1).replace(".", ",") + " km"}</button>`).join("");
+  }, () => { b.textContent = "📍 Autour de moi"; A().toast("Localisation refusée ou indisponible"); }, { enableHighAccuracy:true, timeout:10000, maximumAge:60000 });
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-near]"); if (!b || !mapObj) return; const mk = markers.get(b.dataset.near); if (mk){ mapObj.setView(mk.getLatLng(), 16); mk.openPopup(); } });
+X.openMap = openMap;
+
+/* ---------- « Ce week-end ? » : tirage au sort parmi les activités à faire ---------- */
+const WF = { budget:"all", meteo:"all", where:"all", g:new Set() };
+const INDOOR = /musée|science|église|lieux|boutique|manga/i, OUTDOOR = /balade|parc|zoo|jardin|animaux/i, EVENTS = /dates?\s+à\s+bloquer|événement/i;
+function wPool(free, skipG){ const st = S();
+  return live().filter(it => { if (st.done[it.id] || EVENTS.test(gTitle(it.g))) return false; if (free) return true;
+    if (WF.budget === "free" && !(it.tags || []).includes("free")) return false;
+    const gt = gTitle(it.g);
+    if (WF.meteo === "rain" && OUTDOOR.test(gt)) return false;
+    if (WF.meteo === "sun" && INDOOR.test(gt)) return false;
+    if (WF.where !== "all"){ if (!it.geo) return false; const d = dist(PARIS, it.geo); if (WF.where === "in" ? d > 6.5 : d <= 6.5) return false; }
+    if (!skipG && WF.g.size && !WF.g.has(it.g)) return false;
+    return true; }); }
+let wSeen = new Set(), wPick = null, wFree = false;
+function wDraw(){
+  const o = overlay("xWk"), sh = sheetOf(o), base = wPool(false, true), gc = {};
+  base.forEach(it => gc[it.g] = (gc[it.g] || 0) + 1);
+  const gs = A().groups().filter(g => !S().removedGroups[g.id] && (gc[g.id] || WF.g.has(g.id)));
+  const ch = (k, opts) => `<div class="xch" data-k="${k}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" class="${WF[k] === v ? "on" : ""}">${l}</button>`).join("")}</div>`;
+  const n = wPool().length;
+  sh.innerHTML = head("Ce week-end, <em>on fait quoi&nbsp;?</em>", "Dites-moi vos envies, je tire une sortie au hasard dans votre liste.") +
+    `<button type="button" class="xlucky" data-w="lucky"><span class="ic">🍀</span><span><b>Surprends-nous</b><small>N'importe quelle activité pas encore faite.</small></span></button>
+    <div class="xgrp"><span>Budget</span>${ch("budget", [["all","Peu importe"],["free","🎟️ Gratuit pour nous"]])}</div>
+    <div class="xgrp"><span>Météo</span>${ch("meteo", [["all","Peu importe"],["sun","☀️ Il fait beau"],["rain","☔ Il pleut"]])}</div>
+    <div class="xgrp"><span>Où</span>${ch("where", [["all","Peu importe"],["in","🗼 Dans Paris"],["out","🚆 Escapade"]])}</div>
+    <div class="xgrp"><span>Envie de · plusieurs possibles</span><div class="xch" data-k="g">${gs.map(g => `<button type="button" data-v="${esc(g.id)}" class="${WF.g.has(g.id) ? "on" : ""}">${esc(g.t)}<sup>${gc[g.id] || 0}</sup></button>`).join("")}</div></div>
+    <div class="xfoot"><div class="xcount"><b>${plural(n, "sortie", "sorties")}</b>possible${n > 1 ? "s" : ""}</div><button type="button" class="xgo" data-w="go" ${n ? "" : "disabled"}>🎲 Tirer au sort</button></div>`;
+}
+function wRoll(free){
+  wFree = free; const pool = wPool(free); if (!pool.length) return;
+  let cand = pool.filter(it => !wSeen.has(it.id)); if (!cand.length){ wSeen.clear(); cand = pool.filter(it => it.id !== wPick); if (!cand.length) cand = pool; }
+  const it = cand[Math.floor(Math.random() * cand.length)]; wSeen.add(it.id); wPick = it.id;
+  const o = overlay("xWk"), sh = sheetOf(o), others = pool.filter(x => x.id !== it.id), N = Math.min(22, Math.max(8, others.length * 2)), reel = [];
+  for (let i = 0; i < N; i++) reel.push(others.length ? others[Math.floor(Math.random() * others.length)] : it);
+  const free_ = (it.tags || []).includes("free");
+  sh.innerHTML = head(free ? "Le hasard a <em>choisi</em>" : "Ce week-end, <em>ce sera…</em>") +
+    `<div class="wres" id="wRes"><div class="wreel"><div class="ln"></div><div class="wstrip" id="wStrip">${reel.map(x => `<div>${esc(x.n)}</div>`).join("")}<div>${esc(it.n)}</div><div>${esc((others[0] || it).n)}</div></div></div>
+     <div class="wcard"><span class="wg">${esc(gTitle(it.g))}</span><h3>${esc(it.n)}</h3>${it.note ? `<p>${esc(it.note)}</p>` : ""}
+       <div class="wtags">${free_ ? `<span class="free">🎟️ Gratuit pour vous</span>` : ""}${it.price ? `<span>💰 ${esc(it.price)}</span>` : ""}${it.geo ? `<span>📍 ${dist(PARIS, it.geo) < 6.5 ? "Dans Paris" : "À " + Math.round(dist(PARIS, it.geo)) + " km de Paris"}</span>` : ""}</div>
+       <div class="wacts"><button type="button" class="xghost" data-w="again">↻ Relancer</button>${it.geo && KIND === "paris" ? `<button type="button" class="xghost" data-w="map">🗺 Sur la carte</button>` : ""}<button type="button" class="xgo" data-w="ok">C'est noté&nbsp;!</button></div>
+       <p style="margin-top:14px"><button type="button" class="xlink" data-w="back">← Changer les envies</button></p></div></div>`;
+  const strip = $("#wStrip"), res = $("#wRes"), H = 50, land = () => { res.classList.add("landed"); if (navigator.vibrate) try { navigator.vibrate(15); } catch(e) {}
+    const r = res.querySelector(".wreel"); ["✨","🎉","⭐","💛","✨","🎊"].forEach((c, i) => { const s = document.createElement("span"); s.className = "wspark"; s.textContent = c; const a = i / 6 * Math.PI * 2; s.style.setProperty("--dx", Math.cos(a) * 140 + "px"); s.style.setProperty("--dy", Math.sin(a) * 70 + "px"); r.appendChild(s); setTimeout(() => s.remove(), 1100); }); };
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !strip.animate){ strip.style.transform = `translateY(${-N * H}px)`; land(); return; }
+  strip.animate([{ transform:"translateY(0)", filter:"blur(0)" }, { offset:.15, filter:"blur(2px)" }, { offset:.75, filter:"blur(1px)" }, { transform:`translateY(${-N * H}px)`, filter:"blur(0)" }], { duration:2400, easing:"cubic-bezier(.12,.6,.1,1)", fill:"forwards" }).onfinish = land;
+}
+function openWeekend(){ const o = overlay("xWk"), sh = sheetOf(o); wDraw(); openOv(o);
+  if (!sh.dataset.ready){ sh.dataset.ready = 1; sh.addEventListener("click", e => {
+    const c = e.target.closest(".xch button"); if (c){ const k = c.parentElement.dataset.k, v = c.dataset.v; if (k === "g"){ WF.g.has(v) ? WF.g.delete(v) : WF.g.add(v); } else WF[k] = v; const y = sh.scrollTop; wDraw(); sh.scrollTop = y; return; }
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.x === "close"){ closeOv(o); return; }
+    const w = b.dataset.w;
+    if (w === "lucky") wRoll(true); else if (w === "go") wRoll(false); else if (w === "again") wRoll(wFree); else if (w === "back") wDraw();
+    else if (w === "ok"){ closeOv(o); A().reveal(wPick); A().toast("Bonne sortie ✨"); }
+    else if (w === "map"){ closeOv(o); openMap(wPick); }
+  }); }
+}
+
+/* ---------- Boutons dans la barre d'outils ---------- */
+X.init = () => {
+  const tb = document.querySelector(".toolbar"); if (!tb || document.querySelector(".xbar")) return;
+  const bar = document.createElement("div"); bar.className = "xbar";
+  const cfg = (window.CFG && CFG.extras) || {};
+  if (cfg.weekend) bar.insertAdjacentHTML("beforeend", `<button type="button" class="xbtn gold" data-open="weekend">🎲 Ce week-end ?</button>`);
+  if (cfg.map === "paris") bar.insertAdjacentHTML("beforeend", `<button type="button" class="xbtn" data-open="map">🗺 La carte</button>`);
+  if (X.initMore) X.initMore(bar, cfg);
+  if (bar.children.length) tb.after(bar);
+  bar.addEventListener("click", e => { const b = e.target.closest("[data-open]"); if (!b) return; const k = b.dataset.open;
+    if (k === "weekend") openWeekend(); else if (k === "map") openMap(); else if (X.openMore) X.openMore(k); });
+  const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "extras.css"; document.head.appendChild(css);
+};
+})();

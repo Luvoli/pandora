@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://image.tmdb.org; connect-src https://tyzbletpcxdcrzseffyn.supabase.co wss://tyzbletpcxdcrzseffyn.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://image.tmdb.org https://*.basemaps.cartocdn.com https://tyzbletpcxdcrzseffyn.supabase.co; connect-src https://tyzbletpcxdcrzseffyn.supabase.co wss://tyzbletpcxdcrzseffyn.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Le monde à deux</title>
@@ -626,7 +626,7 @@ const SS = {
 };
 
 /* ---------- État ---------- */
-const blank = () => ({ v:1, done:{}, removed:{}, removedGroups:{}, custom:[], customGroups:[], edits:{}, gedits:{}, order:[], status:{}, deleted:{}, iorder:{} });
+const blank = () => ({ v:1, done:{}, removed:{}, removedGroups:{}, custom:[], customGroups:[], edits:{}, gedits:{}, order:[], status:{}, deleted:{}, iorder:{}, geo:{}, souv:{} });
 function normalize(s){ const b = blank(); s = s && typeof s === "object" ? s : {}; for (const k in b) if (s[k] == null || typeof s[k] !== typeof b[k] || Array.isArray(b[k]) !== Array.isArray(s[k])) s[k] = b[k]; return s; }
 let embedded = {};
 try { embedded = JSON.parse(document.getElementById("state").textContent || "{}"); } catch(e) {}
@@ -644,9 +644,9 @@ function allItems(){
   const out = [];
   C.groups.forEach(g => g.items.forEach(it => {
     const e = state.edits[it.n] || {};
-    out.push({ id:it.n, g: e.g || g.id, n: e.n || it.n, note: e.note != null ? e.note : (it.note || ""), tags: e.tags || it.tags || [], place: e.place != null ? e.place : (it.place || ""), price: e.price != null ? e.price : (it.price || ""), builtin:true });
+    out.push({ geo: state.geo[it.n] || it.geo || null, id:it.n, g: e.g || g.id, n: e.n || it.n, note: e.note != null ? e.note : (it.note || ""), tags: e.tags || it.tags || [], place: e.place != null ? e.place : (it.place || ""), price: e.price != null ? e.price : (it.price || ""), builtin:true });
   }));
-  state.custom.forEach(it => out.push({ id:it.id, g:it.g, n:it.n, note:it.note || "", tags:it.tags || [], place:it.place || "", price:it.price || "", builtin:false }));
+  state.custom.forEach(it => out.push({ geo: state.geo[it.id] || null, id:it.id, g:it.g, n:it.n, note:it.note || "", tags:it.tags || [], place:it.place || "", price:it.price || "", builtin:false }));
   return out.filter(it => !state.deleted[it.id]);
 }
 
@@ -659,11 +659,12 @@ function setBadge(){
   const txt = { pending:"Synchronisation…", shared:"Synchronisé" + (window.duoNames && duoNames() ? " · " + duoNames() : ""), saving:"Enregistrement…", error:"Pas enregistré : vérifie ta connexion" }[mode];
   b.textContent = txt; b.dataset.mode = mode === "error" ? "readonly" : mode;
 }
-function toast(msg, undo){
+function toast(msg, undo, extra){
   let t = $("#toast"); if (!t) { t = el("div", "toast"); t.id = "toast"; t.setAttribute("role","status"); document.body.appendChild(t); }
-  t.textContent = msg; t.classList.toggle("act", !!undo);
+  t.textContent = msg; t.classList.toggle("act", !!(undo || extra));
+  if (extra) { const x = el("button", "xtra", extra.label); x.type = "button"; x.addEventListener("click", () => { t.classList.remove("on", "act"); extra.fn(); }); t.appendChild(x); }
   if (undo) { const u = el("button", null, "Annuler"); u.type = "button"; u.addEventListener("click", () => { t.classList.remove("on", "act"); undo(); }); t.appendChild(u); }
-  t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on", "act"), undo ? 5000 : 3200);
+  t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on", "act"), extra ? 8000 : undo ? 5000 : 3200);
 }
 async function publishNow(){
   timer = null;
@@ -844,7 +845,7 @@ function renderGroup(g, its, d, gi, pi, peers){
         if (nowDone) state.done[it.id] = Date.now(); else delete state.done[it.id];
         commit();
         const nm = it.n.length > 34 ? it.n.slice(0, 32).trim() + "…" : it.n;
-        toast(nowDone ? "« " + nm + " » fait ✓" : "« " + nm + " » remis à faire", () => { if (nowDone) delete state.done[it.id]; else state.done[it.id] = prev || 1; commit(); });
+        toast(nowDone ? "« " + nm + " » fait ✓" : "« " + nm + " » remis à faire", () => { if (nowDone) delete state.done[it.id]; else state.done[it.id] = prev || 1; commit(); }, nowDone && window.__x && __x.souvenirBtn ? __x.souvenirBtn(it.id) : null);
       }, Q ? 0 : 300);
     });
     const lab = el("label", "name", it.n); lab.htmlFor = id;
@@ -867,6 +868,7 @@ function renderGroup(g, its, d, gi, pi, peers){
     if (C.prices && it.price) tg.appendChild(el("span", "tag price", "💰 " + it.price));
     if (isDone && state.done[it.id] > 1) tg.appendChild(el("span", "tag when", "✓ fait le " + new Date(state.done[it.id]).toLocaleDateString("fr-FR", { day:"numeric", month:"short", year:"numeric" })));
     if (tg.children.length) li.appendChild(tg);
+    if (window.__x && __x.itemExtra) __x.itemExtra(it, li, isDone);
     ul.appendChild(li);
   });
   if (ul.children.length) s.appendChild(ul);
@@ -1117,6 +1119,7 @@ function start(){
   $("#addBtn").addEventListener("click", () => openItemModal(null));
   const ag = $("#addGroupBtn"); if (ag) ag.addEventListener("click", () => openGroupModal(null));
   if (C.decor) C.decor();
+  if (window.__x && __x.init) __x.init();
   render(); setBadge();
   if (reloaded) { requestAnimationFrame(() => scrollTo(0, keep.y)); SS.set(C.localKey + "-keep", null); }
   else setTimeout(() => document.body.classList.add("ready"), 1400);
@@ -1125,9 +1128,14 @@ function start(){
   $("#logoutBtn").addEventListener("click", async () => { await sb.auth.signOut(); location.replace("./"); });
   connectDB();
 }
-window.__app = { get state(){ return state; }, render, groups, allItems, publishNow };
+window.__app = { get state(){ return state; }, render, groups, allItems, publishNow, commit, toast, C, LIST_ID,
+  get view(){ return view; },
+  reveal(id){ const it = allItems().find(x => x.id === id); if (!it) return; Q = ""; const qi = document.getElementById("q"); if (qi) qi.value = ""; const qc = document.getElementById("qclr"); if (qc) qc.hidden = true;
+    view = state.done[id] ? "done" : "todo"; FOLDED.delete(it.g); if (C.groupFilter) ui.g = "all"; render();
+    requestAnimationFrame(() => { const n = document.querySelector('li.item[data-id="' + CSS.escape(id) + '"]'); if (n) { n.classList.add("moved"); n.scrollIntoView({ block:"center", behavior:"smooth" }); } }); } };
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
 </script>
+<script src="extras.js"></script>
 </body>
 </html>
