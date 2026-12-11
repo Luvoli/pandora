@@ -108,3 +108,55 @@
 .sacts .sp{flex:1;font-size:.8rem;color:var(--muted)}
 .xlb{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;cursor:zoom-out;animation:xfade .2s}
 .xlb img{max-width:94vw;max-height:90vh;border-radius:12px}
+/* compte à rebours */
+#xcd{flex-basis:100%}
+.cd{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:20px;cursor:pointer;border:1px solid rgba(242,196,109,.35);
+  background:radial-gradient(120% 160% at 0% 0%,rgba(242,196,109,.16),transparent 60%),radial-gradient(120% 160% at 100% 100%,rgba(110,190,255,.14),transparent 60%),var(--glass2);transition:transform .2s,border-color .2s}
+.cd:hover{transform:translateY(-1px);border-color:var(--gold)}
+.cdf{font-size:2.4rem;line-height:1}
+.cdt{flex:1;min-width:0}
+.cdt small{display:block;font:700 .66rem var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.cdt b{display:block;font:600 1.5rem/1.1 var(--display)}
+.cdt em{font-style:normal;color:var(--muted);font-size:.82rem}
+.cdc{text-align:center}
+.cdn{display:block;font:600 2.6rem/1 var(--display);background:linear-gradient(180deg,#fff7ea,var(--gold) 70%,var(--rose));-webkit-background-clip:text;background-clip:text;color:transparent}
+.cdu{display:block;font-size:.75rem;color:var(--muted);margin-top:-2px}
+.cdc small{display:block;font-size:.72rem;color:var(--gold2);max-width:120px}
+.cdadd{border:1px dashed var(--line);background:none;color:var(--muted);border-radius:99px;padding:9px 16px;font:600 .85rem var(--body);cursor:pointer}
+.cdadd:hover{color:var(--gold);border-color:var(--gold)}
+.trl{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.tr{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03)}
+.tr span{font-size:1.4rem}.tr b{font:600 1.1rem var(--display)}.tr small{flex:1;color:var(--muted);font-size:.8rem;text-align:right}
+.tr.past{opacity:.5}
+.tr button{border:0;background:none;color:var(--muted);font-size:1.2rem;cursor:pointer}
+.trf{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px}
+.trf label span{display:block;font:700 .66rem var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.trf select,.trf input{width:100%;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);padding:10px;font:500 .9rem var(--body);color-scheme:dark}
+@media(max-width:520px){.trf{grid-template-columns:1fr 1fr}.trf label:first-child{grid-column:1/-1}.cdf{font-size:2rem}.cdn{font-size:2.1rem}}
+/* checklist */
+.xchk{margin:10px 0 4px;border:1px solid var(--line);border-radius:16px;background:rgba(0,0,0,.18);overflow:hidden}
+.xchk summary{display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;list-style:none;font:600 .9rem var(--body)}
+.xchk summary::-webkit-details-marker{display:none}
+.xchk summary::after{content:"▾";margin-left:4px;color:var(--muted);transition:transform .2s}
+.xchk[open] summary::after{transform:rotate(180deg)}
+.xchk summary em{flex:1;font-style:normal;font-size:.75rem;color:#8ff0b8;font-weight:600}
+.xchk summary em.old{color:#ff9aa8}
+.xchk summary small{color:var(--muted);font-size:.78rem}
+.xchkb{padding:0 14px 12px}
+.xwarn{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:rgba(232,96,122,.14);border:1px solid rgba(232,96,122,.45);font-size:.85rem;line-height:1.4;color:var(--ink)}
+.xwarn b{color:#ffb3c0}
+.xchk ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.xchk li{display:flex;align-items:flex-start;gap:8px;padding:6px 4px;border-radius:10px;font-size:.88rem}
+.xchk li label{flex:1;display:flex;gap:9px;align-items:flex-start;cursor:pointer}
+.xchk li input{margin-top:3px;accent-color:var(--gold);width:16px;height:16px;flex:none}
+.xchk li small{display:block;color:var(--muted);font-size:.78rem;margin-top:2px}
+.xchk li.w span{font-weight:600}
+.xchk li.w span::before{content:"⚠️ "}
+.xchk li.ok span{text-decoration:line-through;opacity:.6}
+.xchk li a{font-size:.75rem;color:var(--gold);white-space:nowrap;text-decoration:none;margin-top:2px}
+.xsrc{margin:10px 0 0;font-size:.72rem;color:var(--muted)}
+.xsrc a{color:var(--muted)}
+/* carte du monde */
+#xmapc.world{background:#14102a}
+.mleg i{display:inline-block;width:12px;height:12px;border-radius:3px}
+.wst{margin-left:auto}

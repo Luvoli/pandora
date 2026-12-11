@@ -90,6 +90,8 @@ h1{font:400 clamp(44px,8vw,76px)/.9 "Bebas Neue",Impact,sans-serif;letter-spacin
 #auth button{width:100%;border:0;border-radius:999px;background:linear-gradient(90deg,#1fc8bb,#6b7bff);color:#02141a;box-shadow:0 6px 22px -6px rgba(80,230,220,.6);font:700 15px Inter,sans-serif;padding:12px;cursor:pointer}
 #auth button:disabled{opacity:.6}
 #auth .ts{margin:0 0 6px;min-height:0}
+.nxt{margin:6px 0 0;font-size:.8rem;font-weight:700;color:#ffd98a;letter-spacing:.01em}
+.nxt::before{content:"✈️ ";}
 </style>
 </head>
 <body>
@@ -167,7 +169,7 @@ h1{font:400 clamp(44px,8vw,76px)/.9 "Bebas Neue",Impact,sans-serif;letter-spacin
       </svg>
       <div class="ttl"><b>Le monde <em>à deux</em></b><small>Nos voyages</small></div>
     </div>
-    <div class="prog"><div class="bar"><i id="pmo"></i></div><p id="tmo"><span>…</span></p></div>
+    <div class="prog"><div class="bar"><i id="pmo"></i></div><p id="tmo"><span>…</span></p><p class="nxt" id="nmo" hidden></p></div>
   </a>
 </nav>
 
@@ -206,6 +208,10 @@ async function loadProgress(){
     const m=Object.fromEntries((data||[]).map(r=>[r.id,r.summary||{}]));
     for(const [k,id] of [['paris','pa'],['monde','mo']]){ const s=m[k]||{}, d=s.done||0, t=s.total||0;
       if(t) bar(id,'',d/t,`<b>${d}</b> / ${t} faits`,`${Math.floor(d/t*100)} %`); else $('#t'+id).innerHTML='<span>Ouvre la page pour démarrer</span>'; }
+    const nx=(m.monde||{}).next, el=$('#nmo');
+    if(el){ const today=new Date(); today.setHours(12,0,0,0);
+      if(nx&&nx.from&&nx.to&&new Date(nx.to+'T12:00')>=today){ const d=Math.round((new Date(nx.from+'T12:00')-today)/864e5);
+        el.textContent=(nx.flag?nx.flag+' ':'')+(nx.t||'')+(d>1?' dans '+d+' jours':d===1?' demain !':' : bon voyage !'); el.hidden=false; } else el.hidden=true; }
   }catch(e){}
 }
 function show(session){

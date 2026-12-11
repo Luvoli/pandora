@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://image.tmdb.org https://*.basemaps.cartocdn.com https://tyzbletpcxdcrzseffyn.supabase.co; connect-src https://tyzbletpcxdcrzseffyn.supabase.co wss://tyzbletpcxdcrzseffyn.supabase.co https://nominatim.openstreetmap.org; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://image.tmdb.org https://*.basemaps.cartocdn.com https://tyzbletpcxdcrzseffyn.supabase.co; connect-src 'self' https://tyzbletpcxdcrzseffyn.supabase.co wss://tyzbletpcxdcrzseffyn.supabase.co https://nominatim.openstreetmap.org; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paris à deux, d'ici 2028</title>
@@ -419,7 +419,7 @@ const SS = {
 };
 
 /* ---------- État ---------- */
-const blank = () => ({ v:1, done:{}, removed:{}, removedGroups:{}, custom:[], customGroups:[], edits:{}, gedits:{}, order:[], status:{}, deleted:{}, iorder:{}, geo:{}, souv:{} });
+const blank = () => ({ v:1, done:{}, removed:{}, removedGroups:{}, custom:[], customGroups:[], edits:{}, gedits:{}, order:[], status:{}, deleted:{}, iorder:{}, geo:{}, souv:{}, trips:[], chk:{} });
 function normalize(s){ const b = blank(); s = s && typeof s === "object" ? s : {}; for (const k in b) if (s[k] == null || typeof s[k] !== typeof b[k] || Array.isArray(b[k]) !== Array.isArray(s[k])) s[k] = b[k]; return s; }
 let embedded = {};
 try { embedded = JSON.parse(document.getElementById("state").textContent || "{}"); } catch(e) {}
@@ -580,7 +580,7 @@ function render(){
     root.appendChild(renderGroup(g, its, d, gi++, pi, peers));
   });
   if (!root.children.length) root.appendChild(el("p", "empty big", Q ? "Rien trouvé pour « " + Q + " »." : view === "done" ? "Rien de coché ici pour l'instant." : "Rien à afficher avec ce filtre."));
-  SUM = { done: ok, total };
+  SUM = { done: ok, total }; if (window.__x && __x.sumExtra) Object.assign(SUM, __x.sumExtra()); if (window.__x && __x.afterRender) __x.afterRender();
   $("#count").textContent = ok + " / " + total + " faits";
   $("#fill").style.width = (total ? ok / total * 100 : 0) + "%";
   renderRemoved(G, items);
@@ -621,6 +621,7 @@ function renderGroup(g, its, d, gi, pi, peers){
   right.appendChild(rm);
   head.appendChild(right);
   s.appendChild(head);
+  if (window.__x && __x.groupExtra) __x.groupExtra(g, s);
   if (C.groupBar) { const gb = el("div", "gbar"); const gi2 = el("i"); gi2.style.width = (its.length ? d / its.length * 100 : 0) + "%"; gb.appendChild(gi2); s.appendChild(gb); }
   const ul = el("ul", "items");
   const list = view === "done" ? its.map((it, ii) => [it, ii]).sort((a, b) => (state.done[b[0].id] || 0) - (state.done[a[0].id] || 0)) : its.map((it, ii) => [it, ii]);

@@ -247,3 +247,139 @@ X.init = () => {
   const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "extras.css"; document.head.appendChild(css);
 };
 })();
+/* ===== Le monde à deux : carte du monde, compte à rebours, checklists ===== */
+(function(){
+"use strict";
+const X = window.__x, A = () => window.__app, S = () => window.__app.state;
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const cfg = () => (window.CFG && CFG.extras) || {};
+const a2Of = f => { const cps = Array.from((f || "").trim()).map(c => c.codePointAt(0)); if (cps[0] === 0x1F3F4) return "gb";
+  return cps.length === 2 && cps.every(c => c >= 0x1F1E6 && c <= 0x1F1FF) ? String.fromCharCode(cps[0] - 0x1F1E6 + 97, cps[1] - 0x1F1E6 + 97) : ""; };
+const emojiOf = a2 => a2 && a2.length === 2 ? String.fromCodePoint(...[...a2.toUpperCase()].map(c => 0x1F1E6 + c.charCodeAt(0) - 65)) : "";
+const liveGroups = () => A().groups().filter(g => !S().removedGroups[g.id]);
+const liveItems = () => { const st = S(); return A().allItems().filter(it => !st.removed[it.id] && !st.removedGroups[it.g]); };
+const todayIso = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const days = (a, b) => Math.round((new Date(b + "T12:00") - new Date(a + "T12:00")) / 864e5);
+const frDate = (iso, y) => new Date(iso + "T12:00").toLocaleDateString("fr-FR", { day:"numeric", month:"long", ...(y ? { year:"numeric" } : {}) });
+const ov = (id, cls) => { let o = document.getElementById(id); if (!o){ o = document.createElement("div"); o.id = id; o.className = "xov " + (cls || ""); o.hidden = true; o.innerHTML = '<div class="xsheet" role="dialog" aria-modal="true"></div>'; o.addEventListener("click", e => { if (e.target === o) close(o); }); document.body.appendChild(o); } return o; };
+const open = o => { o.hidden = false; document.documentElement.style.overflow = "hidden"; };
+const close = o => { o.hidden = true; if (![...document.querySelectorAll(".xov")].some(x => !x.hidden)) document.documentElement.style.overflow = ""; };
+const head = (t, sub) => `<div class="xhead"><h2>${t}</h2><button type="button" class="xx" data-x="close" aria-label="Fermer">×</button></div>${sub ? `<p class="xsub">${sub}</p>` : ""}`;
+
+/* ---------- compte à rebours ---------- */
+const trips = () => { const st = S(); if (!Array.isArray(st.trips)) st.trips = []; return st.trips; };
+function nextTrip(){ const t = todayIso(), G = liveGroups();
+  return trips().filter(x => x.to >= t && G.some(g => g.id === x.g)).sort((a, b) => a.from.localeCompare(b.from))[0] || null; }
+X.sumExtra = () => { const n = nextTrip(); if (!n) return { next:null }; const g = liveGroups().find(x => x.id === n.g); return { next:{ t:g ? g.t : "", flag:g ? g.flag : "", from:n.from, to:n.to } }; };
+function cdHtml(){
+  const n = nextTrip(), t = todayIso();
+  if (!n) return `<button type="button" class="cdadd" data-open="trip">✈️ Ajouter les dates d'un voyage</button>`;
+  const g = liveGroups().find(x => x.id === n.g) || { t:"?", flag:"" }, d = days(t, n.from), len = days(n.from, n.to) + 1;
+  const big = d > 0 ? `<span class="cdn" data-n="${d}">${d}</span><span class="cdu">jour${d > 1 ? "s" : ""}</span>` : `<span class="cdn">J${days(n.from, t) + 1}</span><span class="cdu">sur ${len}</span>`;
+  const lab = d > 1 ? "avant de partir" : d === 1 ? "c'est demain !" : d === 0 ? "c'est aujourd'hui ! Bon voyage ✈️" : "vous y êtes, profitez !";
+  return `<div class="cd" data-open="trip" role="button" tabindex="0"><span class="cdf">${esc(g.flag)}</span><div class="cdt"><small>Prochain voyage</small><b>${esc(g.t)}</b><em>du ${frDate(n.from)} au ${frDate(n.to, true)}</em></div><div class="cdc">${big}<small>${lab}</small></div></div>`;
+}
+function drawCd(){ const c = $("#xcd"); if (c) c.innerHTML = cdHtml(); }
+function openTrips(){
+  const o = ov("xTrip"), sh = o.querySelector(".xsheet"), G = liveGroups(), t = todayIso();
+  const list = trips().slice().sort((a, b) => a.from.localeCompare(b.from));
+  sh.innerHTML = head("Nos <em>voyages</em>", "Ajoutez les dates d'un voyage prévu : le compte à rebours s'affiche ici et sur l'accueil.") +
+    (list.length ? `<div class="trl">${list.map(x => { const g = G.find(y => y.id === x.g) || { t:"(pays retiré)", flag:"" }, past = x.to < t;
+      return `<div class="tr${past ? " past" : ""}"><span>${esc(g.flag)}</span><b>${esc(g.t)}</b><small>${frDate(x.from)} → ${frDate(x.to, true)}${past ? " · passé" : ""}</small><button type="button" data-del="${esc(x.id)}" aria-label="Supprimer">×</button></div>`; }).join("")}</div>` : "") +
+    `<div class="trf"><label><span>Pays</span><select id="trG">${G.map(g => `<option value="${esc(g.id)}">${esc((g.flag ? g.flag + " " : "") + g.t)}</option>`).join("")}</select></label>
+     <label><span>Départ</span><input type="date" id="trF" min="${t}"></label><label><span>Retour</span><input type="date" id="trT" min="${t}"></label></div>
+     <div class="sacts"><span class="sp" id="trMsg"></span><button type="button" class="xghost" data-x="close">Fermer</button><button type="button" class="xgo" data-x="add">Ajouter</button></div>`;
+  sh.onclick = e => { const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.x === "close"){ close(o); return; }
+    if (b.dataset.del){ const i = trips().findIndex(x => x.id === b.dataset.del); if (i >= 0){ trips().splice(i, 1); A().commit(); drawCd(); openTrips(); } return; }
+    if (b.dataset.x === "add"){ const g = $("#trG").value, f = $("#trF").value, to = $("#trT").value || f;
+      if (!g || !f){ $("#trMsg").textContent = "Choisis au moins la date de départ."; return; }
+      if (to < f){ $("#trMsg").textContent = "Le retour est avant le départ."; return; }
+      trips().push({ id:Date.now().toString(36), g, from:f, to }); A().commit(); drawCd(); openTrips(); A().toast("Voyage ajouté ✈️"); } };
+  sh.querySelector("#trF").addEventListener("change", e => { const r = sh.querySelector("#trT"); r.min = e.target.value; if (!r.value || r.value < e.target.value) r.value = e.target.value; });
+  open(o);
+}
+
+/* ---------- checklist « Avant de partir » par pays ---------- */
+const OPENCHK = new Set();
+const GENERIC = [
+  { id:"pp", t:"Passeport valide (vérifier la durée de validité exigée après le retour)" },
+  { id:"visa", t:"Visa ou autorisation électronique : à vérifier sur France Diplomatie, rubrique « Entrée / séjour »", warn:1 },
+  { id:"ass", t:"Assurance voyage (souvent incluse avec la carte bancaire : vérifier les plafonds)" },
+  { id:"ariane", t:"S'inscrire sur Ariane (France Diplomatie) pour être prévenus en cas de crise" },
+  { id:"cb", t:"Carte bancaire sans frais à l'étranger + prévenir la banque" },
+  { id:"prise", t:"Adaptateur de prise si besoin" },
+  { id:"copies", t:"Copies des passeports et réservations dans le téléphone" }];
+X.groupExtra = (g, sec) => {
+  if (!cfg().checklist) return;
+  const C = g.seed && g.seed.chk, items = C ? C.items : GENERIC, st = S(); if (!st.chk) st.chk = {};
+  const done = st.chk[g.id] || {}, n = items.filter(x => done[x.id]).length;
+  const at = C && C.at, age = at ? days(at, todayIso()) : null, stale = age == null || age > 60;
+  const d = document.createElement("details"); d.className = "xchk"; if (OPENCHK.has(g.id)) d.open = true;
+  d.addEventListener("toggle", () => { d.open ? OPENCHK.add(g.id) : OPENCHK.delete(g.id); });
+  d.innerHTML = `<summary><span>🧳 Avant de partir</span><em class="${stale ? "old" : ""}">${at ? (stale ? "⚠️ à revérifier · " : "") + "vérifié le " + frDate(at, true) : "pas encore vérifié pour ce pays"}</em><small>${n}/${items.length}</small></summary>
+    <div class="xchkb">
+      <p class="xwarn">${at ? `<b>Infos vérifiées le ${frDate(at, true)}.</b> Les règles d'entrée peuvent changer à tout moment : revérifiez sur les sites officiels avant de réserver et avant de partir.` : `<b>Ces infos n'ont pas encore été vérifiées pour ${esc(g.t)}.</b> Voici la liste générale ; demande à Claude de la vérifier et de la compléter pour ce pays.`}</p>
+      <ul>${items.map(x => `<li class="${x.warn ? "w" : ""}${done[x.id] ? " ok" : ""}"><label><input type="checkbox" data-ck="${esc(x.id)}" ${done[x.id] ? "checked" : ""}><span>${esc(x.t)}${x.sub ? `<small>${esc(x.sub)}</small>` : ""}</span></label>${x.u ? `<a href="${esc(x.u)}" target="_blank" rel="noopener">site officiel ↗</a>` : ""}</li>`).join("")}</ul>
+      ${C && C.src && C.src.length ? `<p class="xsrc">Sources : ${C.src.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join(" · ")}</p>` : ""}
+    </div>`;
+  d.addEventListener("change", e => { const c = e.target.closest("[data-ck]"); if (!c) return; const m = st.chk[g.id] = st.chk[g.id] || {}; if (c.checked) m[c.dataset.ck] = 1; else delete m[c.dataset.ck]; A().commit(); });
+  sec.appendChild(d);
+};
+
+/* ---------- carte du monde ---------- */
+let wMap = null, wLayer = null, wGeo = null;
+const loadScript = src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+async function worldData(){ if (wGeo) return wGeo;
+  if (!window.L){ const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "vendor/leaflet/leaflet.css"; document.head.appendChild(l); await loadScript("vendor/leaflet/leaflet.js"); }
+  if (!window.topojson) await loadScript("vendor/topojson/topojson-client.min.js");
+  const tj = await (await fetch("vendor/world-50m.json")).json(); wGeo = topojson.feature(tj, tj.objects.countries);
+  // carte plane : on retire l'Antarctique et on « déroule » les contours qui traversent l'antiméridien (Russie, Fidji…)
+  const unwrap = ring => { let off = 0, prev = null; return ring.map(p => { if (prev !== null){ const d = p[0] - prev; if (d > 180) off -= 360; else if (d < -180) off += 360; } prev = p[0]; return [p[0] + off, p[1]]; }); };
+  wGeo.features = wGeo.features.filter(f => f.properties.a2 !== "aq" && f.geometry).map(f => { const g = f.geometry;
+    if (g.type === "Polygon") g.coordinates = g.coordinates.map(unwrap); else if (g.type === "MultiPolygon") g.coordinates = g.coordinates.map(pl => pl.map(unwrap)); return f; });
+  return wGeo; }
+function countryStatus(){ const st = S(), its = liveItems(), m = {};
+  liveGroups().forEach(g => { const a2 = a2Of(g.flag); if (!a2) return; const gi = its.filter(it => it.g === g.id), d = gi.filter(it => st.done[it.id]).length;
+    const cur = m[a2] || { g:[], d:0, n:0, prio:false }; cur.g.push(g); cur.d += d; cur.n += gi.length; cur.prio = cur.prio || g.status === "prio"; m[a2] = cur; });
+  return m; }
+const COL = { been:"#6ee7a0", prio:"#f2c46d", maybe:"#b49be0" };
+function wDraw(){
+  if (!wMap) return; const m = countryStatus(); if (wLayer) wLayer.remove();
+  wLayer = L.geoJSON(wGeo, { style:f => { const s = m[f.properties.a2]; const k = !s ? null : s.d ? "been" : s.prio ? "prio" : "maybe";
+      return { color:k ? "#1a1430" : "rgba(255,255,255,.12)", weight:k ? 1 : .5, fillColor:k ? COL[k] : "#2b2550", fillOpacity:k ? .85 : .55 }; },
+    onEachFeature:(f, l) => { const a2 = f.properties.a2, s = m[a2], nm = f.properties.n || "";
+      l.on("mouseover", () => l.setStyle({ weight:2, color:"#fff" })); l.on("mouseout", () => wLayer.resetStyle(l));
+      l.bindPopup(() => s ? `<div class="pp"><b>${esc(emojiOf(a2))} ${esc(s.g.map(g => g.t).join(" · "))}</b><small>${s.d ? "déjà visité" : s.prio ? "★ priorité" : "un jour, peut-être"}</small><p>${s.d} / ${s.n} envie${s.n > 1 ? "s" : ""} faite${s.d > 1 ? "s" : ""}</p><div class="pa"><button type="button" class="y" data-wg="${esc(s.g[0].id)}">Voir dans la liste</button></div></div>`
+        : `<div class="pp"><b>${esc(emojiOf(a2))} ${esc(nm)}</b><small>pas encore sur la liste</small><div class="pa">${a2 ? `<button type="button" class="y" data-wadd="${esc(a2)}" data-wn="${esc(nm)}">+ Ajouter à nos envies</button>` : ""}</div></div>`); } }).addTo(wMap);
+  const st = Object.values(m), been = st.filter(s => s.d).length, f = $("#xwFoot");
+  if (f) f.innerHTML = `<span class="mleg"><i style="background:${COL.been}"></i>déjà visité</span><span class="mleg"><i style="background:${COL.prio}"></i>priorité</span><span class="mleg"><i style="background:${COL.maybe}"></i>un jour, peut-être</span><span class="wst"><b>${st.length}</b> pays sur la liste · <b>${been}</b> visité${been > 1 ? "s" : ""}</span>`;
+}
+async function openWorld(){
+  const o = ov("xWorld", "xmap"), sh = o.querySelector(".xsheet");
+  if (!sh.dataset.ready){ sh.dataset.ready = 1;
+    sh.innerHTML = `<div class="xhead"><h2>Notre <em>carte du monde</em></h2><button type="button" class="xx" data-x="close" aria-label="Fermer">×</button></div><div id="xmapc" class="world"></div><div class="mfoot" id="xwFoot"></div>`;
+    sh.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.x === "close"){ close(o); return; }
+      if (b.dataset.wg){ close(o); const n = document.querySelector('section.group[data-g="' + CSS.escape(b.dataset.wg) + '"]'); if (n){ n.scrollIntoView({ behavior:"smooth", block:"start" }); n.classList.add("moved"); } }
+      if (b.dataset.wadd){ const st = S(), id = "g" + Date.now().toString(36); st.customGroups.push({ id, t:b.dataset.wn, flag:emojiOf(b.dataset.wadd) }); st.status[id] = "maybe"; A().commit(); wMap.closePopup(); wDraw(); A().toast(b.dataset.wn + " ajouté à vos envies 🌍"); }
+    }, true); }
+  open(o);
+  try { await worldData(); } catch(e){ $("#xmapc").textContent = "Impossible de charger la carte."; return; }
+  if (!wMap){ wMap = L.map(sh.querySelector("#xmapc"), { worldCopyJump:true, minZoom:1, maxZoom:7, zoomSnap:.5, attributionControl:true }).setView([30, 20], 2);
+    wMap.attributionControl.setPrefix(false); wMap.attributionControl.addAttribution("Natural Earth"); }
+  setTimeout(() => { wMap.invalidateSize(); wDraw();
+    const m = countryStatus(), lay = []; wLayer.eachLayer(l => { if (m[l.feature.properties.a2]) lay.push(l); });
+    if (lay.length){ const b = L.featureGroup(lay).getBounds(); wMap.fitBounds(b.pad(.6), { maxZoom:4 }); } }, 60);
+}
+
+/* ---------- branchement ---------- */
+X.initMore = (bar, c) => {
+  if (c.world) bar.insertAdjacentHTML("beforeend", `<button type="button" class="xbtn gold" data-open="world">🌍 Notre carte du monde</button>`);
+  if (c.countdown){ const d = document.createElement("div"); d.id = "xcd"; bar.appendChild(d); setTimeout(drawCd, 0); }
+};
+X.openMore = k => { if (k === "world") openWorld(); else if (k === "trip") openTrips(); };
+X.afterRender = () => { if (cfg().countdown) drawCd(); };
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest(".cd")){ e.preventDefault(); openTrips(); } });
+})();
