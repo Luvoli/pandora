@@ -2,7 +2,7 @@
 <html lang="fr" data-theme="dark" data-title="Watchlist">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://image.tmdb.org; connect-src https://tyzbletpcxdcrzseffyn.supabase.co wss://tyzbletpcxdcrzseffyn.supabase.co https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://image.tmdb.org; connect-src https://tyzbletpcxdcrzseffyn.supabase.co wss://tyzbletpcxdcrzseffyn.supabase.co https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#141210">
@@ -322,6 +322,20 @@ body.out .top,body.out main,body.out .add,body.out #sync{display:none}
 .nleft{font-size:12px;color:var(--dim);margin-top:10px}
 @media(max-width:420px){.nstage{width:180px;height:270px}.nstrip>*{width:180px;height:270px}.nhead h2{font-size:33px}}
 @media(prefers-reduced-motion:reduce){.night::after,.nstage::before{animation:none}}
+/* bande-annonce */
+#trailerDlg{width:min(960px,96vw);max-width:96vw;margin:auto}
+#trailerDlg::backdrop{background:rgba(6,5,4,.9)}
+.tframe{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden;box-shadow:0 30px 60px -20px #000}
+.tframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.tframe .tmsg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#ddd;font-size:15px;padding:20px}
+.tframe .tmsg .spin{width:34px;height:34px;border:3px solid #333;border-top-color:var(--red);border-radius:50%;animation:sp .8s linear infinite;margin:0 auto 12px}
+.tbar{display:flex;align-items:center;gap:14px;margin-top:10px;color:#eee;font-size:14px}
+.tbar span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.tbar a{color:#ffcf6b;text-decoration:none;font-weight:600}
+.tbar a[hidden]{display:none}
+.tbar button{border:1.5px solid #eee;background:none;color:#eee;border-radius:999px;padding:7px 14px;font:600 13px var(--body);cursor:pointer}
+.ntr{border:0;background:none;color:var(--mut);font:600 13px var(--body);cursor:pointer;margin-top:12px;text-decoration:underline;text-underline-offset:3px}
+#posterCap button{border:0;background:none;color:#ffcf6b;font:inherit;cursor:pointer;padding:0;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -390,6 +404,7 @@ body.out .top,body.out main,body.out .add,body.out #sync{display:none}
   <button class="item" id="mSeen"></button>
   <button class="item" id="mTop">Mettre en n°1</button>
   <button class="item" id="mEdit">Modifier</button>
+  <button class="item" id="mTr">▶ Bande-annonce</button>
   <div class="acts"><span class="grow"></span><button class="btn" id="mClose">Fermer</button></div>
 </div></dialog>
 
@@ -400,6 +415,7 @@ body.out .top,body.out main,body.out .add,body.out #sync{display:none}
 </form></dialog>
 
 <dialog id="nightDlg" aria-label="Ce soir, on regarde quoi ?"><div class="sheet" id="nightBody"></div></dialog>
+<dialog id="trailerDlg" aria-label="Bande-annonce"><div class="tbox"><div class="tframe" id="tFrame"></div><div class="tbar"><span id="tCap"></span><a id="tYt" target="_blank" rel="noopener">YouTube ↗</a><button type="button" id="tClose">Fermer</button></div></div></dialog>
 <dialog id="posterDlg"><img id="posterImg" alt=""><p id="posterCap"></p></dialog>
 <div class="toast" id="toast"></div>
 
@@ -766,7 +782,7 @@ $('#doneBtn').onclick=()=>{ sorting=false; render(); };
 $('#list').onclick=e=>{
   const row=e.target.closest('.row'); if(!row) return; const id=row.dataset.id, o=items.get(id); if(!o) return;
   if(e.target.closest('img.pst')){ $('#posterImg').src='https://image.tmdb.org/t/p/w500'+o.p; $('#posterImg').alt=o.t;
-    $('#posterCap').innerHTML=esc(o.t)+(o.tm?` · <a href="${tmdbUrl(o.tm,o.se)}" target="_blank" rel="noopener">fiche TMDB ↗</a>`:'')+(isFilm(o)?` · <a href="${lbUrl(o)}" target="_blank" rel="noopener">Letterboxd ↗</a>`:''); $('#posterDlg').showModal(); return; }
+    $('#posterCap').innerHTML=esc(o.t)+(o.tm?` · <a href="${tmdbUrl(o.tm,o.se)}" target="_blank" rel="noopener">fiche TMDB ↗</a>`:'')+(isFilm(o)?` · <a href="${lbUrl(o)}" target="_blank" rel="noopener">Letterboxd ↗</a>`:'')+(o.tm?` · <button type="button" data-tr="${id}">▶ Bande-annonce</button>`:''); $('#posterDlg').showModal(); return; }
   const p=e.target.closest('.who button');
   if(p){ if(readOnly) return; const k=p.dataset.p, other=k==='w'?'s':'w';
     if(o[k]&&!o[other]){ toast('Il faut au moins une personne'); return; } patch(id,{[k]:!o[k]}); return; }
@@ -792,7 +808,7 @@ $('#mSeen').onclick=()=>{ $('#menuDlg').close(); toggleSeen(menuId); };
 $('#mTop').onclick=()=>{ $('#menuDlg').close(); moveTo(menuId,1); toast('Mis en n°1'); };
 $('#mEdit').onclick=()=>{ $('#menuDlg').close(); openEdit(menuId); };
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{ if(e.target===d) d.close(); }));
-$('#posterDlg').addEventListener('click',e=>{ if(!e.target.closest('a')) $('#posterDlg').close(); });
+$('#posterDlg').addEventListener('click',e=>{ const t=e.target.closest('[data-tr]'); if(t){ $('#posterDlg').close(); openTrailer(t.dataset.tr); return; } if(!e.target.closest('a')) $('#posterDlg').close(); });
 
 /* position dialog */
 let posId=null;
@@ -1203,6 +1219,7 @@ function nightShow(id,pool){
       ${o.n?`<div class="nnote">${esc(o.n)}</div>`:''}
       <div class="nacts"><button type="button" class="nagain" id="nAgain">${AGAIN} Relancer</button><button type="button" class="ngo" id="nOk">On regarde ça&nbsp;!</button></div>
       <div class="nleft">${pool.length>1?'Tiré parmi '+plural(pool.length,'titre','titres'):'C\'était le seul titre possible'}</div>
+      ${o.tm?`<button type="button" class="ntr" id="nTr">▶ Voir la bande-annonce</button>`:''}
       <button type="button" class="nreset nback" id="nBack">← Changer les envies</button>
     </div>
   </div>`;
@@ -1227,12 +1244,38 @@ $('#nightDlg').addEventListener('click',e=>{
   else if(b.id==='nGo') nightRoll(false);
   else if(b.id==='nAgain') nightRoll(nFree);
   else if(b.id==='nBack'){ nView='pick'; nightDraw(); }
+  else if(b.id==='nTr') openTrailer(nPick);
   else if(b.id==='nReset'){ NF.type=NF.orig=NF.era=NF.time=NF.who='all'; NF.ge.clear(); nightDraw(); }
   else if(b.id==='nOk'){ const id=nPick, o=items.get(id); d.close(); if(!o) return;
     st.status='todo'; st.who='all'; st.q=''; $('#q').value=''; if(UP(o.c)) st.upf='all'; goTab(UP(o.c)?'up':o.c,true); scrollTo({top:0});
     requestAnimationFrame(()=>{ const r=$('#list').querySelector(`.row[data-id="${id}"]`); if(r){ r.classList.add('moved'); r.scrollIntoView({block:'center',behavior:'smooth'}); } });
     toast('Bonne séance 🍿'); }
 });
+/* ---------- bande-annonce (TMDB → YouTube) ---------- */
+async function findTrailer(o){
+  if(!o||!o.tm) return null;
+  const base=(o.tm[0]==='t'?'/tv/':'/movie/')+o.tm.slice(1)+'/videos';
+  const score=x=>(x.type==='Trailer'?4:x.type==='Teaser'?2:0)+(x.official?1:0);
+  const pick=r=>((r&&r.results)||[]).filter(x=>x.site==='YouTube'&&x.key&&/^[\w-]{6,20}$/.test(x.key)&&(x.type==='Trailer'||x.type==='Teaser'))
+    .sort((a,b)=>score(b)-score(a)||String(b.published_at||'').localeCompare(String(a.published_at||'')))[0]||null;
+  const fr=pick(await tmdb(base)); if(fr) return {key:fr.key,lang:'VF'};
+  const en=pick(await tmdb(base,{language:'en-US'})); return en?{key:en.key,lang:'VO'}:null;
+}
+let trTok=0;
+async function openTrailer(id){
+  const o=items.get(id); if(!o) return; const tok=++trTok, d=$('#trailerDlg');
+  $('#tFrame').innerHTML='<div class="tmsg"><div><div class="spin"></div>Recherche de la bande-annonce…</div></div>';
+  $('#tCap').textContent=o.t; const yt=$('#tYt'); yt.hidden=false; yt.href='https://www.youtube.com/results?search_query='+encodeURIComponent(o.t+' '+(String(o.y||'').slice(0,4))+' bande annonce'); yt.textContent='Chercher sur YouTube ↗';
+  if(!d.open) d.showModal();
+  let v=null; try{ v=await findTrailer(o); }catch(e){}
+  if(tok!==trTok||!d.open) return;
+  if(!v){ $('#tFrame').innerHTML='<div class="tmsg"><div>Pas de bande-annonce sur TMDB pour ce titre.<br>Essaie la recherche YouTube ci-dessous.</div></div>'; return; }
+  $('#tFrame').innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${v.key}?autoplay=1&rel=0&playsinline=1" title="Bande-annonce" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  $('#tCap').textContent=o.t+' · '+v.lang; yt.href='https://www.youtube.com/watch?v='+v.key; yt.textContent='Ouvrir sur YouTube ↗';
+}
+$('#trailerDlg').addEventListener('close',()=>{ trTok++; $('#tFrame').innerHTML=''; });
+$('#tClose').onclick=()=>$('#trailerDlg').close();
+$('#mTr').onclick=()=>{ $('#menuDlg').close(); openTrailer(menuId); };
 $('#logoutBtn').onclick=async()=>{ await sb.auth.signOut(); toast('Déconnecté'); };
 init();
 })();
