@@ -2,7 +2,7 @@
 <html lang="fr" data-theme="dark" data-title="Watchlist">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://image.tmdb.org; connect-src https://tyzbletpcxdcrzseffyn.supabase.co wss://tyzbletpcxdcrzseffyn.supabase.co https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://image.tmdb.org; connect-src https://graphql.anilist.co https://tyzbletpcxdcrzseffyn.supabase.co wss://tyzbletpcxdcrzseffyn.supabase.co https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#141210">
@@ -991,7 +991,7 @@ function drawForm(){
 $('#fC').onclick=e=>{ const b=e.target.closest('.chip'); if(b){ fCat=b.dataset.k; drawForm(); } };
 $('#fWho').onclick=e=>{ const b=e.target.closest('.chip'); if(!b) return;
   if(b.dataset.p==='w'){ if(fW&&!fS) return toast('Il faut au moins une personne'); fW=!fW; } else { if(fS&&!fW) return toast('Il faut au moins une personne'); fS=!fS; } drawForm(); };
-function openEdit(id){ curColl=0;
+function openEdit(id){ curColl=0; curAni=null;
   editId=id||null; const o=id?items.get(id):null;
   fCat=o?o.c:(st.cat==='up'?(st.upf==='stream'?'stream':'cine'):st.cat!=='all'?st.cat:'film'); fW=o?o.w:true; fS=o?o.s:true;
   $('#editTitle').textContent=o?'Modifier':'Ajouter un titre'; $('#saveBtn').textContent=o?'Enregistrer':'Ajouter';
@@ -1153,9 +1153,9 @@ function setTvInfo(d,name){
 }
 async function loadSeasons(id,title,se){ try{ const d=await tmdb('/tv/'+id); if(!$('#editDlg').open||curTm!=='t'+id) return; setTvInfo(d,title); fSe=se||0; drawSeasons(); }catch(e){} }
 $('#fSe').onclick=e=>{ const b=e.target.closest('.chip'); if(b) applySeason(+b.dataset.se); };
-let curColl=0;
+let curColl=0, curAni=null;
 async function pickTMDB(r){
-  const tv=r.media_type==='tv'; curColl=0;
+  const tv=r.media_type==='tv'; curColl=0; curAni=null;
   if(!editId&&!tv){ const own=ownedTm(r); if(own){ toast('« '+own.t+' » est déjà dans la liste'+(own.v?' (déjà vu)':'')); return; } }
   $('#fT').value=tv?r.name:r.title; hideSug(); toast('Remplissage…');
   try{
@@ -1167,6 +1167,7 @@ async function pickTMDB(r){
       $('#fI').value=(d.created_by||[]).map(c=>c.name).join(', ')||((d.production_companies||[])[0]||{}).name||((d.networks||[])[0]||{}).name||'';
       $('#fG').value='';
       const anim=(d.genres||[]).some(g=>g.id===16), jp=d.original_language==='ja'||(d.origin_country||[]).includes('JP');
+      if(anim&&jp) curAni={tv:true,title:d.name||r.name,orig:d.original_name||'',year:+yearOf(d.first_air_date)||0};
       const fa=d.first_air_date||''; if(fa>today()){ fCat='stream'; $('#fD').value=isoToFr(fa); } else { fCat=anim?(jp?'anime':'aserie'):'serie'; $('#fD').value=''; }
     } else {
       const d=await tmdb('/movie/'+r.id,{append_to_response:'credits,release_dates'});
@@ -1178,6 +1179,7 @@ async function pickTMDB(r){
       $('#fI').value=((d.credits&&d.credits.crew)||[]).filter(c=>c.job==='Director').map(c=>c.name).join(', ');
       $('#fG').value=d.belongs_to_collection?canonSaga(cleanSaga(d.belongs_to_collection.name)):''; curColl=d.belongs_to_collection?d.belongs_to_collection.id:0;
       const anim=(d.genres||[]).some(g=>g.id===16), jp=d.original_language==='ja';
+      if(anim&&jp&&!d.belongs_to_collection) curAni={tv:false,title:d.title||r.title,orig:d.original_title||'',year:+yearOf(d.release_date)||0};
       if(date&&date>today()){ fCat=so?'stream':'cine'; $('#fD').value=isoToFr(date); } else { fCat=anim?(jp?'anime':'afilm'):'film'; $('#fD').value=''; }
     }
     curTm=(tv?'t':'m')+r.id; curP=r.poster_path||'';
@@ -1254,49 +1256,110 @@ $('#editForm').onsubmit=async e=>{
     if(st.cat!=='all') st.cat=UP(fCat)?'up':fCat; st.status='todo'; st.q=''; $('#q').value='';
     lastMoved=id; render(); toast('« '+t+' » ajouté');
     if(curColl&&/^m/.test(curTm)) offerSaga(curColl,id,{c:fCat,w:fW,s:fS,g,keepPos:!!pos});
+    else if(curAni&&curTm) offerAnime({...curAni,w:fW,s:fS,keepPos:!!pos},id);
   }
 };
 
-/* ajout du reste d'une saga (collection TMDB) juste après avoir ajouté un de ses films */
+/* titres liés proposés juste après un ajout : reste d'une saga (collection TMDB) ou, pour un animé, suites/films/spin-offs (AniList) */
 let sagaCtx=null;
+const REL_FR={SEQUEL:'suite',PREQUEL:'préquelle',SIDE_STORY:'histoire parallèle',SPIN_OFF:'spin-off',PARENT:'œuvre principale',ALTERNATIVE:'autre version',SUMMARY:'résumé'};
+function sugOpen(title,sub,entries,ctx){
+  sagaCtx={entries,ctx}; const t=today();
+  $('#sagaTitle').textContent=title; $('#sagaSub').textContent=sub;
+  $('#sagaList').innerHTML=entries.map((p,k)=>{ const fut=!p.date||p.date>t;
+    return `<label class="sgi"><input type="checkbox" data-k="${k}" checked>${p.poster?`<img src="${IMG}w92${p.poster}" alt="">`:'<span class="ph"></span>'}<span><b>${esc(p.title||'')}</b><small>${[p.kind==='t'?'série':'',p.date?p.date.slice(0,4):'date inconnue',fut?'à venir':'',p.note||''].filter(Boolean).map(esc).join(' · ')}</small></span></label>`; }).join('');
+  sagaCount(); $('#sagaDlg').showModal();
+}
 async function offerSaga(cid,addedId,ctx){
   let col; try{ col=await tmdb('/collection/'+cid); }catch(e){ return; }
   const added=items.get(addedId); if(!added) return;
   const have=new Set([...items.values()].map(o=>o.tm));
-  const parts=(col.parts||[]).filter(p=>p&&p.id&&!have.has('m'+p.id)).sort((a,b)=>(a.release_date||'9999').localeCompare(b.release_date||'9999'));
   // les films de cette saga déjà dans la liste mais sans saga notée la reçoivent (utile pour l'ordre des tirages)
   const ids=new Set((col.parts||[]).map(p=>'m'+p.id)), gname=ctx.g||cleanSaga(col.name);
   for(const [iid,o] of items) if(ids.has(o.tm)&&!o.g&&gname) patch(iid,{g:gname},true);
+  const parts=(col.parts||[]).filter(p=>p&&p.id&&!have.has('m'+p.id)).sort((a,b)=>(a.release_date||'9999').localeCompare(b.release_date||'9999'));
   if(!parts.length){ render(); return; }
-  const t=today(); sagaCtx={addedId,ctx,parts,name:ctx.g||cleanSaga(col.name)};
-  $('#sagaTitle').textContent='Le reste de la saga '+sagaCtx.name+' ?';
-  $('#sagaSub').textContent='« '+added.t+' » est ajouté. Coche les autres films à mettre dans la liste (ils seront rangés dans l\'ordre de sortie).';
-  $('#sagaList').innerHTML=parts.map((p,k)=>{ const fut=!p.release_date||p.release_date>t;
-    return `<label class="sgi"><input type="checkbox" data-k="${k}" checked>${p.poster_path?`<img src="${IMG}w92${p.poster_path}" alt="">`:'<span class="ph"></span>'}<span><b>${esc(p.title||'')}</b><small>${p.release_date?esc(p.release_date.slice(0,4)):'date inconnue'}${fut?' · à venir':''}</small></span></label>`; }).join('');
-  sagaCount(); $('#sagaDlg').showModal();
+  sugOpen('Le reste de la saga '+gname+' ?','« '+added.t+' » est ajouté. Coche les autres films à mettre dans la liste (ils seront rangés dans l\'ordre de sortie).',
+    parts.map(p=>({kind:'m',id:p.id,title:p.title,date:p.release_date||'',poster:p.poster_path||''})),{...ctx,g:gname,addedId});
 }
+/* AniList : public, sans compte ; on ne garde que les titres retrouvés à coup sûr sur TMDB */
+async function anilist(query,variables){
+  const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query,variables})});
+  if(!r.ok) throw new Error('anilist '+r.status); const j=await r.json(); if(j.errors) throw new Error('anilist'); return j.data; }
+const AL_FIELDS='id format type startDate{year month day} title{romaji english native} synonyms';
+const anorm=x=>String(x||'').normalize('NFKC').toLowerCase().replace(/[\s\-–—:：・·'’"!?！？.,、。()（）\[\]「」『』〜~]/g,'');
+async function alFind(ctx){
+  const tries=[ctx.orig,ctx.title].filter(Boolean);
+  for(const q of tries){ const d=await anilist(`query($s:String){Page(perPage:8){media(search:$s,type:ANIME){${AL_FIELDS}}}}`,{s:q});
+    const L=(d.Page&&d.Page.media)||[], want=ctx.tv?['TV','TV_SHORT','ONA']:['MOVIE'];
+    const ok=L.filter(m=>want.includes(m.format)&&(!ctx.year||!m.startDate.year||Math.abs(m.startDate.year-ctx.year)<=1));
+    const hit=ok.find(m=>[m.title.native,m.title.romaji,m.title.english,...(m.synonyms||[])].some(t=>anorm(t)&&anorm(t)===anorm(q)))||(ok.length===1?ok[0]:null);
+    if(hit) return hit; }
+  return null; }
+async function alRelated(rootId){
+  // parcours de la franchise (suites de suites…), limité pour rester raisonnable
+  const out=new Map(), seen=new Set([rootId]); let frontier=[rootId], depth=0;
+  while(frontier.length&&depth<4&&seen.size<30){ const next=[];
+    for(const id of frontier){ const d=await anilist(`query($id:Int){Media(id:$id){relations{edges{relationType node{${AL_FIELDS}}}}}}`,{id});
+      for(const e of ((d.Media&&d.Media.relations&&d.Media.relations.edges)||[])){ const n=e.node;
+        if(!n||n.type!=='ANIME'||seen.has(n.id)||!REL_FR[e.relationType]||['SUMMARY','ALTERNATIVE'].includes(e.relationType)) continue;
+        if(!['TV','TV_SHORT','ONA','MOVIE'].includes(n.format)) continue;
+        seen.add(n.id); out.set(n.id,{m:n,rel:depth===0?e.relationType:(out.get(id)||{}).rel||e.relationType}); next.push(n.id); } }
+    frontier=next; depth++; }
+  return [...out.values()]; }
+const alDate=m=>m.startDate&&m.startDate.year?[m.startDate.year,String(m.startDate.month||12).padStart(2,'0'),String(m.startDate.day||28).padStart(2,'0')].join('-'):'';
+async function alToTmdb(m){
+  const mv=m.format==='MOVIE', yr=m.startDate&&m.startDate.year, names=[m.title.native,m.title.romaji,m.title.english].filter(Boolean);
+  for(const q of names){ let r; try{ r=await tmdb(mv?'/search/movie':'/search/tv',{query:q}); }catch(e){ continue; }
+    for(const x of (r&&r.results)||[]){ const xd=(mv?x.release_date:x.first_air_date)||'', xy=+xd.slice(0,4);
+      const tn=[x.original_title||x.original_name,x.title||x.name].map(anorm);
+      if(x.original_language&&x.original_language!=='ja') continue;
+      if(yr&&xy&&Math.abs(xy-yr)>1) continue;
+      if(tn.includes(anorm(q))||names.some(n=>tn.includes(anorm(n)))) return {kind:mv?'m':'t',id:x.id,title:(mv?x.title:x.name)||q,date:xd,poster:x.poster_path||''}; } }
+  return null; }
+async function offerAnime(ctx,addedId){
+  try{ const root=await alFind(ctx); if(!root) return;
+    const rel=await alRelated(root.id); if(!rel.length) return;
+    const have=new Set([...items.values()].map(o=>o.tm)), added=items.get(addedId), got=new Map();
+    for(const {m,rel:rt} of rel.sort((a,b)=>alDate(a.m).localeCompare(alDate(b.m)))){
+      const e=await alToTmdb(m); if(!e) continue; const key=e.kind+e.id;
+      if(key===(added&&added.tm)||have.has(key)||got.has(key)) continue; // une « suite » qui n'est qu'une saison de la même fiche TMDB : déjà là
+      e.note=REL_FR[rt]||''; got.set(key,e); }
+    if(!got.size||!items.has(addedId)) return;
+    const L=[...got.values()].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
+    sugOpen('D\'autres titres de '+(added?added.t:'cette série')+' ?','« '+added.t+' » est ajouté. Voilà les films, suites et spin-offs retrouvés (d\'après AniList). Coche ceux à mettre dans la liste.',L,{...ctx,addedId,g:''});
+  }catch(e){} }
 function sagaCount(){ const n=$('#sagaList').querySelectorAll('input:checked').length; $('#sagaGo').textContent=n?'Ajouter ('+n+')':'Ajouter'; $('#sagaGo').disabled=!n;
   $('#sagaAll').textContent=n===$('#sagaList').querySelectorAll('input').length?'Tout décocher':'Tout cocher'; }
 $('#sagaList').addEventListener('change',sagaCount);
 $('#sagaAll').onclick=()=>{ const all=[...$('#sagaList').querySelectorAll('input')], on=all.every(x=>x.checked); all.forEach(x=>x.checked=!on); sagaCount(); };
 $('#sagaNo').onclick=()=>$('#sagaDlg').close();
+async function addSuggested(p,S){
+  const t=today(); let c,d='',y='',inf='';
+  if(p.kind==='t'){ let tv=null; try{ tv=await tmdb('/tv/'+p.id); }catch(e){}
+    const fa=(tv&&tv.first_air_date)||p.date||'', y1=yearOf(fa), y2=tv?yearOf(tv.last_air_date):'', ended=tv&&(tv.status==='Ended'||tv.status==='Canceled');
+    y=!y1?'':ended?(y2&&y2!==y1?y1+'–'+y2:y1):y1+'–'; inf=tv?((tv.created_by||[]).map(c=>c.name).join(', ')||((tv.production_companies||[])[0]||{}).name||''):'';
+    const anim=tv?(tv.genres||[]).some(g=>g.id===16):true, jp=tv?(tv.original_language==='ja'||(tv.origin_country||[]).includes('JP')):true;
+    if(fa&&fa>t){ c='stream'; d=fullD(fa); } else c=anim?(jp?'anime':'aserie'):'serie';
+  } else { let info=null; try{ info=await movieInfo(p.id); }catch(e){}
+    const dd=info?info.d:{}, rel=(info&&info.date)||p.date||'', anim=(dd.genres||[]).some(g=>g.id===16)||!info, jp=(dd.original_language||'ja')==='ja';
+    const fut=!rel||rel>t, so=info?streamOnly(dd.release_dates):false; c=fut?(so?'stream':'cine'):(anim?(jp?'anime':'afilm'):'film'); d=fut&&rel?fullD(rel):'';
+    y=yearOf(dd.release_date)||yearOf(p.date)||yearOf(rel); inf=info?info.dirs:''; }
+  const id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  await put(id,{t:p.title||'',se:0,c,k:'',w:S.ctx.w,s:S.ctx.s,d,de:d&&d.endsWith('-12-31')?1:0,n:'',y,i:inf,g:S.ctx.g||'',tm:p.kind+p.id,p:p.poster||'',r:lastRank(c)+1000,v:false,a:Date.now()},true);
+  return id; }
 $('#sagaForm').onsubmit=async e=>{ e.preventDefault(); const S=sagaCtx; if(!S) return;
-  const pick=[...$('#sagaList').querySelectorAll('input:checked')].map(x=>S.parts[+x.dataset.k]); $('#sagaDlg').close(); if(!pick.length) return;
-  toast('Ajout de '+plural(pick.length,'film','films')+'…'); const t=today(), made=[];
-  for(const p of pick){ if([...items.values()].some(o=>o.tm==='m'+p.id)) continue;
-    let info=null; try{ info=await movieInfo(p.id); }catch(e){}
-    const d=info?info.d:p, rel=(info&&info.date)||p.release_date||'', anim=(d.genres?d.genres.map(x=>x.id):(p.genre_ids||[])).includes(16), jp=d.original_language==='ja';
-    const fut=!rel||rel>t, so=info?streamOnly(d.release_dates):false, c=fut?(so?'stream':'cine'):(anim?(jp?'anime':'afilm'):'film');
-    const dd=fut&&rel?fullD(rel):'', id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-    await put(id,{t:p.title||d.title||'',se:0,c,k:'',w:S.ctx.w,s:S.ctx.s,d:dd,de:dd&&rel.length<10?1:0,n:'',y:yearOf(p.release_date)||yearOf(rel),i:info?info.dirs:'',g:S.name,tm:'m'+p.id,p:p.poster_path||'',r:lastRank(c)+1000,v:false,a:Date.now()},true);
-    made.push(id); }
-  // range les films de la saga ajoutés maintenant dans l'ordre de sortie, catégorie par catégorie
-  const grp=[...made,...(S.ctx.keepPos?[]:[S.addedId])].filter(id=>items.has(id)&&!UP(items.get(id).c));
+  const pick=[...$('#sagaList').querySelectorAll('input:checked')].map(x=>S.entries[+x.dataset.k]); $('#sagaDlg').close(); if(!pick.length) return;
+  toast('Ajout de '+plural(pick.length,'titre','titres')+'…'); const made=[];
+  for(const p of pick){ if([...items.values()].some(o=>o.tm===p.kind+p.id)) continue; made.push(await addSuggested(p,S)); }
+  // range ce qui vient d'être ajouté dans l'ordre de sortie, catégorie par catégorie
+  const grp=[...made,...(S.ctx.keepPos?[]:[S.ctx.addedId])].filter(id=>items.has(id)&&!UP(items.get(id).c));
   const byCat={}; grp.forEach(id=>{ const o=items.get(id); (byCat[o.c]=byCat[o.c]||[]).push(id); });
+  const dkey=id=>{ const o=items.get(id), e=S.entries.find(x=>x.kind+x.id===o.tm); return (e&&e.date)||o.rd||(String(o.y||'').slice(0,4)+'-99'); };
   for(const [c,ids] of Object.entries(byCat)){ if(ids.length<2) continue;
-    const rs=ids.map(id=>items.get(id).r).sort((a,b)=>a-b), key=id=>{ const o=items.get(id); return o.rd||(o.y||'')+'-99'; };
-    const ord=[...ids].sort((a,b)=>key(a).localeCompare(key(b))); for(let k=0;k<ord.length;k++) if(items.get(ord[k]).r!==rs[k]) await patch(ord[k],{r:rs[k]},true); }
-  render(); toast(plural(made.length,'film ajouté','films ajoutés')+' de la saga '+S.name); sagaCtx=null; };
+    const rs=ids.map(id=>items.get(id).r).sort((a,b)=>a-b), ord=[...ids].sort((a,b)=>dkey(a).localeCompare(dkey(b)));
+    for(let k=0;k<ord.length;k++) if(items.get(ord[k]).r!==rs[k]) await patch(ord[k],{r:rs[k]},true); }
+  render(); toast(plural(made.length,'titre ajouté','titres ajoutés')); sagaCtx=null; };
 
 /* export / import */
 $('#exportBtn').onclick=async()=>{
