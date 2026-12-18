@@ -408,6 +408,14 @@ body.out .top,body.out main,body.out .add,body.out #sync{display:none}
 .rbanner small{color:var(--mut);font-size:12.5px}
 .rbanner .rgo{margin-left:auto;font-weight:700;color:#f2c46d;font-size:14px;white-space:nowrap}
 #recapDlg{width:min(620px,100%)}
+#sagaDlg{width:min(520px,100%)}
+.sagasub{margin:-4px 0 10px;color:var(--mut);font-size:14px;line-height:1.4}
+.sagalist{display:flex;flex-direction:column;gap:6px;max-height:min(52vh,460px);overflow-y:auto;margin-bottom:12px}
+.sgi{display:flex;align-items:center;gap:12px;padding:6px 8px;border-radius:10px;cursor:pointer;border:1px solid rgba(255,255,255,.08)}
+.sgi:hover{background:rgba(255,255,255,.04)}
+.sgi input{width:18px;height:18px;flex:none;accent-color:#e23b4e}
+.sgi img,.sgi .ph{width:38px;height:57px;object-fit:cover;border-radius:5px;flex:none;background:rgba(255,255,255,.06)}
+.sgi b{display:block;font-size:15px}.sgi small{color:var(--mut);font-size:13px}
 dialog .sheet{overflow-x:hidden}
 .rsolo .sgrid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:10px}
 .rsolo .scard{border:1px solid rgba(242,196,109,.25);border-radius:14px;padding:12px;background:rgba(255,255,255,.03)}
@@ -532,6 +540,11 @@ dialog .sheet{overflow-x:hidden}
   <div class="acts"><span class="grow"></span><button class="btn" id="mClose">Fermer</button></div>
 </div></dialog>
 
+<dialog id="sagaDlg" aria-label="Ajouter la saga"><form class="sheet" id="sagaForm">
+  <h2 id="sagaTitle">Le reste de la saga</h2><p class="sagasub" id="sagaSub"></p>
+  <div class="sagalist" id="sagaList"></div>
+  <div class="acts"><button type="button" class="btn" id="sagaAll">Tout cocher</button><span class="grow"></span><button type="button" class="btn" id="sagaNo">Non merci</button><button type="submit" class="btn primary" id="sagaGo">Ajouter</button></div>
+</form></dialog>
 <dialog id="posDlg"><form class="sheet" id="posForm">
   <h2 id="posTitle">Nouvelle place</h2>
   <label class="f"><span id="posLabel">Place</span><input type="number" id="posIn" min="1" inputmode="numeric" required></label>
@@ -978,7 +991,7 @@ function drawForm(){
 $('#fC').onclick=e=>{ const b=e.target.closest('.chip'); if(b){ fCat=b.dataset.k; drawForm(); } };
 $('#fWho').onclick=e=>{ const b=e.target.closest('.chip'); if(!b) return;
   if(b.dataset.p==='w'){ if(fW&&!fS) return toast('Il faut au moins une personne'); fW=!fW; } else { if(fS&&!fW) return toast('Il faut au moins une personne'); fS=!fS; } drawForm(); };
-function openEdit(id){
+function openEdit(id){ curColl=0;
   editId=id||null; const o=id?items.get(id):null;
   fCat=o?o.c:(st.cat==='up'?(st.upf==='stream'?'stream':'cine'):st.cat!=='all'?st.cat:'film'); fW=o?o.w:true; fS=o?o.s:true;
   $('#editTitle').textContent=o?'Modifier':'Ajouter un titre'; $('#saveBtn').textContent=o?'Enregistrer':'Ajouter';
@@ -1140,8 +1153,9 @@ function setTvInfo(d,name){
 }
 async function loadSeasons(id,title,se){ try{ const d=await tmdb('/tv/'+id); if(!$('#editDlg').open||curTm!=='t'+id) return; setTvInfo(d,title); fSe=se||0; drawSeasons(); }catch(e){} }
 $('#fSe').onclick=e=>{ const b=e.target.closest('.chip'); if(b) applySeason(+b.dataset.se); };
+let curColl=0;
 async function pickTMDB(r){
-  const tv=r.media_type==='tv';
+  const tv=r.media_type==='tv'; curColl=0;
   if(!editId&&!tv){ const own=ownedTm(r); if(own){ toast('« '+own.t+' » est déjà dans la liste'+(own.v?' (déjà vu)':'')); return; } }
   $('#fT').value=tv?r.name:r.title; hideSug(); toast('Remplissage…');
   try{
@@ -1162,7 +1176,7 @@ async function pickTMDB(r){
       const date=(so&&digitalDate(d.release_dates))||frDate||d.release_date||'';
       $('#fY').value=yearOf(d.release_date)||yearOf(date);
       $('#fI').value=((d.credits&&d.credits.crew)||[]).filter(c=>c.job==='Director').map(c=>c.name).join(', ');
-      $('#fG').value=d.belongs_to_collection?canonSaga(cleanSaga(d.belongs_to_collection.name)):'';
+      $('#fG').value=d.belongs_to_collection?canonSaga(cleanSaga(d.belongs_to_collection.name)):''; curColl=d.belongs_to_collection?d.belongs_to_collection.id:0;
       const anim=(d.genres||[]).some(g=>g.id===16), jp=d.original_language==='ja';
       if(date&&date>today()){ fCat=so?'stream':'cine'; $('#fD').value=isoToFr(date); } else { fCat=anim?(jp?'anime':'afilm'):'film'; $('#fD').value=''; }
     }
@@ -1239,8 +1253,50 @@ $('#editForm').onsubmit=async e=>{
     if(!UP(fCat)&&pos) await moveTo(id,pos);
     if(st.cat!=='all') st.cat=UP(fCat)?'up':fCat; st.status='todo'; st.q=''; $('#q').value='';
     lastMoved=id; render(); toast('« '+t+' » ajouté');
+    if(curColl&&/^m/.test(curTm)) offerSaga(curColl,id,{c:fCat,w:fW,s:fS,g,keepPos:!!pos});
   }
 };
+
+/* ajout du reste d'une saga (collection TMDB) juste après avoir ajouté un de ses films */
+let sagaCtx=null;
+async function offerSaga(cid,addedId,ctx){
+  let col; try{ col=await tmdb('/collection/'+cid); }catch(e){ return; }
+  const added=items.get(addedId); if(!added) return;
+  const have=new Set([...items.values()].map(o=>o.tm));
+  const parts=(col.parts||[]).filter(p=>p&&p.id&&!have.has('m'+p.id)).sort((a,b)=>(a.release_date||'9999').localeCompare(b.release_date||'9999'));
+  // les films de cette saga déjà dans la liste mais sans saga notée la reçoivent (utile pour l'ordre des tirages)
+  const ids=new Set((col.parts||[]).map(p=>'m'+p.id)), gname=ctx.g||cleanSaga(col.name);
+  for(const [iid,o] of items) if(ids.has(o.tm)&&!o.g&&gname) patch(iid,{g:gname},true);
+  if(!parts.length){ render(); return; }
+  const t=today(); sagaCtx={addedId,ctx,parts,name:ctx.g||cleanSaga(col.name)};
+  $('#sagaTitle').textContent='Le reste de la saga '+sagaCtx.name+' ?';
+  $('#sagaSub').textContent='« '+added.t+' » est ajouté. Coche les autres films à mettre dans la liste (ils seront rangés dans l\'ordre de sortie).';
+  $('#sagaList').innerHTML=parts.map((p,k)=>{ const fut=!p.release_date||p.release_date>t;
+    return `<label class="sgi"><input type="checkbox" data-k="${k}" checked>${p.poster_path?`<img src="${IMG}w92${p.poster_path}" alt="">`:'<span class="ph"></span>'}<span><b>${esc(p.title||'')}</b><small>${p.release_date?esc(p.release_date.slice(0,4)):'date inconnue'}${fut?' · à venir':''}</small></span></label>`; }).join('');
+  sagaCount(); $('#sagaDlg').showModal();
+}
+function sagaCount(){ const n=$('#sagaList').querySelectorAll('input:checked').length; $('#sagaGo').textContent=n?'Ajouter ('+n+')':'Ajouter'; $('#sagaGo').disabled=!n;
+  $('#sagaAll').textContent=n===$('#sagaList').querySelectorAll('input').length?'Tout décocher':'Tout cocher'; }
+$('#sagaList').addEventListener('change',sagaCount);
+$('#sagaAll').onclick=()=>{ const all=[...$('#sagaList').querySelectorAll('input')], on=all.every(x=>x.checked); all.forEach(x=>x.checked=!on); sagaCount(); };
+$('#sagaNo').onclick=()=>$('#sagaDlg').close();
+$('#sagaForm').onsubmit=async e=>{ e.preventDefault(); const S=sagaCtx; if(!S) return;
+  const pick=[...$('#sagaList').querySelectorAll('input:checked')].map(x=>S.parts[+x.dataset.k]); $('#sagaDlg').close(); if(!pick.length) return;
+  toast('Ajout de '+plural(pick.length,'film','films')+'…'); const t=today(), made=[];
+  for(const p of pick){ if([...items.values()].some(o=>o.tm==='m'+p.id)) continue;
+    let info=null; try{ info=await movieInfo(p.id); }catch(e){}
+    const d=info?info.d:p, rel=(info&&info.date)||p.release_date||'', anim=(d.genres?d.genres.map(x=>x.id):(p.genre_ids||[])).includes(16), jp=d.original_language==='ja';
+    const fut=!rel||rel>t, so=info?streamOnly(d.release_dates):false, c=fut?(so?'stream':'cine'):(anim?(jp?'anime':'afilm'):'film');
+    const dd=fut&&rel?fullD(rel):'', id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+    await put(id,{t:p.title||d.title||'',se:0,c,k:'',w:S.ctx.w,s:S.ctx.s,d:dd,de:dd&&rel.length<10?1:0,n:'',y:yearOf(p.release_date)||yearOf(rel),i:info?info.dirs:'',g:S.name,tm:'m'+p.id,p:p.poster_path||'',r:lastRank(c)+1000,v:false,a:Date.now()},true);
+    made.push(id); }
+  // range les films de la saga ajoutés maintenant dans l'ordre de sortie, catégorie par catégorie
+  const grp=[...made,...(S.ctx.keepPos?[]:[S.addedId])].filter(id=>items.has(id)&&!UP(items.get(id).c));
+  const byCat={}; grp.forEach(id=>{ const o=items.get(id); (byCat[o.c]=byCat[o.c]||[]).push(id); });
+  for(const [c,ids] of Object.entries(byCat)){ if(ids.length<2) continue;
+    const rs=ids.map(id=>items.get(id).r).sort((a,b)=>a-b), key=id=>{ const o=items.get(id); return o.rd||(o.y||'')+'-99'; };
+    const ord=[...ids].sort((a,b)=>key(a).localeCompare(key(b))); for(let k=0;k<ord.length;k++) if(items.get(ord[k]).r!==rs[k]) await patch(ord[k],{r:rs[k]},true); }
+  render(); toast(plural(made.length,'film ajouté','films ajoutés')+' de la saga '+S.name); sagaCtx=null; };
 
 /* export / import */
 $('#exportBtn').onclick=async()=>{
