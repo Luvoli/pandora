@@ -571,9 +571,10 @@ function clean(o){
 }
 async function put(id,o,silent){
   o=clean(o); items.set(id,o); if(!silent) render();
-  saving++; if($('#sync').classList.contains('on')||saving>0) setSync('wait','Enregistrement…');
-  const {error}=await sb.from('items').upsert({id,data:o}); saving--;
-  if(error){ setSync('err','Pas enregistré : vérifie ta connexion'); dbFail(error); } else if(!saving) setSync('on',SYNC_OK);
+  // les mises à jour en arrière-plan ('bg') ne font pas clignoter la bulle de synchro
+  const bg=silent==='bg'; if(!bg){ saving++; setSync('wait','Enregistrement…'); }
+  const {error}=await sb.from('items').upsert({id,data:o}); if(!bg) saving--;
+  if(error){ setSync('err','Pas enregistré : vérifie ta connexion'); dbFail(error); } else if(!bg&&!saving) setSync('on',SYNC_OK);
 }
 let saving=0;
 (function(){ const chk=()=>{ const t=document.querySelector('.top'); if(t) t.classList.toggle('stuck', t.getBoundingClientRect().top<=0.5 && scrollY>40); }; addEventListener('scroll',chk,{passive:true}); addEventListener('resize',chk); setTimeout(chk,0); })();
@@ -594,6 +595,9 @@ async function loadAll(){
   items=m; mode='db'; render();
 }
 let liveT=null;
+// ce qui se voit à l'écran ; le reste (méta pour le tirage, horodatages de vérif) ne doit pas faire clignoter la liste
+const HIDDEN=new Set(['ge','oc','lg','rt','ns','mx','co','rd','mv','ck']);
+const visSig=o=>JSON.stringify(Object.keys(o).sort().filter(k=>!HIDDEN.has(k)).map(k=>[k,o[k]]));
 async function startSync(){
   setSync('wait','Synchronisation…'); loadNames(sb).then(()=>render());
   try{ await loadAll(); }catch(e){ setSync('err','Impossible de charger la liste'); return; }
@@ -602,7 +606,8 @@ async function startSync(){
   if(chan) sb.removeChannel(chan);
   chan=sb.channel('items-live').on('postgres_changes',{event:'*',schema:'public',table:'items'},p=>{
     if(p.eventType==='DELETE'){ if(p.old&&p.old.id) items.delete(p.old.id); }
-    else if(p.new&&p.new.id) items.set(p.new.id,clean(p.new.data));
+    else if(p.new&&p.new.id){ const nv=clean(p.new.data), old=items.get(p.new.id); items.set(p.new.id,nv);
+      if(old&&visSig(old)===visSig(nv)) return; } // seules des infos invisibles ont changé (genres, durée, vérif des dates…) : on ne redessine pas
     clearTimeout(liveT); liveT=setTimeout(render,120);
   }).subscribe(stt=>{
     if(stt==='SUBSCRIBED') setSync('on',SYNC_OK);
@@ -708,7 +713,7 @@ async function refreshFromTMDB(){
       }
     }catch(e){ break; } // relais indisponible : on réessaiera à la prochaine visite
     if(Object.keys(up).length>1) changed++;
-    if(items.has(id)) await patch(id,up,true);
+    if(items.has(id)) await patch(id,up,'bg');
   }
   refreshing=false; if(changed) render();
 }
@@ -1270,7 +1275,7 @@ async function enrichMeta(){
   if(enriching||readOnly||mode!=='db'||!sb) return; enriching=true;
   const todo=[...items.entries()].filter(([,o])=>o.tm&&(!o.mx||(o.mv||0)<2)).sort((a,b)=>a[1].v-b[1].v); enrTotal=todo.length; enrDone=0; let i=0, stop=false;
   const worker=async()=>{ while(!stop&&i<todo.length){ const [id,o]=todo[i++];
-    try{ const tv=o.tm[0]==='t', d=await tmdb((tv?'/tv/':'/movie/')+o.tm.slice(1)); if(items.has(id)) await patch(id,metaFrom(d,tv),true); }
+    try{ const tv=o.tm[0]==='t', d=await tmdb((tv?'/tv/':'/movie/')+o.tm.slice(1)); if(items.has(id)) await patch(id,metaFrom(d,tv),'bg'); }
     catch(e){ if(/40[13]/.test(e.message||'')) stop=true; }
     enrDone++; if($('#nightDlg').open&&nView==='pick') nightCount(); } };
   await Promise.all([worker(),worker(),worker()]); enriching=false; if($('#nightDlg').open&&nView==='pick') nightCount();
