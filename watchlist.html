@@ -832,6 +832,17 @@ function recentHtml(){
 }
 
 /* ---------- render ---------- */
+// remplace le contenu en gardant les affiches déjà chargées (sinon chaque image refait un flash noir) et la position des bandeaux
+function swapHtml(el,html){
+  const old=new Map(); el.querySelectorAll('img').forEach(i=>{ const k=i.getAttribute('src'); if(k){ if(!old.has(k)) old.set(k,[]); old.get(k).push(i); } });
+  const sl=[...el.querySelectorAll('.strip')].map(x=>x.scrollLeft);
+  el.innerHTML=html;
+  el.querySelectorAll('img').forEach(n=>{ const L=old.get(n.getAttribute('src')); if(!L||!L.length) return; const o=L.shift();
+    [...o.attributes].forEach(at=>{ if(!n.hasAttribute(at.name)) o.removeAttribute(at.name); });
+    [...n.attributes].forEach(at=>{ if(o.getAttribute(at.name)!==at.value) o.setAttribute(at.name,at.value); });
+    n.replaceWith(o); });
+  el.querySelectorAll('.strip').forEach((x,i)=>{ if(sl[i]) x.scrollLeft=sl[i]; });
+}
 function render(){
   if(!canSort()) sorting=false;
   document.body.classList.toggle('sorting',sorting);
@@ -886,7 +897,7 @@ function render(){
     </div>`;
   });
   if(!rows.length) html += mode==='loading'?'<div class="empty">Chargement…</div>' : items.size===0?'<div class="empty">La liste est vide. Appuie sur « Ajouter ».</div>' : isUp?'<div class="empty">Aucune sortie à venir ici.</div>':'<div class="empty">Rien ici avec ces filtres.</div>';
-  $('#list').innerHTML=html;
+  swapHtml($('#list'),html);
   $('#list').querySelectorAll('.strip').forEach(sw=>{ const upd=()=>{ const w=sw.parentNode; w.querySelector('.sarr.l').hidden=sw.scrollLeft<4; w.querySelector('.sarr.r').hidden=sw.scrollLeft+sw.clientWidth>=sw.scrollWidth-4; };
     sw.addEventListener('scroll',upd,{passive:true}); requestAnimationFrame(upd); });
   if(lastMoved){ const el=$('#list').querySelector(`.row[data-id="${lastMoved}"]`); if(el&&sorting){ const r=el.getBoundingClientRect(); if(r.top<170||r.bottom>innerHeight-20) el.scrollIntoView({block:'center'}); } lastMoved=null; }
