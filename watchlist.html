@@ -567,7 +567,7 @@ function clean(o){
     r:Number.isFinite(+o.r)?+o.r:Date.now(), d:/^\d{4}(-\d{2}(-\d{2})?)?$/.test(o.d||'')?fullD(o.d):'', de:(o.de||/^\d{4}(-\d{2})?$/.test(o.d||''))?1:0,
     n:String(o.n||'').slice(0,200), y:String(o.y||'').slice(0,20), i:String(o.i||'').slice(0,120), g:String(o.g||'').slice(0,60), v:!!o.v, vt:Number(o.vt)||0, a:Number.isFinite(+o.a)?+o.a:Date.now(),
     ck:Number(o.ck)||0, ge:Array.isArray(o.ge)?o.ge.filter(x=>Number.isInteger(x)).slice(0,10):[], oc:Array.isArray(o.oc)?o.oc.filter(x=>/^[A-Z]{2}$/.test(x)).slice(0,5):[],
-    lg:/^[a-z]{2,3}$/.test(o.lg||'')?o.lg:'', rt:(Number.isInteger(+o.rt)&&+o.rt>0&&+o.rt<2000)?+o.rt:0, ns:(Number.isInteger(+o.ns)&&+o.ns>0&&+o.ns<500)?+o.ns:0, mx:Number(o.mx)||0, se:(Number.isInteger(+o.se)&&+o.se>0&&+o.se<200)?+o.se:0, k:(o.k==='s'||o.k==='c'||o.k==='n')?o.k:'', tm:/^[mt]\d{1,9}$/.test(o.tm||'')?o.tm:'', p:/^\/[\w\-.]{1,80}$/.test(o.p||'')?o.p:''};
+    lg:/^[a-z]{2,3}$/.test(o.lg||'')?o.lg:'', rt:(Number.isInteger(+o.rt)&&+o.rt>0&&+o.rt<2000)?+o.rt:0, ns:(Number.isInteger(+o.ns)&&+o.ns>0&&+o.ns<500)?+o.ns:0, mx:Number(o.mx)||0, co:(Number.isInteger(+o.co)&&+o.co>0)?+o.co:0, rd:/^\d{4}-\d{2}-\d{2}$/.test(o.rd||'')?o.rd:'', mv:Number(o.mv)||0, se:(Number.isInteger(+o.se)&&+o.se>0&&+o.se<200)?+o.se:0, k:(o.k==='s'||o.k==='c'||o.k==='n')?o.k:'', tm:/^[mt]\d{1,9}$/.test(o.tm||'')?o.tm:'', p:/^\/[\w\-.]{1,80}$/.test(o.p||'')?o.p:''};
 }
 async function put(id,o,silent){
   o=clean(o); items.set(id,o); if(!silent) render();
@@ -1261,13 +1261,14 @@ function metaFrom(d,tv){
   const ge=[...new Set((d.genres||[]).flatMap(g=>GMAP[g.id]||[g.id]))].filter(x=>GLAB[x]);
   const oc=[...new Set([...(d.origin_country||[]),...((d.production_countries||[]).map(c=>c.iso_3166_1))])].filter(Boolean).slice(0,5);
   const rt=tv?(((d.episode_run_time||[])[0])||(d.last_episode_to_air&&d.last_episode_to_air.runtime)||0):(d.runtime||0);
-  return {ge,oc,lg:d.original_language||'',rt,ns:tv?(d.number_of_seasons||0):0,mx:Date.now()};
+  return {ge,oc,lg:d.original_language||'',rt,ns:tv?(d.number_of_seasons||0):0,mx:Date.now(),mv:2,
+    co:tv?0:((d.belongs_to_collection&&d.belongs_to_collection.id)||0), rd:(tv?d.first_air_date:d.release_date)||''};
 }
 // une seule fois par titre : genres, pays, langue et durée, pour pouvoir filtrer le tirage
 let enriching=false, enrDone=0, enrTotal=0;
 async function enrichMeta(){
   if(enriching||readOnly||mode!=='db'||!sb) return; enriching=true;
-  const todo=[...items.entries()].filter(([,o])=>o.tm&&!o.mx).sort((a,b)=>a[1].v-b[1].v); enrTotal=todo.length; enrDone=0; let i=0, stop=false;
+  const todo=[...items.entries()].filter(([,o])=>o.tm&&(!o.mx||(o.mv||0)<2)).sort((a,b)=>a[1].v-b[1].v); enrTotal=todo.length; enrDone=0; let i=0, stop=false;
   const worker=async()=>{ while(!stop&&i<todo.length){ const [id,o]=todo[i++];
     try{ const tv=o.tm[0]==='t', d=await tmdb((tv?'/tv/':'/movie/')+o.tm.slice(1)); if(items.has(id)) await patch(id,metaFrom(d,tv),true); }
     catch(e){ if(/40[13]/.test(e.message||'')) stop=true; }
@@ -1281,8 +1282,17 @@ function originOf(o){ const oc=o.oc||[], lg=o.lg; if(!oc.length&&!lg) return nul
   const fr=oc.includes('FR')||lg==='fr', jp=oc.includes('JP')||lg==='ja', kr=oc.includes('KR')||lg==='ko';
   const us=lg==='en'||oc.some(c=>['US','GB','CA','AU','IE','NZ'].includes(c));
   return {fr,us,jp,kr,other:!fr&&!us&&!jp&&!kr}; }
-function nightPool(f,free,skip){ const t=today();
-  return [...items.entries()].filter(([,o])=>{
+// sagas : on ne propose que le plus ancien film pas encore vu d'une même saga (même groupe ou même collection TMDB)
+const sagaKeys=o=>[o.g?'g:'+o.g.trim().toLowerCase():'',o.co?'c:'+o.co:''].filter(Boolean);
+const relKey=o=>o.rd||(yearNum(o)?yearNum(o)+'-99-99':'');
+function sagaFirst(){ const best={};
+  for(const [id,o] of items){ if(o.v) continue; const k=relKey(o); if(!k) continue;
+    for(const s of sagaKeys(o)) if(!best[s]||k<best[s].k) best[s]={k,id}; }
+  return best; }
+function nightPool(f,free,skip){ const t=today(), SF=sagaFirst();
+  const sagaOk=(id,o)=>{ const k=relKey(o); return !k||sagaKeys(o).every(s=>!SF[s]||SF[s].id===id||SF[s].k>=k); };
+  return [...items.entries()].filter(([id,o])=>{
+    if(!o.v&&!sagaOk(id,o)) return false; // un film plus ancien de la même saga attend encore
     if(o.v||o.c==='cine'||(o.c==='stream'&&!(o.d&&o.d<=t))) return false; // déjà vu, ou pas encore regardable à la maison
     if(free) return true;
     const tv=isTv(o);
