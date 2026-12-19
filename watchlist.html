@@ -2,7 +2,7 @@
 <html lang="fr" data-theme="dark" data-title="Watchlist">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://image.tmdb.org; connect-src https://graphql.anilist.co https://tyzbletpcxdcrzseffyn.supabase.co wss://tyzbletpcxdcrzseffyn.supabase.co https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://image.tmdb.org; connect-src https://graphql.anilist.co https://tyzbletpcxdcrzseffyn.supabase.co wss://tyzbletpcxdcrzseffyn.supabase.co; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#141210">
@@ -228,12 +228,6 @@ dialog::backdrop{background:rgba(23,20,18,.5)}
 .sug .sp{flex:0 0 30px;width:30px;height:45px;border-radius:4px;object-fit:cover;background:var(--line);display:block}
 .sug .tmdbn{font-size:11px;padding:8px 14px;border-top:1px solid var(--line)}
 body.out .top,body.out main,body.out .add,body.out #sync{display:none}
-#auth{max-width:420px;margin:40px auto;padding:0 18px}
-#auth[hidden]{display:none}
-#auth h2{font:400 34px/1 var(--disp);letter-spacing:.02em;margin:0 0 6px}
-#auth p{color:var(--mut);margin:0 0 20px;font-size:14px}
-#auth .err{color:var(--red);font-weight:600;font-size:13.5px;min-height:18px;margin:4px 0 10px}
-#auth .acts{margin-top:4px}
 .credit{text-align:center;color:var(--dim);font-size:11.5px;margin:6px 0 0;line-height:1.5}
 .credit a{color:inherit}
 /* ---------- Ce soir ? ---------- */
@@ -478,15 +472,6 @@ dialog .sheet{overflow-x:hidden}
   <div class="brand"><h1>Watchlist</h1><div class="brand-r"><div class="duo"><span data-nm="s"></span><br><span data-nm="w" class="nmamp"></span></div></div></div>
   <div class="sync wait" id="sync"><i></i><span>Synchronisation…</span></div>
 </header>
-<section id="auth" hidden><form id="authForm">
-  <h2 id="authTitle">Connexion</h2>
-  <p id="authSub">Accès réservé.</p>
-  <label class="f"><span>E-mail</span><input type="email" id="aEmail" autocomplete="username" required></label>
-  <label class="f"><span>Mot de passe</span><input type="password" id="aPass" autocomplete="current-password" minlength="6" required></label>
-  <div id="ts"></div>
-  <div class="err" id="aErr"></div>
-  <div class="acts"><button type="button" class="btn link" id="aSwitch" hidden>Première fois ? Créer mon compte</button><span class="grow"></span><button type="submit" class="btn primary" id="aGo">Se connecter</button></div>
-</form></section>
 <div class="top"><div class="wrap">
   <div class="tabsrow"><nav class="tabs" id="tabs"></nav><span class="tabsep" aria-hidden="true"></span><button class="tab up" id="upTab" data-k="up"></button></div>
   <div class="bar">
@@ -734,38 +719,14 @@ async function refreshFromTMDB(){
 }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&mode==='db') loadAll().then(graduateCine).catch(()=>{}); });
 
-/* ---------- connexion ---------- */
-/* Vérification anti-robot (Cloudflare Turnstile) avant chaque connexion */
-const TS_KEY='0x4AAAAAAGGvQ_4r6Vma3LR3'; let tsToken='', tsId=null;
-window.onTsLoad=()=>tsRender();
-function tsRender(){ if(!window.turnstile||tsId!==null||!document.getElementById('ts')) return;
-  tsId=window.turnstile.render('#ts',{sitekey:TS_KEY,language:'fr',appearance:'interaction-only',callback:t=>{tsToken=t;},'expired-callback':()=>{tsToken='';},'error-callback':()=>{tsToken='';}}); }
-function tsReset(){ tsToken=''; if(window.turnstile&&tsId!==null) window.turnstile.reset(tsId); }
-let signup=false;
-function showAuth(on){ document.body.classList.toggle('out',on); $('#auth').hidden=!on; if(on) tsRender(); }
-function drawAuth(){ $('#authTitle').textContent=signup?'Créer mon compte':'Connexion';
-  $('#authSub').textContent=signup?'Avec ton adresse habituelle. Choisis un mot de passe (6 caractères minimum).':'Accès réservé.';
-  $('#aGo').textContent=signup?'Créer le compte':'Se connecter'; $('#aSwitch').textContent=signup?'J’ai déjà un compte':'Première fois ? Créer mon compte';
-  $('#aPass').autocomplete=signup?'new-password':'current-password'; $('#aErr').textContent=''; }
-$('#aSwitch').onclick=()=>{ signup=!signup; drawAuth(); };
-$('#authForm').onsubmit=async e=>{
-  e.preventDefault(); const email=$('#aEmail').value.trim().toLowerCase(), password=$('#aPass').value;
-  $('#aErr').textContent='';
-  if(!tsToken){ tsRender(); $('#aErr').textContent='Vérification anti-robot en cours, réessaie dans 2 secondes.'; return; }
-  $('#aGo').disabled=true;
-  const opt={captchaToken:tsToken};
-  const {error}=signup?await sb.auth.signUp({email,password,options:opt}):await sb.auth.signInWithPassword({email,password,options:opt});
-  $('#aGo').disabled=false; tsReset();
-  if(error){ const m=error.message||'';
-    $('#aErr').textContent=/non autoris|saving new user|Database error/i.test(m)?'Cette adresse n’est pas autorisée.':/already registered|already exists/i.test(m)?'Ce compte existe déjà : connecte-toi.':/Invalid login/i.test(m)?'E-mail ou mot de passe incorrect.':/captcha/i.test(m)?'La vérification anti-robot a échoué, réessaie.':/Password/i.test(m)?'Mot de passe trop court (6 caractères minimum).':'Ça n’a pas marché : '+m; }
-};
 let started=false;
 async function init(){
   render();
   if(!sb){ setSync('err','Impossible de charger le service (connexion internet ?)'); return; }
   sb.auth.onAuthStateChange((ev,session)=>{
-    if(session){ showAuth(false); if(!started){ started=true; startSync(); } }
-    else { started=false; items=new Map(); mode='loading'; if(chan){ sb.removeChannel(chan); chan=null; } showAuth(true); drawAuth(); }
+    if(session){ if(!started){ started=true; startSync(); } }
+    else { /* pas connecté : même écran de connexion que les autres pages (accueil) */
+      if(chan){ sb.removeChannel(chan); chan=null; } if(ev!=='SIGNED_OUT'){ try{ sessionStorage.setItem('pandora:next','watchlist.html'); }catch(e){} } location.replace('./'); }
   });
 }
 /* ---------- helpers ---------- */
@@ -832,7 +793,7 @@ function stripHtml(){
   return `<div class="strip-h"><span>Prochaines sorties</span><button data-goup>Tout voir ›</button></div><div class="stripw"><button class="sarr l" data-sarr="-1" aria-label="Défiler vers la gauche" hidden>‹</button><button class="sarr r" data-sarr="1" aria-label="Défiler vers la droite">›</button><div class="strip">`+up.map(([id,o])=>{
     let cd; if(!o.d) cd='date à venir'; else { const di=dinfo(o.d); cd=di.out?(di.rel==='aujourd’hui'?'aujourd’hui':'sorti'):di.rel.replace('dans ','dans ').replace(' jours',' j'); }
     const sub=o.d?(()=>{ const di=dinfo(o.d); return di.day+' '+di.mon; })():'';
-    return `<button class="sc" data-goup="${id}">${o.p?`<img src="https://image.tmdb.org/t/p/w185${o.p}" alt="" loading="lazy">`:`<span class="ph">${esc((o.t||'?').charAt(0))}</span>`}<span class="cd ${o.c}">${cd}</span><b>${esc(o.t)}</b><small>${[sub,o.c==='cine'?'ciné':'streaming'].filter(Boolean).join(' · ')}</small></button>`; }).join('')+`</div></div>`;
+    return `<button class="sc" data-goup="${id}">${o.p?`<img src="https://image.tmdb.org/t/p/w185${esc(o.p)}" alt="" loading="lazy">`:`<span class="ph">${esc((o.t||'?').charAt(0))}</span>`}<span class="cd ${o.c}">${cd}</span><b>${esc(o.t)}</b><small>${[sub,o.c==='cine'?'ciné':'streaming'].filter(Boolean).join(' · ')}</small></button>`; }).join('')+`</div></div>`;
 }
 
 /* sorties récentes : déjà sorties mais encore dans À venir (1 mois pour le ciné, 2 semaines pour le streaming) */
@@ -843,7 +804,7 @@ function recentHtml(){
   const lab=d=>{ const n=Math.round((new Date(t)-new Date(d))/864e5); return n===0?'aujourd’hui':n===1?'hier':'il y a '+n+' j'; };
   return `<div class="strip-h small"><span>Sorties récentes</span></div><div class="stripw"><button class="sarr l" data-sarr="-1" aria-label="Défiler vers la gauche" hidden>‹</button><button class="sarr r" data-sarr="1" aria-label="Défiler vers la droite">›</button><div class="strip sm">`+rec.map(([id,o])=>{
     const where=o.c==='cine'?'au ciné':'en streaming';
-    return `<button class="sc sm" data-goto="${id}">${o.p?`<img src="https://image.tmdb.org/t/p/w185${o.p}" alt="" loading="lazy">`:`<span class="ph">${esc((o.t||'?').charAt(0))}</span>`}<span class="cd new">${lab(o.d)}</span><b>${esc(o.t)}</b><small>${esc(where)}</small></button>`; }).join('')+`</div></div>`;
+    return `<button class="sc sm" data-goto="${id}">${o.p?`<img src="https://image.tmdb.org/t/p/w185${esc(o.p)}" alt="" loading="lazy">`:`<span class="ph">${esc((o.t||'?').charAt(0))}</span>`}<span class="cd new">${lab(o.d)}</span><b>${esc(o.t)}</b><small>${esc(where)}</small></button>`; }).join('')+`</div></div>`;
 }
 
 /* ---------- render ---------- */
@@ -903,7 +864,7 @@ function render(){
     const r=rk.get(id), n=todoOf(o.c).length;
     html+=`<div class="row${o.v?' seen':''}${lastMoved===id?' moved':''}" data-id="${id}">
       ${rkHtml}
-      ${o.p?`<img class="pst" src="https://image.tmdb.org/t/p/w92${o.p}" alt="" loading="lazy">`:`<div class="pst none">${esc((o.t||'?').charAt(0))}</div>`}
+      ${o.p?`<img class="pst" src="https://image.tmdb.org/t/p/w92${esc(o.p)}" alt="" loading="lazy">`:`<div class="pst none">${esc((o.t||'?').charAt(0))}</div>`}
       <div class="main"><div class="ttl">${esc(o.t)}</div>${meta.length?`<div class="meta">${meta.join(' · ')}</div>`:''}</div>
       <div class="who"><button class="${o.s?'on':''}" data-p="s" aria-label="${esc(NAMES.s||'S')}">S</button><button class="${o.w?'on':''}" data-p="w" aria-label="${esc(NAMES.w||'W')}">W</button></div>
       <button class="seen-btn" data-seen aria-label="${o.v?'Remettre à voir':'Marquer comme vu'}" ${(!o.v&&UP(o.c)&&o.d&&!approx(o.d)&&o.d>today())?'disabled title="Pas encore sorti"':''}>✓</button>
@@ -1100,7 +1061,7 @@ function findDup(tm,se,t,exceptId){ const k=snorm(t);
 function ownedTm(r){ const tm=(r.media_type==='tv'?'t':'m')+r.id; return [...items.values()].find(o=>o.tm===tm&&!(o.se>0)); }
 function resBtn(r,k,src){
   const tv=r.media_type==='tv', t=tv?r.name:r.title, o=tv?r.original_name:r.original_title, y=yearOf(tv?r.first_air_date:r.release_date);
-  const img=r.poster_path?`<img class="sp" src="${IMG}w92${r.poster_path}" alt="" loading="lazy">`:'<span class="sp"></span>';
+  const img=r.poster_path?`<img class="sp" src="${IMG}w92${esc(r.poster_path)}" alt="" loading="lazy">`:'<span class="sp"></span>';
   const own=ownedTm(r);
   return `<button type="button" data-src="${src}" data-k="${k}"${own?' class="own"':''}>${img}<span class="st"><b>${esc(t)}</b><small>${esc([y||'à venir',o&&o!==t?o:''].filter(Boolean).join(' · '))}</small></span><span class="tag">${own?(own.v?'déjà vu':'déjà ajouté'):CATTAG[guessCat(r)]}</span></button>`;
 }
@@ -1110,7 +1071,7 @@ function drawSugT(){
   searchTMDB(raw);
   const loc=[...items.values()].filter(o=>snorm(o.t).includes(q)).slice(0,4);
   let h='';
-  if(loc.length) h+='<h6>Déjà dans la liste</h6>'+loc.map(o=>`<button type="button" data-own="1">${o.p?`<img class="sp" src="${IMG}w92${o.p}" alt="">`:'<span class="sp"></span>'}<span class="st"><b>${esc(o.t)}</b><small>${esc([o.y,o.i,o.v?'déjà vu':CATTAG[o.c]].filter(Boolean).join(' · '))}</small></span></button>`).join('');
+  if(loc.length) h+='<h6>Déjà dans la liste</h6>'+loc.map(o=>`<button type="button" data-own="1">${o.p?`<img class="sp" src="${IMG}w92${esc(o.p)}" alt="">`:'<span class="sp"></span>'}<span class="st"><b>${esc(o.t)}</b><small>${esc([o.y,o.i,o.v?'déjà vu':CATTAG[o.c]].filter(Boolean).join(' · '))}</small></span></button>`).join('');
   if(tmBusy||!tmRes) h+='<div class="msg" style="display:flex;gap:10px;align-items:center"><span class="spin"></span>Recherche…</div>';
   else {
     const hs=tmSaga&&tmSaga.parts.length?`<h6>Saga ${esc(tmSaga.name)}</h6>`+tmSaga.parts.slice(0,10).map((r,k)=>resBtn(r,k,'s')).join(''):'';
@@ -1281,7 +1242,7 @@ function sugOpen(title,sub,entries,ctx){
   sagaCtx={entries,ctx}; const groups=ORD.filter(g=>entries.some(p=>grpOf(p)===g));
   $('#sagaTitle').textContent=title; $('#sagaSub').textContent=sub;
   $('#sagaList').innerHTML=groups.map(g=>(groups.length>1?`<div class="sgh"><span>${g}</span><button type="button" data-grp="${g}">tout / rien</button></div>`:'')+entries.map((p,k)=>{ if(grpOf(p)!==g) return ''; const fut=!p.date||p.date>t;
-    return `<label class="sgi"><input type="checkbox" data-k="${k}" data-g="${g}"${p.off?'':' checked'}>${p.poster?`<img src="${IMG}w92${p.poster}" alt="">`:'<span class="ph"></span>'}<span><b>${esc(p.title||'')}</b><small>${[p.date?p.date.slice(0,4):'date inconnue',fut?'à venir':'',p.note||''].filter(Boolean).map(esc).join(' · ')}</small></span></label>`; }).join('')).join('');
+    return `<label class="sgi"><input type="checkbox" data-k="${k}" data-g="${g}"${p.off?'':' checked'}>${p.poster?`<img src="${IMG}w92${esc(p.poster)}" alt="">`:'<span class="ph"></span>'}<span><b>${esc(p.title||'')}</b><small>${[p.date?p.date.slice(0,4):'date inconnue',fut?'à venir':'',p.note||''].filter(Boolean).map(esc).join(' · ')}</small></span></label>`; }).join('')).join('');
   sagaCount(); $('#sagaDlg').showModal();
 }
 async function offerSaga(cid,addedId,ctx){
@@ -1503,7 +1464,7 @@ function nightRoll(free){
   const [id]=cand[Math.floor(Math.random()*cand.length)]; nSeen.add(id); nPick=id; nightShow(id,pool);
 }
 function fmtRt(m){ return m>=60?Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):''):m+' min'; }
-function nCard(o,big){ return o.p?`<img src="${IMG}${big?'w500':'w185'}${o.p}" alt="">`:`<span class="ph">${esc((o.t||'?').charAt(0))}<small>${esc(o.t)}</small></span>`; }
+function nCard(o,big){ return o.p?`<img src="${IMG}${big?'w500':'w185'}${esc(o.p)}" alt="">`:`<span class="ph">${esc((o.t||'?').charAt(0))}<small>${esc(o.t)}</small></span>`; }
 function nightShow(id,pool){
   nView='res'; const o=items.get(id), n={s:(window.NAMES||{}).s||'S',w:(window.NAMES||{}).w||'W'}, tv=isTv(o);
   const og=originOf(o), flag=og?(og.fr?'🇫🇷 France':og.jp?'🇯🇵 Japon':og.kr?'🇰🇷 Corée':og.us?'🇺🇸 États-Unis / R.-U.':''):'';
@@ -1593,7 +1554,7 @@ async function openMatch(){ nView='match';
 }
 function mCardHtml(id,cls){ const o=items.get(id), tv=isTv(o);
   const meta=[String(o.y||'').slice(0,9),tv?(o.c==='anime'?'Animé':'Série'):'Film',o.rt?(tv?'ép. '+fmtRt(o.rt):fmtRt(o.rt)):''].filter(Boolean).join(' · ');
-  return `<div class="mcard ${cls||''}" data-id="${id}">${o.p?`<img src="${IMG}w500${o.p}" alt="" draggable="false">`:`<span class="mph">${esc((o.t||'?').charAt(0))}</span>`}
+  return `<div class="mcard ${cls||''}" data-id="${id}">${o.p?`<img src="${IMG}w500${esc(o.p)}" alt="" draggable="false">`:`<span class="mph">${esc((o.t||'?').charAt(0))}</span>`}
     <span class="mstamp yes">OUI</span><span class="mstamp no">NON</span>
     <div class="mtxt"><b>${esc(o.t)}</b><small>${esc(meta)}</small>${(o.ge||[]).length?`<span class="mgen">${o.ge.slice(0,3).map(g=>GLAB[g][1]+' '+GLAB[g][0]).join(' · ')}</span>`:''}</div></div>`; }
 function matchDraw(){
@@ -1615,7 +1576,7 @@ function matchDraw(){
   if(oDone<N){ body.innerHTML=head+status+`<div class="mwait"><div class="mheart">💞</div><b>Tu as fini !</b><p>On attend ${esc(nm(other))} (${oDone}/${N}). Les résultats s'affichent tout seuls dès qu'${ME==='w'?'elle':'il'} a terminé.</p><p class="mmine">Tu as dit oui à ${plural(Object.values(mine).filter(x=>x===1).length,'titre','titres')}.</p></div>
     <button type="button" class="nreset nback" id="mUndo2">↩ Revenir sur mon dernier vote</button>`; return; }
   body.innerHTML=head+status+(res.length?`<div class="mwin"><div class="mheart pop">💞</div><b>${res.length>1?res.length+' matchs !':'1 match !'}</b><p>${res.length>1?'Vous êtes d\'accord sur ces titres :':'Vous êtes d\'accord sur ce titre :'}</p></div>
-    <div class="mres">${res.map(id=>{ const o=items.get(id); return `<button type="button" class="mr" data-mid="${id}">${o.p?`<img src="${IMG}w185${o.p}" alt="">`:`<span class="ph">${esc(o.t.charAt(0))}</span>`}<b>${esc(o.t)}</b></button>`; }).join('')}</div>
+    <div class="mres">${res.map(id=>{ const o=items.get(id); return `<button type="button" class="mr" data-mid="${id}">${o.p?`<img src="${IMG}w185${esc(o.p)}" alt="">`:`<span class="ph">${esc(o.t.charAt(0))}</span>`}<b>${esc(o.t)}</b></button>`; }).join('')}</div>
     <div class="nacts">${MATCH.roll&&res.includes(MATCH.roll.id)?`<button type="button" class="nagain" id="mShowRoll">🎲 Tiré : ${esc(items.get(MATCH.roll.id).t)}</button>`:''}${res.length>1?`<button type="button" class="ngo" id="mRoll">🎲 ${MATCH.roll?'Relancer le tirage':'Départager au hasard'}</button>`:''}</div>`
     :`<div class="mwin"><div class="mheart">🙃</div><b>Aucun match</b><p>Vous n'avez dit oui à aucun titre en commun. On en relance un ?</p></div>`)
     +`<div class="mfoot"><button type="button" class="nreset" id="mFilters">changer les envies</button><button type="button" class="nagain" id="mNew">${mArm?'Sûr ? Ça efface ce match':'↻ Nouveau match'}</button></div>`;
@@ -1652,7 +1613,7 @@ function openRecap(y){
   const soloCard=k=>{ const S=solo(k); if(!S.length) return ''; const f=S.filter(o=>!isTv(o)), se=S.filter(o=>isTv(o)&&o.c!=='anime'), an=S.filter(o=>o.c==='anime');
     const hh=Math.round(f.reduce((a,o)=>a+(o.rt||0),0)/60), tg=topOf(S.flatMap(o=>o.ge||[]),1)[0];
     const bits=[f.length&&plural(f.length,'film','films'),se.length&&plural(se.length,'série','séries'),an.length&&plural(an.length,'animé','animés'),hh&&hh+' h de films'].filter(Boolean).join(' · ');
-    return `<div class="scard"><div class="sh"><b>${esc(nm(k))}</b><em>${S.length}</em></div><p>${bits}${tg&&GLAB[tg[0]]?`<br>Genre favori : ${GLAB[tg[0]][1]} ${GLAB[tg[0]][0]}`:''}</p><div class="rwall">${S.map(o=>`<span title="${esc(o.t)}">${o.p?`<img src="${IMG}w185${o.p}" alt="">`:`<span class="ph">${esc(o.t.charAt(0))}</span>`}</span>`).join('')}</div></div>`; };
+    return `<div class="scard"><div class="sh"><b>${esc(nm(k))}</b><em>${S.length}</em></div><p>${bits}${tg&&GLAB[tg[0]]?`<br>Genre favori : ${GLAB[tg[0]][1]} ${GLAB[tg[0]][0]}`:''}</p><div class="rwall">${S.map(o=>`<span title="${esc(o.t)}">${o.p?`<img src="${IMG}w185${esc(o.p)}" alt="">`:`<span class="ph">${esc(o.t.charAt(0))}</span>`}</span>`).join('')}</div></div>`; };
   const soloHtml=soloCard('w')+soloCard('s');
   const soloSec=soloHtml?`<div class="rsec rsolo"><span>En solo</span><p class="rnote">Ce que chacun a vu de son côté (à part du récap à deux).</p><div class="sgrid2">${soloHtml}</div></div>`:'';
   const films=L.filter(o=>!isTv(o)), series=L.filter(o=>isTv(o)&&o.c!=='anime'), animes=L.filter(o=>o.c==='anime');
@@ -1662,7 +1623,7 @@ function openRecap(y){
   const og=topOf(L.map(o=>{ const g=originOf(o); return !g?null:g.fr?'🇫🇷 France':g.jp?'🇯🇵 Japon':g.kr?'🇰🇷 Corée':g.us?'🇺🇸 États-Unis / R.-U.':'🌍 Ailleurs'; }),4);
   const oldest=films.filter(o=>yearNum(o)).sort((a,b)=>yearNum(a)-yearNum(b))[0];
   const tile=(big,lab,cls='')=>`<div class="rt ${cls}"><b data-n="${typeof big==='number'?big:''}">${typeof big==='number'?0:esc(big)}</b><span>${lab}</span></div>`;
-  const poster=o=>o.p?`<img src="${IMG}w185${o.p}" alt="">`:`<span class="ph">${esc(o.t.charAt(0))}</span>`;
+  const poster=o=>o.p?`<img src="${IMG}w185${esc(o.p)}" alt="">`:`<span class="ph">${esc(o.t.charAt(0))}</span>`;
   $('#recapBody').innerHTML=`
   <div class="nhead"><h2>Notre année <em>${y}</em></h2><button type="button" class="nx" id="rClose" aria-label="Fermer">×</button></div>
   ${ys.length>1?`<div class="nch ryears">${ys.map(x=>`<button type="button" data-ry="${x}" class="${x===y?'on':''}">${x}</button>`).join('')}</div>`:''}
@@ -1763,11 +1724,9 @@ $('#tNext').onclick=()=>{ if(trList.length<2) return; trI=(trI+1)%trList.length;
 $('#trailerDlg').addEventListener('close',()=>{ trTok++; $('#tFrame').innerHTML=''; });
 $('#tClose').onclick=()=>$('#trailerDlg').close();
 $('#mTr').onclick=()=>{ $('#menuDlg').close(); openTrailer(menuId); };
-$('#logoutBtn').onclick=async()=>{ await sb.auth.signOut(); toast('Déconnecté'); };
+$('#logoutBtn').onclick=async()=>{ await sb.auth.signOut(); };
 init();
 })();
 </script>
-<script>window.onTsLoad=window.onTsLoad||function(){};</script>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTsLoad" async defer></script>
 </body>
 </html>

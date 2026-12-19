@@ -78,7 +78,7 @@ h1{font:400 clamp(44px,8vw,76px)/.9 "Bebas Neue",Impact,sans-serif;letter-spacin
 .foot button{background:none;border:0;color:#8fb3bb;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:0}
 .foot button:hover{color:#e8f4f6}
 /* connexion */
-#auth{width:min(400px,100%);background:rgba(10,22,34,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 0 40px -10px rgba(80,230,220,.25);border:1px solid rgba(120,220,230,.18);border-radius:20px;padding:24px 22px}
+#auth{width:min(360px,100%);background:rgba(10,22,34,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 0 40px -10px rgba(80,230,220,.25);border:1px solid rgba(120,220,230,.18);border-radius:20px;padding:24px 22px}
 #auth[hidden],.grid[hidden],.foot[hidden]{display:none}
 #auth h2{font:400 34px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.03em;margin:0 0 4px}
 #auth p{margin:0 0 18px;color:#8fb3bb;font-size:14px}
@@ -90,11 +90,24 @@ h1{font:400 clamp(44px,8vw,76px)/.9 "Bebas Neue",Impact,sans-serif;letter-spacin
 #auth button{width:100%;border:0;border-radius:999px;background:linear-gradient(90deg,#1fc8bb,#6b7bff);color:#02141a;box-shadow:0 6px 22px -6px rgba(80,230,220,.6);font:700 15px Inter,sans-serif;padding:12px;cursor:pointer}
 #auth button:disabled{opacity:.6}
 #auth .ts{margin:0 0 6px;min-height:0}
+#auth .lock{margin:14px 0 0;text-align:center;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#5d7c84}
+/* écran d'accueil déconnecté */
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center}
+.emblem{display:none}
+body.boot .hero,body.boot #auth{visibility:hidden}
+body.out{justify-content:center;padding-bottom:calc(10vh + 40px)}
+body.out .duo{display:none}
+body.out .emblem{display:block;width:82px;height:82px;margin-bottom:20px;filter:drop-shadow(0 0 26px rgba(80,230,220,.45));animation:rise .9s both,float 6s ease-in-out 1s infinite}
+body.out h1{font-size:clamp(78px,17vw,150px);letter-spacing:.12em;padding-left:.12em;margin:0 0 36px;animation:rise .9s .08s both}
+body.out #auth{animation:rise .9s .24s both}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes float{50%{transform:translateY(-7px)}}
+@media(prefers-reduced-motion:reduce){body.out .emblem,body.out h1,body.out #auth{animation:none}}
 .nxt{margin:6px 0 0;font-size:.8rem;font-weight:700;color:#ffd98a;letter-spacing:.01em}
 .nxt::before{content:"✈️ ";}
 </style>
 </head>
-<body>
+<body class="boot">
 <div id="sky" aria-hidden="true">
   <svg viewBox="0 0 1200 300" preserveAspectRatio="none">
     <defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050913" stop-opacity="0"/><stop offset="1" stop-color="#020509"/></linearGradient></defs>
@@ -106,17 +119,19 @@ h1{font:400 clamp(44px,8vw,76px)/.9 "Bebas Neue",Impact,sans-serif;letter-spacin
     <rect x="0" y="0" width="1200" height="300" fill="url(#fade)" opacity=".35"/>
   </svg>
 </div>
-<div class="duo">Pandora<span data-nm="duo" class="nmduo"></span></div>
-<h1>On fait quoi ?</h1>
+<header class="hero">
+  <svg class="emblem" viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="eb" cx="50%" cy="60%" r="75%"><stop offset="0" stop-color="#0d3550"/><stop offset="1" stop-color="#040c1c"/></radialGradient><linearGradient id="eg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2fffd"/><stop offset=".45" stop-color="#9ff6ec"/><stop offset=".8" stop-color="#6fb6ff"/><stop offset="1" stop-color="#a98bff"/></linearGradient><filter id="ef" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.5" result="x"/><feMerge><feMergeNode in="x"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect width="100" height="100" rx="22" fill="url(#eb)" stroke="rgba(159,246,236,.25)"/><path filter="url(#ef)" fill="url(#eg)" fill-rule="evenodd" d="M30 82 L30 18 L54 18 Q76 18 76 40 Q76 62 54 62 L44 62 L44 82 Z M44 31 L44 49 L53 49 Q62 49 62 40 Q62 31 53 31 Z"/><circle cx="80" cy="76" r="4.5" fill="#7af7ea" filter="url(#ef)"/><circle cx="70" cy="86" r="2.6" fill="#7aa8ff" filter="url(#ef)"/></svg>
+  <div class="duo">Pandora<span data-nm="duo" class="nmduo"></span></div>
+  <h1 id="title">On fait quoi ?</h1>
+</header>
 
 <form id="auth" hidden>
-  <h2>Connexion</h2>
-  <p>Accès réservé.</p>
   <label><span>E-mail</span><input type="email" id="aEmail" autocomplete="username" required></label>
   <label><span>Mot de passe</span><input type="password" id="aPass" autocomplete="current-password" required></label>
   <div id="ts" class="ts"></div>
   <div class="err" id="aErr"></div>
-  <button type="submit" id="aGo">Se connecter</button>
+  <button type="submit" id="aGo">Entrer</button>
+  <p class="lock">Accès réservé</p>
 </form>
 
 <nav class="grid" id="grid" hidden>
@@ -193,8 +208,9 @@ function tsRender(){ if(!window.turnstile||tsId!==null||!document.getElementById
   tsId=window.turnstile.render('#ts',{sitekey:TS_KEY,language:'fr',appearance:'interaction-only',callback:t=>{tsToken=t;},'expired-callback':()=>{tsToken='';},'error-callback':()=>{tsToken='';}}); }
 function tsReset(){ tsToken=''; if(window.turnstile&&tsId!==null) window.turnstile.reset(tsId); }
 
-const next = new URLSearchParams(location.search).get('next');
-const safeNext = /^(watchlist|paris|monde)\.html$/.test(next || '') ? next : '';
+/* page demandée avant connexion : gardée dans l'onglet (jamais dans l'adresse) */
+const nextPage = () => { try { const n = sessionStorage.getItem('pandora:next') || ''; return /^(watchlist|paris|monde)\.html$/.test(n) ? n : ''; } catch (e) { return ''; } };
+if (location.search) history.replaceState(null, '', location.pathname);
 function bar(id, txt, pct, left, right){ $('#p'+id).style.width = Math.round(pct*100) + '%'; $('#t'+id).innerHTML = `<span>${left}</span><span>${right}</span>`; }
 async function loadProgress(){
   try{
@@ -216,8 +232,9 @@ async function loadProgress(){
 }
 function show(session){
   const on=!!session;
+  document.body.classList.remove('boot'); document.body.classList.toggle('out',!on); $('#title').textContent=on?'On fait quoi ?':'Pandora';
   $('#auth').hidden=on; $('#grid').hidden=!on; $('#foot').hidden=!on; if(!on){ tsRender(); document.querySelectorAll('[data-nm]').forEach(e=>e.textContent=''); }
-  if(on){ if(safeNext){ location.replace(safeNext); return; } $('#who').textContent='Connecté : '+(session.user.email||''); loadProgress(); loadNames(sb); }
+  if(on){ const nx=nextPage(); if(nx){ try{ sessionStorage.removeItem('pandora:next'); }catch(e){} location.replace(nx); return; } $('#who').textContent='Connecté : '+(session.user.email||''); loadProgress(); loadNames(sb); }
 }
 if(!sb){ document.body.insertAdjacentHTML('beforeend','<p>Impossible de charger le service (connexion internet ?).</p>'); return; }
 sb.auth.onAuthStateChange((ev,session)=>show(session));

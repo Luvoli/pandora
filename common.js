@@ -6,6 +6,6 @@ window.sb = window.supabase ? window.supabase.createClient(window.SB_URL, window
 window.needAuth = async function(){
   if (!window.sb) throw new Error('supabase');
   const { data: { session } } = await window.sb.auth.getSession();
-  if (!session) { location.replace('./?next=' + encodeURIComponent(location.pathname.split('/').pop() || '')); throw new Error('auth'); }
+  if (!session) { try { sessionStorage.setItem('pandora:next', location.pathname.split('/').pop() || ''); } catch (e) {} location.replace('./'); throw new Error('auth'); }
   return session;
 };
