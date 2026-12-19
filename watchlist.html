@@ -1186,7 +1186,9 @@ async function pickTMDB(r){
     }
     curTm=(tv?'t':'m')+r.id; curP=r.poster_path||'';
     if(tv){ const want=pendingSe&&tvInfo.seasons.some(x=>x.n===pendingSe)?pendingSe:0; if(want) applySeason(want); else drawSeasons(); } else { tvInfo=null; fSe=0; drawSeasons(); }
-    pendingSe=0; drawForm(); toast(tv&&tvInfo.seasons.length>1&&!fSe?'Rempli : choisis une saison si tu veux':'Rempli, vérifie et ajoute');
+    pendingSe=0; drawForm();
+    const ownTv=tv&&[...items.values()].find(o=>o.tm==='t'+r.id);
+    toast(ownTv&&!fSe?'Déjà dans la liste : choisis la saison à ajouter à part':tv&&tvInfo.seasons.length>1&&!fSe?'Rempli : choisis une saison si tu veux':'Rempli, vérifie et ajoute');
   }catch(e){ pendingSe=0; curTm=(tv?'t':'m')+r.id; curP=r.poster_path||''; drawForm(); toast('Détails indisponibles, complète à la main'); }
 }
 $('#fT').addEventListener('input',drawSugT);
@@ -1261,9 +1263,10 @@ $('#editForm').onsubmit=async e=>{
     else {
       // série ajoutée saison par saison : on propose les saisons suivantes, chacune sur sa ligne
       const tvId=/^t/.test(curTm)?+curTm.slice(1):0, b=tvInfo, extra=[];
-      if(tvId&&fSe>0&&b) for(const x of b.seasons) if(x.n>fSe&&![...items.values()].some(o=>o.tm===curTm&&(o.se||0)===x.n))
-        extra.push({kind:'t',id:tvId,se:x.n,title:b.name+' · Saison '+x.n,date:x.date||'',poster:x.poster||b.poster||''});
-      const sctx={w:fW,s:fS,keepPos:!!pos,inf,tvb:b?{anim:b.anim,jp:b.jp}:null};
+      const split=tvId&&!fSe&&b&&b.seasons.length>1, few=split&&b.seasons.length<=10;
+      if(tvId&&b&&(fSe>0||split)) for(const x of b.seasons) if(x.n>fSe&&![...items.values()].some(o=>o.tm===curTm&&(o.se||0)===x.n))
+        extra.push({kind:'t',id:tvId,se:x.n,title:b.name+' · Saison '+x.n,date:x.date||'',poster:x.poster||b.poster||'',off:split&&!few});
+      const sctx={w:fW,s:fS,keepPos:!!pos,inf,tvb:b?{anim:b.anim,jp:b.jp}:null,split:!!split};
       if(curAni&&curTm) offerAnime({...curAni,...sctx},id,extra); else if(extra.length) offerSeasons(id,sctx,extra);
     }
   }
@@ -1273,12 +1276,12 @@ $('#editForm').onsubmit=async e=>{
 let sagaCtx=null;
 const REL_FR={SEQUEL:'suite',PREQUEL:'préquelle',SIDE_STORY:'histoire parallèle',SPIN_OFF:'spin-off',PARENT:'œuvre principale',ALTERNATIVE:'autre version',SUMMARY:'résumé'};
 function sugOpen(title,sub,entries,ctx){
-  const t=today(), grpOf=p=>p.se?'Saisons suivantes':p.kind==='t'?'Séries':'Films', ORD=['Saisons suivantes','Séries','Films'];
+  const t=today(), SL=ctx.split?'Une ligne par saison':'Saisons suivantes', grpOf=p=>p.se?SL:p.kind==='t'?'Séries':'Films', ORD=[SL,'Séries','Films'];
   entries=[...entries].sort((a,b)=>ORD.indexOf(grpOf(a))-ORD.indexOf(grpOf(b))||(a.date||'9999').localeCompare(b.date||'9999')||(a.se||0)-(b.se||0));
   sagaCtx={entries,ctx}; const groups=ORD.filter(g=>entries.some(p=>grpOf(p)===g));
   $('#sagaTitle').textContent=title; $('#sagaSub').textContent=sub;
   $('#sagaList').innerHTML=groups.map(g=>(groups.length>1?`<div class="sgh"><span>${g}</span><button type="button" data-grp="${g}">tout / rien</button></div>`:'')+entries.map((p,k)=>{ if(grpOf(p)!==g) return ''; const fut=!p.date||p.date>t;
-    return `<label class="sgi"><input type="checkbox" data-k="${k}" data-g="${g}" checked>${p.poster?`<img src="${IMG}w92${p.poster}" alt="">`:'<span class="ph"></span>'}<span><b>${esc(p.title||'')}</b><small>${[p.date?p.date.slice(0,4):'date inconnue',fut?'à venir':'',p.note||''].filter(Boolean).map(esc).join(' · ')}</small></span></label>`; }).join('')).join('');
+    return `<label class="sgi"><input type="checkbox" data-k="${k}" data-g="${g}"${p.off?'':' checked'}>${p.poster?`<img src="${IMG}w92${p.poster}" alt="">`:'<span class="ph"></span>'}<span><b>${esc(p.title||'')}</b><small>${[p.date?p.date.slice(0,4):'date inconnue',fut?'à venir':'',p.note||''].filter(Boolean).map(esc).join(' · ')}</small></span></label>`; }).join('')).join('');
   sagaCount(); $('#sagaDlg').showModal();
 }
 async function offerSaga(cid,addedId,ctx){
@@ -1341,11 +1344,12 @@ async function offerAnime(ctx,addedId,extra=[]){
       e.note=REL_FR[rt]||''; got.set(key,e); }
     if(!items.has(addedId)) return; if(!got.size) return fallback();
     const L=[...extra,...got.values()];
-    sugOpen('D\'autres titres de '+(tvBase(added))+' ?','« '+added.t+' » est ajouté. Voilà '+(extra.length?'les saisons suivantes et ':'')+'les films, suites et spin-offs retrouvés (d\'après AniList). Coche ceux à mettre dans la liste.',L,{...ctx,addedId,g:''});
+    sugOpen('D\'autres titres de '+(tvBase(added))+' ?','« '+added.t+' » est ajouté. Voilà '+(extra.length?(ctx.split?'les saisons (cochées = une ligne par saison, à la place de la ligne unique) et ':'les saisons suivantes et '):'')+'les films, suites et spin-offs retrouvés (d\'après AniList). Coche ceux à mettre dans la liste.',L,{...ctx,addedId,g:''});
   }catch(e){ fallback(); } }
 const tvBase=o=>o?String(o.t).replace(/\s*·\s*Saison\s*\d+$/,''):'cette série';
 function offerSeasons(addedId,ctx,extra){ const o=items.get(addedId);
-  sugOpen('Les saisons suivantes de '+tvBase(o)+' ?','« '+o.t+' » est ajouté. Coche les autres saisons à mettre dans la liste, chacune sur sa ligne.',extra,{...ctx,addedId,g:''}); }
+  if(ctx.split) sugOpen('Une ligne par saison ?','« '+o.t+' » est ajouté en une seule ligne. Si tu préfères suivre les saisons séparément, coche-les : elles remplaceront cette ligne. Sinon, « Non merci ».',extra,{...ctx,addedId,g:''});
+  else sugOpen('Les saisons suivantes de '+tvBase(o)+' ?','« '+o.t+' » est ajouté. Coche les autres saisons à mettre dans la liste, chacune sur sa ligne.',extra,{...ctx,addedId,g:''}); }
 function sagaCount(){ const n=$('#sagaList').querySelectorAll('input:checked').length; $('#sagaGo').textContent=n?'Ajouter ('+n+')':'Ajouter'; $('#sagaGo').disabled=!n;
   $('#sagaAll').textContent=n===$('#sagaList').querySelectorAll('input').length?'Tout décocher':'Tout cocher'; }
 $('#sagaList').addEventListener('change',sagaCount);
@@ -1380,6 +1384,7 @@ $('#sagaForm').onsubmit=async e=>{ e.preventDefault(); const S=sagaCtx; if(!S) r
   for(const [c,ids] of Object.entries(byCat)){ if(ids.length<2) continue;
     const rs=ids.map(id=>items.get(id).r).sort((a,b)=>a-b), ord=[...ids].sort((a,b)=>dkey(a).localeCompare(dkey(b)));
     for(let k=0;k<ord.length;k++) if(items.get(ord[k]).r!==rs[k]) await patch(ord[k],{r:rs[k]},true); }
+  if(S.ctx.split&&pick.some(p=>p.se)&&items.has(S.ctx.addedId)){ await remove(S.ctx.addedId); } // découpée en saisons : la ligne « série entière » disparaît
   render(); toast(plural(made.length,'titre ajouté','titres ajoutés')); sagaCtx=null; };
 
 /* export / import */
@@ -1446,7 +1451,9 @@ function sagaFirst(){ const best={};
     for(const s of sagaKeys(o)) if(!best[s]||k<best[s].k) best[s]={k,id}; }
   return best; }
 function nightPool(f,free,skip){ const t=today(), SF=sagaFirst();
-  const sagaOk=(id,o)=>{ const k=relKey(o); return !k||sagaKeys(o).every(s=>!SF[s]||SF[s].id===id||SF[s].k>=k); };
+  // une saison ne sort pas tant qu'une saison précédente de la même série n'est pas vue
+  const minSe={}; for(const o of items.values()) if(!o.v&&o.se>0&&o.tm) minSe[o.tm]=Math.min(minSe[o.tm]||1e9,o.se);
+  const sagaOk=(id,o)=>{ if(o.se>0&&o.tm&&minSe[o.tm]<o.se) return false; const k=relKey(o); return !k||sagaKeys(o).every(s=>!SF[s]||SF[s].id===id||SF[s].k>=k); };
   return [...items.entries()].filter(([id,o])=>{
     if(!o.v&&!sagaOk(id,o)) return false; // un film plus ancien de la même saga attend encore
     if(o.v||o.c==='cine'||(o.c==='stream'&&!(o.d&&o.d<=t))) return false; // déjà vu, ou pas encore regardable à la maison
