@@ -119,6 +119,21 @@ function wPool(free, skipG){ const st = S();
     if (WF.where !== "all"){ if (!it.geo) return false; const d = dist(PARIS, it.geo); if (WF.where === "in" ? d > 6.5 : d <= 6.5) return false; }
     if (!skipG && WF.g.size && !WF.g.has(it.g)) return false;
     return true; }); }
+/* prévisions du week-end (Open-Meteo, sans compte ; seule la position « Paris » est envoyée) */
+let wMeteo = null, wAsked = 0;
+async function wForecast(){
+  if (Date.now() - wAsked < 36e5) return; wAsked = Date.now();
+  try {
+    const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=48.86&longitude=2.35&daily=weather_code,temperature_2m_max,precipitation_sum&timezone=Europe%2FParis&forecast_days=8", { credentials:"omit", referrerPolicy:"no-referrer" });
+    if (!r.ok) throw 0; const d = (await r.json()).daily, days = [];
+    d.time.forEach((t, i) => { const wd = new Date(t + "T12:00").getDay(); if ((wd === 6 || wd === 0) && days.length < 2 && !(days.length && days[0].wd === 0)) days.push({ wd, mm:+d.precipitation_sum[i] || 0, c:+d.weather_code[i] || 0, t:Math.round(+d.temperature_2m_max[i]) }); });
+    if (!days.length) return;
+    days.forEach(x => x.k = x.mm >= 2 ? "rain" : x.c <= 2 && x.mm < .5 ? "sun" : "mid");
+    wMeteo = days; if (days.every(x => x.k === days[0].k) && days[0].k !== "mid" && WF.meteo === "all") WF.meteo = days[0].k;
+    const o = $("#xWk"); if (o && !$("#wRes")) { const sh = sheetOf(o), y = sh.scrollTop; wDraw(); sh.scrollTop = y; }
+  } catch(e) { wAsked = 0; }
+}
+const wLine = () => wMeteo ? `<small class="wmet">${wMeteo.map(x => `${x.wd ? "Samedi" : "Dimanche"} ${x.k === "rain" ? "☔" : x.k === "sun" ? "☀️" : "⛅"} ${x.t}°`).join(" · ")}</small>` : "";
 let wSeen = new Set(), wPick = null, wFree = false;
 function wDraw(){
   const o = overlay("xWk"), sh = sheetOf(o), base = wPool(false, true), gc = {};
@@ -129,7 +144,7 @@ function wDraw(){
   sh.innerHTML = head("Ce week-end, <em>on fait quoi&nbsp;?</em>", "Dites-moi vos envies, je tire une sortie au hasard dans votre liste.") +
     `<button type="button" class="xlucky" data-w="lucky"><span class="ic">🍀</span><span><b>Surprends-nous</b><small>N'importe quelle activité pas encore faite.</small></span></button>
     <div class="xgrp"><span>Budget</span>${ch("budget", [["all","Peu importe"],["free","🎟️ Gratuit pour nous"]])}</div>
-    <div class="xgrp"><span>Météo</span>${ch("meteo", [["all","Peu importe"],["sun","☀️ Il fait beau"],["rain","☔ Il pleut"]])}</div>
+    <div class="xgrp"><span>Météo</span>${ch("meteo", [["all","Peu importe"],["sun","☀️ Il fait beau"],["rain","☔ Il pleut"]])}${wLine()}</div>
     <div class="xgrp"><span>Où</span>${ch("where", [["all","Peu importe"],["in","🗼 Dans Paris"],["out","🚆 Escapade"]])}</div>
     <div class="xgrp"><span>Envie de · plusieurs possibles</span><div class="xch" data-k="g">${gs.map(g => `<button type="button" data-v="${esc(g.id)}" class="${WF.g.has(g.id) ? "on" : ""}">${esc(g.t)}<sup>${gc[g.id] || 0}</sup></button>`).join("")}</div></div>
     <div class="xfoot"><div class="xcount"><b>${plural(n, "sortie", "sorties")}</b>possible${n > 1 ? "s" : ""}</div><button type="button" class="xgo" data-w="go" ${n ? "" : "disabled"}>🎲 Tirer au sort</button></div>`;
@@ -152,7 +167,7 @@ function wRoll(free){
   if (matchMedia("(prefers-reduced-motion: reduce)").matches || !strip.animate){ strip.style.transform = `translateY(${-N * H}px)`; land(); return; }
   strip.animate([{ transform:"translateY(0)", filter:"blur(0)" }, { offset:.15, filter:"blur(2px)" }, { offset:.75, filter:"blur(1px)" }, { transform:`translateY(${-N * H}px)`, filter:"blur(0)" }], { duration:2400, easing:"cubic-bezier(.12,.6,.1,1)", fill:"forwards" }).onfinish = land;
 }
-function openWeekend(){ const o = overlay("xWk"), sh = sheetOf(o); wDraw(); openOv(o);
+function openWeekend(){ const o = overlay("xWk"), sh = sheetOf(o); wDraw(); openOv(o); if (KIND === "paris") wForecast();
   if (!sh.dataset.ready){ sh.dataset.ready = 1; sh.addEventListener("click", e => {
     const c = e.target.closest(".xch button"); if (c){ const k = c.parentElement.dataset.k, v = c.dataset.v; if (k === "g"){ WF.g.has(v) ? WF.g.delete(v) : WF.g.add(v); } else WF[k] = v; const y = sh.scrollTop; wDraw(); sh.scrollTop = y; return; }
     const b = e.target.closest("button"); if (!b) return;

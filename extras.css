@@ -157,3 +157,4 @@
 .xsheet{overflow-x:hidden}
 .leaflet-container .leaflet-popup-content-wrapper,.leaflet-container .leaflet-popup-tip{box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .leaflet-container .pp{font-family:var(--body);color:var(--ink)}
+.wmet{display:block;margin-top:8px;opacity:.75;font-size:13px}
