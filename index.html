@@ -82,6 +82,13 @@ h1{font:400 clamp(44px,8vw,76px)/.9 "Bebas Neue",Impact,sans-serif;letter-spacin
 .foot{margin-top:38px;display:flex;gap:18px;align-items:center;color:#6f8f97;font-size:13px;flex-wrap:wrap;justify-content:center}
 .foot button{background:none;border:0;color:#8fb3bb;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:0}
 .foot button:hover{color:#e8f4f6}
+#nf{width:min(440px,calc(100% - 28px));box-sizing:border-box;border:1px solid rgba(120,200,220,.25);border-radius:22px;padding:24px 22px 18px;background:#0a1622;color:#e8f4f6;font:400 15px/1.45 Inter,system-ui,sans-serif;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+#nf::backdrop{background:rgba(2,6,12,.72)}
+#nf h2{margin:0 0 6px;font:600 25px/1.2 Fraunces,Georgia,serif} #nf p{margin:0 0 14px;color:#9fbcc4} #nf p[hidden],#nf button[hidden],#nf div[hidden]{display:none}
+#nf label{display:flex;gap:12px;align-items:center;padding:11px 0;border-top:1px solid rgba(120,200,220,.14);cursor:pointer} #nf label small{display:block;color:#86a5ae;font-size:13px}
+#nf input{width:21px;height:21px;flex:none;accent-color:#1fc8bb}
+#nf .go{width:100%;margin-top:14px;border:0;border-radius:999px;background:linear-gradient(90deg,#1fc8bb,#6b7bff);color:#02141a;font:700 15px Inter,sans-serif;padding:13px;cursor:pointer} #nf .go:disabled{opacity:.6}
+#nf .row{display:flex;justify-content:space-between;gap:12px;margin-top:8px} #nf .row button{background:none;border:0;color:#8fb3bb;font:inherit;padding:11px 4px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 /* connexion */
 #auth{width:min(360px,100%);background:rgba(10,22,34,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 0 40px -10px rgba(80,230,220,.25);border:1px solid rgba(120,220,230,.18);border-radius:20px;padding:24px 22px}
 #auth[hidden],.grid[hidden],.foot[hidden]{display:none}
@@ -109,6 +116,7 @@ body.out #auth{animation:rise .9s .24s both}
 @keyframes float{50%{transform:translateY(-7px)}}
 @media(prefers-reduced-motion:reduce){body.out .emblem,body.out h1,body.out #auth{animation:none}}
 .nxt{margin:6px 0 0;font-size:.8rem;font-weight:700;color:#ffd98a;letter-spacing:.01em}
+.nxt[hidden]{display:none!important}
 .nxt::before{content:"✈️ ";}
 </style>
 </head>
@@ -193,7 +201,19 @@ body.out #auth{animation:rise .9s .24s both}
   </a>
 </nav>
 
-<div class="foot" id="foot" hidden><span id="who"></span><button type="button" id="logout">Se déconnecter</button></div>
+<dialog id="nf" aria-labelledby="nfT">
+  <h2 id="nfT">Notifications</h2>
+  <p id="nfMsg" role="status"></p>
+  <div id="nfK">
+    <label><input type="checkbox" value="cine" checked><span>Retour au ciné<small>Un film de la liste repasse dans une salle qui prend la carte UGC</small></span></label>
+    <label><input type="checkbox" value="demain" checked><span>Ça sort demain<small>La veille, à 18 h</small></span></label>
+    <label><input type="checkbox" value="ajout" checked><span>Nouvel ajout<small>L’autre a ajouté un titre pour toi</small></span></label>
+    <label><input type="checkbox" value="suite" checked><span>Suite annoncée<small>Nouvelle saison ou nouveau film d’une saga</small></span></label>
+  </div>
+  <button type="button" class="go" id="nfGo">Activer sur cet appareil</button>
+  <div class="row"><button type="button" id="nfOff" hidden>Désactiver</button><span></span><button type="button" id="nfX">Fermer</button></div>
+</dialog>
+<div class="foot" id="foot" hidden><span id="who"></span><button type="button" id="nfBtn">Notifications</button><button type="button" id="logout">Se déconnecter</button></div>
 
 <script>
 /* spores lumineuses (légères : 16 sur ordi, 9 sur téléphone) */
@@ -258,6 +278,36 @@ $('#auth').onsubmit=async e=>{
   $('#aGo').disabled=false; tsReset();
   if(error) $('#aErr').textContent=/Invalid login/i.test(error.message||'')?'E-mail ou mot de passe incorrect.':/captcha/i.test(error.message||'')?'La vérification anti-robot a échoué, réessaie.':'Ça n’a pas marché : '+error.message;
 };
+/* notifications : une inscription par appareil, effacée à la déconnexion */
+const NF_KEY='BDht_GohsKkg9hO4seE2O_Hci-D7iR5CCc9urlKVGOrxbCFOC8mueYp8MTTHie8hr8YdN7ajqs0DXs-eadRaKEA';
+const nfK=()=>[...document.querySelectorAll('#nfK input')], nfPick=()=>nfK().filter(x=>x.checked).map(x=>x.value);
+let nfSub=null;
+const nfCall=async(f,a)=>{ const {data,error}=await sb.rpc(f,a); if(error) throw error; return data; };
+const nfReg=()=>Promise.race([navigator.serviceWorker.ready,new Promise((_,no)=>setTimeout(()=>no(new Error('sw')),10000))]);
+const nfKeys=s=>{ const j=s.toJSON(); return {e:s.endpoint,p:j.keys.p256dh.replace(/=+$/,''),a:j.keys.auth.replace(/=+$/,''),k:nfPick()}; };
+function nfShow(msg,on,can=true){ $('#nfMsg').textContent=msg; $('#nfK').hidden=!can; $('#nfGo').hidden=!can; $('#nfGo').disabled=false; $('#nfGo').textContent=on?'Envoyer un essai':'Activer sur cet appareil'; $('#nfOff').hidden=!on; }
+async function nfState(){
+  const ios=/iPhone|iPad/.test(navigator.userAgent), app=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+  if(!window.PushManager||!window.Notification||!navigator.serviceWorker) return nfShow(ios&&!app?'Sur iPhone, ouvre Pandora depuis son icône sur l’écran d’accueil, puis reviens ici.':'Cet appareil ne gère pas les notifications.',false,false);
+  if(Notification.permission==='denied') return nfShow('Les notifications de Pandora sont bloquées. Autorise-les dans les réglages du téléphone, puis reviens ici.',false,false);
+  nfShow('Un instant…',false); $('#nfGo').disabled=true;
+  try{ nfSub=await (await nfReg()).pushManager.getSubscription(); const k=nfSub?await nfCall('push_mine',{e:nfSub.endpoint}):null;
+    if(k) nfK().forEach(x=>x.checked=k.includes(x.value)); else nfSub=null;
+    nfShow(nfSub?'Activées sur cet appareil. Décoche ce que tu ne veux pas.':'Choisis ce que tu veux recevoir sur cet appareil.',!!nfSub);
+  }catch(e){ nfShow('Impossible de vérifier pour l’instant. Réessaie avec du réseau.',false,false); } }
+$('#nfBtn').onclick=()=>{ $('#nf').showModal(); nfState(); };
+$('#nfX').onclick=()=>$('#nf').close();
+$('#nf').addEventListener('click',e=>{ if(e.target===$('#nf')) $('#nf').close(); });
+$('#nfK').addEventListener('change',async()=>{ if(!nfSub) return; try{ await nfCall('push_save',nfKeys(nfSub)); $('#nfMsg').textContent='Choix enregistré.'; }catch(e){ $('#nfMsg').textContent='Pas enregistré, réessaie.'; } });
+$('#nfGo').onclick=async()=>{ const b=$('#nfGo'); b.disabled=true;
+  if(nfSub){ try{ await nfCall('push_test',{e:nfSub.endpoint}); fetch(SB_URL+'/functions/v1/push',{method:'POST'}).catch(()=>{}); $('#nfMsg').textContent='Essai envoyé : il arrive dans quelques secondes, une minute au plus.'; }catch(e){ $('#nfMsg').textContent='Essai impossible, réessaie.'; } b.disabled=false; return; }
+  let made=null;
+  try{ if(await Notification.requestPermission()!=='granted') return nfState();
+    const r=await nfReg(), old=await r.pushManager.getSubscription(); if(old) await old.unsubscribe();
+    made=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:NF_KEY}); await nfCall('push_save',nfKeys(made)); nfSub=made;
+    nfShow('C’est activé ! Envoie un essai pour vérifier.',true);
+  }catch(e){ if(made) made.unsubscribe().catch(()=>{}); nfShow('L’activation n’a pas marché, réessaie.',false); } };
+$('#nfOff').onclick=async()=>{ const s=nfSub; nfSub=null; try{ await nfCall('push_off',{e:s.endpoint}); }catch(e){} try{ await s.unsubscribe(); }catch(e){} nfShow('Désactivées sur cet appareil.',false); };
 $('#logout').onclick=async()=>{ await sb.auth.signOut(); };
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&!$('#grid').hidden) loadProgress(); });
 })();

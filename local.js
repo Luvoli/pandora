@@ -8,6 +8,8 @@ window.LOC = (() => {
   const wipe = () => {
     try { Object.keys(localStorage).filter(k => k.startsWith(P)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
     try { if (window.caches) caches.delete('pandora-affiches').catch(() => {}); } catch (e) {}
+    /* déconnecté = plus de notifications sur cet appareil */
+    try { if (window.PushManager) navigator.serviceWorker.getRegistration().then(r => r && r.pushManager.getSubscription()).then(s => s && s.unsubscribe()).catch(() => {}); } catch (e) {}
   };
   if (!uid()) { wipe();
     /* pas connecté : retour à l'accueil avant d'avoir montré quoi que ce soit */

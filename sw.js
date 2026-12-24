@@ -20,6 +20,15 @@ async function check() {
 self.addEventListener('install', e => e.waitUntil(load().then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
+/* notifications : seulement vers les pages du site */
+self.addEventListener('push', e => { let d = {}; try { d = e.data.json(); } catch (x) {}
+  const url = /^\.\/(watchlist\.html|paris\.html|monde\.html)?$/.test(d.url || '') ? d.url : './';
+  e.waitUntil(self.registration.showNotification(String(d.title || 'Pandora'), { body: String(d.body || ''), tag: String(d.tag || 'pandora'), icon: 'icon-192.png', data: { url } })); });
+self.addEventListener('notificationclick', e => { e.notification.close(); const to = key(e.notification.data.url);
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(async L => { const c = L[0];
+    if (c) try { await c.focus(); return await c.navigate(to); } catch (x) {}
+    return self.clients.openWindow(to); })); });
+
 const cors = r => new Request(r.url, { mode: 'cors', credentials: 'omit' });
 async function keep(name, k, res, max) {
   if (!res.ok || res.redirected) return;
