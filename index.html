@@ -40,16 +40,17 @@ body>*:not(#sky){position:relative;z-index:1}
 h1{font:400 clamp(44px,8vw,76px)/.9 "Bebas Neue",Impact,sans-serif;letter-spacing:.02em;margin:0 0 34px;text-align:center;
   background:linear-gradient(180deg,#f2fffd 0%,#9ff6ec 45%,#6fb6ff 80%,#a98bff 110%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(80,230,220,.35))}
 
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;width:min(1040px,100%)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;width:min(1240px,100%)}
+@media(max-width:1100px){.grid{grid-template-columns:1fr 1fr;max-width:900px}}
 @media(max-width:760px){.grid{grid-template-columns:1fr;gap:16px;max-width:440px}}
 .card{position:relative;display:flex;flex-direction:column;text-decoration:none;color:inherit;border-radius:18px;outline:none;
   transition:transform .28s cubic-bezier(.2,.8,.2,1)}
 .poster{position:relative;aspect-ratio:3/4;border-radius:18px;overflow:hidden;border:3px solid transparent;transition:border-color .2s,box-shadow .28s;
   box-shadow:0 18px 40px -18px rgba(0,0,0,.9)}
 .deco.wide{display:none}
-@media(max-width:760px){.poster{aspect-ratio:2/1}.deco.tall{display:none}.deco.wide{display:block}
+@media(max-width:1100px){.poster{aspect-ratio:2/1}.deco.tall{display:none}.deco.wide{display:block}
   .ttl{left:16px;bottom:14px;right:auto;max-width:62%}.ttl small{margin-top:4px}
-  .wl .ttl b{font-size:46px}.pa .ttl b,.mo .ttl b{font-size:34px;line-height:1}}
+  }
 .card:hover,.card:focus-visible{transform:translateY(-6px) scale(1.03)}
 .card:hover .poster,.card:focus-visible .poster{border-color:#9ff6ec;box-shadow:0 26px 60px -20px rgba(0,0,0,.95),0 0 32px -4px rgba(80,230,220,.45)}
 .poster svg.deco{position:absolute;inset:0;width:100%;height:100%}
@@ -58,20 +59,29 @@ h1{font:400 clamp(44px,8vw,76px)/.9 "Bebas Neue",Impact,sans-serif;letter-spacin
 .ttl small{display:block;margin-top:6px;font:600 11px/1.2 Inter,sans-serif;letter-spacing:.18em;text-transform:uppercase;opacity:.75}
 /* Watchlist */
 .wl .poster{background:#f3eee4}
-.wl .ttl b{font:400 clamp(52px,6vw,68px)/.85 "Bebas Neue",Impact,sans-serif;color:#171412;letter-spacing:.01em}
+.wl .ttl b{font:400 clamp(52px,4.9vw,62px)/.85 "Bebas Neue",Impact,sans-serif;color:#171412;letter-spacing:.01em}
 .wl .ttl small{color:#c8102e;opacity:1}
 .wl .ttl{bottom:52px}
-@media(max-width:760px){.wl .ttl{bottom:34px}}
+@media(max-width:1100px){.wl .ttl{bottom:34px}}
 /* Paris */
 .pa .poster{background:linear-gradient(180deg,#0d1030 0%,#2a1b4a 40%,#7a3b5e 75%,#e0866b 100%)}
-.pa .ttl b{font:600 clamp(40px,4.6vw,52px)/.95 "Cormorant Garamond",Georgia,serif;background:linear-gradient(180deg,#fff7ea,#ffdf9e 45%,#f2c46d 70%,#ff8fa3 115%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pa .ttl b{font:600 clamp(36px,3.3vw,42px)/1 "Cormorant Garamond",Georgia,serif;background:linear-gradient(180deg,#fff7ea,#ffdf9e 45%,#f2c46d 70%,#ff8fa3 115%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .pa .ttl b em{font-style:italic;font-weight:500}
 .pa .ttl small{color:#f2c46d}
 /* Monde */
 .mo .poster{background:radial-gradient(120% 70% at 50% 110%,rgba(255,170,130,.6),transparent 55%),linear-gradient(180deg,#040a1a 0%,#081d3a 40%,#0d4458 80%,#2b6a73 100%)}
-.mo .ttl b{font:600 clamp(40px,4.6vw,52px)/.95 Fraunces,Georgia,serif;letter-spacing:-.02em;background:linear-gradient(180deg,#f3fffc,#c9fff2 40%,#6ff0d2 72%,#ff9a85 118%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mo .ttl b{font:600 clamp(36px,3.3vw,42px)/1 Fraunces,Georgia,serif;letter-spacing:-.02em;background:linear-gradient(180deg,#f3fffc,#c9fff2 40%,#6ff0d2 72%,#ff9a85 118%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .mo .ttl b em{font-weight:500}
 .mo .ttl small{color:#6ff0d2}
+/* À table */
+.ta .poster{background:linear-gradient(180deg,#234035,#12241d)}
+.ta .bol{transform:translate(192px,108px)}
+.ta .ttl b{font:600 clamp(36px,3.3vw,42px)/1 Fraunces,Georgia,serif;letter-spacing:-.02em;color:#fbf3e4}
+.ta .ttl b em{font-weight:500;color:#ff7a59}
+.ta .ttl small{color:#ffb199;opacity:1}
+.ta .prog i{background:#ff7a59}
+@media(min-width:1101px){.ta .ttl{bottom:58px}}
+@media(max-width:1100px){.ta .bol{transform:translate(236px,75px) scale(.62)}.ta .nap{display:none}}
 /* progression */
 .prog{margin-top:12px;padding:0 4px}
 .prog .bar{height:5px;border-radius:99px;background:rgba(160,230,240,.12);overflow:hidden}
@@ -89,6 +99,7 @@ h1{font:400 clamp(44px,8vw,76px)/.9 "Bebas Neue",Impact,sans-serif;letter-spacin
 #nf input{width:21px;height:21px;flex:none;accent-color:#1fc8bb}
 #nf .go{width:100%;margin-top:14px;border:0;border-radius:999px;background:linear-gradient(90deg,#1fc8bb,#6b7bff);color:#02141a;font:700 15px Inter,sans-serif;padding:13px;cursor:pointer} #nf .go:disabled{opacity:.6}
 #nf .row{display:flex;justify-content:space-between;gap:12px;margin-top:8px} #nf .row button{background:none;border:0;color:#8fb3bb;font:inherit;padding:11px 4px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:1100px){.wl .ttl b{font-size:46px}.pa .ttl b,.mo .ttl b,.ta .ttl b{font-size:34px;line-height:1}}
 /* connexion */
 #auth{width:min(360px,100%);background:rgba(10,22,34,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 0 40px -10px rgba(80,230,220,.25);border:1px solid rgba(120,220,230,.18);border-radius:20px;padding:24px 22px}
 #auth[hidden],.grid[hidden],.foot[hidden]{display:none}
@@ -199,6 +210,18 @@ body.out #auth{animation:rise .9s .24s both}
     </div>
     <div class="prog"><div class="bar"><i id="pmo"></i></div><p id="tmo"><span>…</span></p><p class="nxt" id="nmo" hidden></p></div>
   </a>
+  <a class="card ta" href="table.html">
+    <div class="poster">
+      <svg class="deco" viewBox="0 0 300 400" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
+        <defs><pattern id="nap" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M0 0h20v20H0zM20 20h20v20H20z" fill="#ff7a59"/></pattern></defs>
+        <g class="bol"><circle r="78" fill="#0b1712" opacity=".35" cy="6"/><circle r="76" fill="#fbf3e4"/><circle r="54" fill="none" stroke="#dccfb6" stroke-width="2"/>
+          <path d="M-34 6 A34 34 0 0 0 34 6 Z" fill="#ff7a59"/><path d="M-26 6 q6 -18 13 0 q6 -20 13 0 q6 -18 13 0 q5 -14 11 0" fill="none" stroke="#f0b44c" stroke-width="6" stroke-linecap="round"/><path d="M2 -4 L46 -46 M12 0 L56 -36" stroke="#6b3a22" stroke-width="5" stroke-linecap="round"/></g>
+        <g class="nap"><rect y="360" width="300" height="40" fill="#fbf3e4"/><rect y="360" width="300" height="40" fill="url(#nap)"/></g>
+      </svg>
+      <div class="ttl"><b>À <em>table</em></b><small>Restos &amp; recettes</small></div>
+    </div>
+    <div class="prog"><div class="bar"><i id="pta"></i></div><p id="tta"><span>…</span></p></div>
+  </a>
 </nav>
 
 <dialog id="nf" aria-labelledby="nfT">
@@ -234,7 +257,7 @@ function tsRender(){ if(!window.turnstile||tsId!==null||!document.getElementById
 function tsReset(){ tsToken=''; if(window.turnstile&&tsId!==null) window.turnstile.reset(tsId); }
 
 /* page demandée avant connexion : gardée dans l'onglet (jamais dans l'adresse) */
-const nextPage = () => { try { const n = sessionStorage.getItem('pandora:next') || ''; return /^(watchlist|paris|monde)\.html$/.test(n) ? n : ''; } catch (e) { return ''; } };
+const nextPage = () => { try { const n = sessionStorage.getItem('pandora:next') || ''; return /^(watchlist|paris|monde|table)\.html$/.test(n) ? n : ''; } catch (e) { return ''; } };
 if (location.search) history.replaceState(null, '', location.pathname);
 function bar(id, txt, pct, left, right){ $('#p'+id).style.width = Math.round(pct*100) + '%'; $('#t'+id).innerHTML = `<span>${left}</span><span>${right}</span>`; }
 const quick={...(LOC.get('accueil')||{})};
@@ -253,6 +276,7 @@ async function loadProgress(){
 function drawLists(m){
     for(const [k,id] of [['paris','pa'],['monde','mo']]){ const s=m[k]||{}, d=s.done||0, t=s.total||0;
       if(t) bar(id,'',d/t,`<b>${d}</b> / ${t} faits`,`${Math.floor(d/t*100)} %`); else $('#t'+id).innerHTML='<span>Ouvre la page pour démarrer</span>'; }
+    { const s=m.table||{}, d=s.done||0, t=s.total||0; if(t) bar('ta','',d/t,`<b>${s.r||0}</b> resto${s.r>1?'s':''} · <b>${s.c||0}</b> recette${s.c>1?'s':''}`,`${d} testé${d>1?'s':''}`); else $('#tta').innerHTML='<span>Ouvre la page pour démarrer</span>'; }
     const nx=(m.monde||{}).next, el=$('#nmo');
     if(el){ const today=new Date(); today.setHours(12,0,0,0);
       if(nx&&nx.from&&nx.to&&new Date(nx.to+'T12:00')>=today){ const d=Math.round((new Date(nx.from+'T12:00')-today)/864e5);

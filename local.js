@@ -14,7 +14,7 @@ window.LOC = (() => {
   if (!uid()) { wipe();
     /* pas connecté : retour à l'accueil avant d'avoir montré quoi que ce soit */
     const f = location.pathname.split('/').pop();
-    if (/^(watchlist|paris|monde)\.html$/.test(f)) { document.documentElement.style.visibility = 'hidden'; try { sessionStorage.setItem('pandora:next', f); } catch (e) {} location.replace('./'); } }
+    if (/^(watchlist|paris|monde|table)\.html$/.test(f)) { document.documentElement.style.visibility = 'hidden'; try { sessionStorage.setItem('pandora:next', f); } catch (e) {} location.replace('./'); } }
   let reg = false, back = false;
   const pill = () => { if (document.getElementById('majPill')) return;
     const b = document.createElement('button'); b.id = 'majPill'; b.type = 'button'; b.textContent = 'Nouvelle version · Actualiser';
