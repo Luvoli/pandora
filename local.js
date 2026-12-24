@@ -7,7 +7,7 @@ window.LOC = (() => {
     try { const v = JSON.parse(localStorage.getItem(P + k)); return v && v.u === u && Date.now() - v.at < MAX ? v : null; } catch (e) { return null; } };
   const wipe = () => {
     try { Object.keys(localStorage).filter(k => k.startsWith(P)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
-    try { if (window.caches) caches.delete('pandora-affiches').catch(() => {}); } catch (e) {}
+    try { if (window.caches) ['pandora-affiches', 'pandora-photos'].forEach(n => caches.delete(n).catch(() => {})); } catch (e) {}
     /* déconnecté = plus de notifications sur cet appareil */
     try { if (window.PushManager) navigator.serviceWorker.getRegistration().then(r => r && r.pushManager.getSubscription()).then(s => s && s.unsubscribe()).catch(() => {}); } catch (e) {}
   };

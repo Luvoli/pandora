@@ -42,7 +42,7 @@ h1{font:400 clamp(44px,8vw,76px)/.9 "Bebas Neue",Impact,sans-serif;letter-spacin
 
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;width:min(1240px,100%)}
 @media(max-width:1100px){.grid{grid-template-columns:1fr 1fr;max-width:900px}}
-@media(max-width:760px){.grid{grid-template-columns:1fr;gap:16px;max-width:440px}}
+@media(max-width:760px){.grid{grid-template-columns:1fr 1fr;gap:18px 12px;max-width:480px}}
 .card{position:relative;display:flex;flex-direction:column;text-decoration:none;color:inherit;border-radius:18px;outline:none;
   transition:transform .28s cubic-bezier(.2,.8,.2,1)}
 .poster{position:relative;aspect-ratio:3/4;border-radius:18px;overflow:hidden;border:3px solid transparent;transition:border-color .2s,box-shadow .28s;
@@ -74,12 +74,12 @@ h1{font:400 clamp(44px,8vw,76px)/.9 "Bebas Neue",Impact,sans-serif;letter-spacin
 .mo .ttl b em{font-weight:500}
 .mo .ttl small{color:#6ff0d2}
 /* À table */
-.ta .poster{background:linear-gradient(180deg,#234035,#12241d)}
+.ta .poster{background:linear-gradient(180deg,#5a2430,#1f0f15)}
 .ta .bol{transform:translate(192px,108px)}
 .ta .ttl b{font:600 clamp(36px,3.3vw,42px)/1 Fraunces,Georgia,serif;letter-spacing:-.02em;color:#fbf3e4}
-.ta .ttl b em{font-weight:500;color:#ff7a59}
-.ta .ttl small{color:#ffb199;opacity:1}
-.ta .prog i{background:#ff7a59}
+.ta .ttl b em{font-weight:500;color:#ffc069}
+.ta .ttl small{color:#ffd9a6;opacity:1}
+.ta .prog i{background:#ffc069}
 @media(min-width:1101px){.ta .ttl{bottom:58px}}
 @media(max-width:1100px){.ta .bol{transform:translate(236px,75px) scale(.62)}.ta .nap{display:none}}
 /* progression */
@@ -100,6 +100,15 @@ h1{font:400 clamp(44px,8vw,76px)/.9 "Bebas Neue",Impact,sans-serif;letter-spacin
 #nf .go{width:100%;margin-top:14px;border:0;border-radius:999px;background:linear-gradient(90deg,#1fc8bb,#6b7bff);color:#02141a;font:700 15px Inter,sans-serif;padding:13px;cursor:pointer} #nf .go:disabled{opacity:.6}
 #nf .row{display:flex;justify-content:space-between;gap:12px;margin-top:8px} #nf .row button{background:none;border:0;color:#8fb3bb;font:inherit;padding:11px 4px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:1100px){.wl .ttl b{font-size:46px}.pa .ttl b,.mo .ttl b,.ta .ttl b{font-size:34px;line-height:1}}
+/* téléphone : les quatre pages sur un seul écran */
+@media(max-width:760px){body{padding-top:calc(24px + env(safe-area-inset-top))}h1{margin-bottom:18px}.poster{aspect-ratio:1/1.02}.deco.tall{display:block}.deco.wide{display:none}
+  .ttl{left:13px;right:8px;bottom:13px;max-width:none}.ttl small{font-size:10px;letter-spacing:.1em}.wl .ttl{bottom:24px}.pa .ttl{bottom:40px}.wl .ttl b{font-size:clamp(32px,10vw,42px)}.pa .ttl b,.mo .ttl b,.ta .ttl b{font-size:clamp(21px,6.6vw,28px)}
+  .wl .deco text{display:none}.ta .bol{transform:translate(204px,88px) scale(.85)}.prog{margin-top:9px}.prog p{font-size:12px;margin-top:5px}.prog p:not(.nxt) span+span{display:none}.foot{margin-top:24px}}
+/* prochaine sortie */
+#une{display:flex;gap:14px;align-items:center;width:min(480px,100%);margin:0 0 20px;padding:12px;border-radius:18px;background:#101f2e;color:inherit;text-decoration:none}
+#une[hidden]{display:none}#une:hover{background:#152839}#une:focus-visible{outline:2px solid #9ff6ec;outline-offset:3px}
+#une img{width:70px;height:105px;object-fit:cover;border-radius:10px;flex:none;background:#1b2d3d}#une div{min-width:0}#une small{color:#9ff6ec;font-weight:600;font-size:13px}
+#une b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:600 20px/1.18 Fraunces,Georgia,serif;margin:3px 0 5px}#une span{color:#9fb9c0;font-size:14px}
 /* connexion */
 #auth{width:min(360px,100%);background:rgba(10,22,34,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 0 40px -10px rgba(80,230,220,.25);border:1px solid rgba(120,220,230,.18);border-radius:20px;padding:24px 22px}
 #auth[hidden],.grid[hidden],.foot[hidden]{display:none}
@@ -158,6 +167,7 @@ body.out #auth{animation:rise .9s .24s both}
   <p class="lock">Accès réservé</p>
 </form>
 
+<a id="une" href="watchlist.html" hidden><img alt=""><div><small>Prochaine sortie</small><b></b><span></span></div></a>
 <nav class="grid" id="grid" hidden>
   <a class="card wl" href="watchlist.html">
     <div class="poster">
@@ -262,11 +272,18 @@ if (location.search) history.replaceState(null, '', location.pathname);
 function bar(id, txt, pct, left, right){ $('#p'+id).style.width = Math.round(pct*100) + '%'; $('#t'+id).innerHTML = `<span>${left}</span><span>${right}</span>`; }
 const quick={...(LOC.get('accueil')||{})};
 function drawWl(w){ bar('wl','',w.n?w.seen/w.n:0,`<b>${w.n-w.seen}</b> à voir${w.up?` · ${w.up} à venir`:''}`,`${w.seen} vu${w.seen>1?'s':''}`); }
+/* prochaine sortie, la même pour les deux ; « aujourd'hui » compte encore */
+const isoJ=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function drawUne(L){ const t=isoJ(new Date()), o=(L||[]).filter(x=>x&&x.d>=t).sort((a,b)=>a.d<b.d?-1:1)[0], u=$('#une'); if(!o||$('#grid').hidden){ u.hidden=true; return; }
+  const n=Math.round((new Date(o.d+'T12:00')-new Date(t+'T12:00'))/864e5), im=u.querySelector('img'), ok=/^\/[\w-]+\.(jpg|png)$/.test(o.p||''), src=ok?'https://image.tmdb.org/t/p/w185'+o.p:'';
+  im.hidden=!ok; if(ok&&im.getAttribute('src')!==src) im.src=src; u.querySelector('b').textContent=o.t;
+  u.querySelector('span').textContent=(n===0?'aujourd’hui':n===1?'demain':n<=30?'dans '+n+' jours':'le '+new Date(o.d+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'}))+(o.c==='cine'?' au ciné':' en streaming'); u.hidden=false; }
 async function loadProgress(){
   try{
-    const rows=[]; for(let f=0;;f+=1000){ const {data,error}=await sb.from('items').select('data->v,data->>c').range(f,f+999); if(error) throw error; rows.push(...data); if(data.length<1000) break; }
+    const rows=[]; for(let f=0;;f+=1000){ const {data,error}=await sb.from('items').select('data->v,data->>c,data->>d,data->>de,data->>t,data->>p').range(f,f+999); if(error) throw error; rows.push(...data); if(data.length<1000) break; }
     const up=rows.filter(r=>(r.c==='cine'||r.c==='stream')&&r.v!==true).length, all=rows.filter(r=>!((r.c==='cine'||r.c==='stream')&&r.v!==true));
-    quick.w={n:all.length,seen:all.filter(r=>r.v===true).length,up}; drawWl(quick.w); LOC.set('accueil',quick);
+    quick.w={n:all.length,seen:all.filter(r=>r.v===true).length,up}; drawWl(quick.w);
+    const t0=isoJ(new Date()); quick.u=rows.filter(r=>(r.c==='cine'||r.c==='stream')&&r.v!==true&&/^\d{4}-\d\d-\d\d$/.test(r.d||'')&&r.d>=t0&&!+r.de).sort((a,b)=>a.d<b.d?-1:1).slice(0,5).map(({t,d,c,p})=>({t,d,c,p})); drawUne(quick.u); LOC.set('accueil',quick);
   }catch(e){ if(!quick.w) $('#twl').textContent='Liste indisponible pour l’instant'; }
   try{
     const {data,error}=await sb.from('lists').select('id,summary'); if(error) throw error;
@@ -286,13 +303,13 @@ function show(session,ev){
   if(!session&&ev!=='SIGNED_OUT'&&LOC.uid()){ LOC.retry(); return; } // connecté mais hors ligne : on laisse l'accueil affiché
   const on=!!session;
   document.body.classList.remove('boot'); document.body.classList.toggle('out',!on); $('#title').textContent=on?'On fait quoi ?':'Pandora';
-  $('#auth').hidden=on; $('#grid').hidden=!on; $('#foot').hidden=!on; if(!on){ tsRender(); document.querySelectorAll('[data-nm]').forEach(e=>e.textContent=''); }
+  $('#auth').hidden=on; $('#grid').hidden=!on; if(!on) $('#une').hidden=true; $('#foot').hidden=!on; if(!on){ tsRender(); document.querySelectorAll('[data-nm]').forEach(e=>e.textContent=''); }
   if(on){ const nx=nextPage(); if(nx){ try{ sessionStorage.removeItem('pandora:next'); }catch(e){} location.replace(nx); return; } $('#who').textContent='Connecté : '+(session.user.email||''); if(ev==='quick') return; loadProgress(); loadNames(sb); }
 }
 if(!sb){ document.body.insertAdjacentHTML('beforeend','<p>Impossible de charger le service (connexion internet ?).</p>'); return; }
 /* déjà connecté sur cet appareil : l'accueil s'affiche tout de suite, la session est vérifiée juste après */
 if(LOC.uid()){ let em=''; try{ em=JSON.parse(localStorage.getItem('sb-tyzbletpcxdcrzseffyn-auth-token')).user.email||''; }catch(e){}
-  show({user:{email:em}},'quick'); quickNames(); if(quick.w) drawWl(quick.w); if(quick.m) drawLists(quick.m); }
+  show({user:{email:em}},'quick'); quickNames(); if(quick.w) drawWl(quick.w); drawUne(quick.u); if(quick.m) drawLists(quick.m); }
 sb.auth.onAuthStateChange((ev,session)=>show(session,ev)); LOC.start(sb);
 $('#auth').onsubmit=async e=>{
   e.preventDefault(); $('#aErr').textContent='';
