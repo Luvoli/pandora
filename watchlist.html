@@ -116,6 +116,10 @@ h1{font:400 52px/0.85 var(--disp);letter-spacing:.01em;margin:0}
 /* séances en salle */
 .sc .cd.seance{background:#f2c46d;color:#1b1406}
 .sc .cd.sans{background:rgba(20,18,16,.82);color:var(--ink)}
+#widDlg{width:min(520px,100%)}
+#widDlg .sheet{max-height:min(88vh,820px);overflow-y:auto;overscroll-behavior:contain}
+#widDlg ol{margin:0 0 14px;padding-left:22px;line-height:1.45} #widDlg li{margin:0 0 14px} #widDlg li .btn{margin-top:8px} #widDlg a{color:inherit}
+#widDlg .wnote{font-size:13px;color:var(--mut);margin:0 0 14px}
 #cineDlg{width:min(560px,100%)}
 #cineDlg .sheet{max-height:min(88vh,820px);overflow-y:auto;overscroll-behavior:contain}
 .cihead{display:flex;gap:14px;align-items:flex-start;margin-bottom:6px}
@@ -511,6 +515,7 @@ dialog .sheet{overflow-x:hidden}
   <div class="list" id="list"></div>
   <div class="foot">
     <button data-recap="">Notre année</button>
+    <button id="widBtn" hidden>Widget iPhone</button>
     <button id="exportBtn">Sauvegarder la liste</button>
     <button id="importBtn">Importer une sauvegarde</button>
     <input type="file" id="importFile" accept="application/json,.json" hidden>
@@ -566,6 +571,110 @@ dialog .sheet{overflow-x:hidden}
 <dialog id="nightDlg" aria-label="Ce soir, on regarde quoi ?"><div class="sheet" id="nightBody"></div></dialog>
 <dialog id="trailerDlg" aria-label="Bande-annonce"><div class="tbox"><div class="tframe" id="tFrame"></div><div class="tbar"><span id="tCap"></span><button type="button" id="tNext" hidden></button><a id="tYt" target="_blank" rel="noopener">YouTube ↗</a><button type="button" id="tClose">Fermer</button></div></div></dialog>
 <dialog id="recapDlg" aria-label="Notre année"><div class="sheet" id="recapBody"></div></dialog>
+<dialog id="widDlg" aria-labelledby="widTitle"><div class="sheet">
+  <h2 id="widTitle">Widget iPhone</h2>
+  <ol>
+    <li>Installe l’appli gratuite <a href="https://apps.apple.com/fr/app/scriptable/id1405459188" target="_blank" rel="noopener">Scriptable ↗</a></li>
+    <li>Prépare ton widget, puis copie-le.<br><button type="button" class="btn primary" id="widGo">Préparer mon widget</button></li>
+    <li>Dans Scriptable, touche <b>+</b> en haut à droite et colle. Touche le nom en haut pour l’appeler « Pandora », puis <b>Done</b>.</li>
+    <li>Sur l’écran d’accueil, appuie longtemps, puis <b>Modifier</b>, <b>Ajouter un widget</b>, <b>Scriptable</b>, et prends le format du milieu.</li>
+    <li>Appuie longtemps sur ce widget, <b>Modifier le widget</b>, et choisis « Pandora » à la ligne <b>Script</b>.</li>
+  </ol>
+  <p class="wnote">Le code copié contient une clé qui permet seulement de lire les titres, dates et affiches des sorties. Ne le partage pas. En préparer un nouveau coupe l’ancien.</p>
+  <div class="acts"><button type="button" class="btn link" id="widOff">Couper l’accès</button><span class="grow"></span><button type="button" class="btn" id="widClose">Fermer</button></div>
+</div></dialog>
+<script type="text/plain" id="widSrc">// Pandora · widget Scriptable. Ne partage pas ce texte : il contient ta clé.
+const URL_ = "__URL__", APP = "__APP__", CLE = "__CLE__";
+const SITE = "https://luvoli.github.io/pandora/watchlist.html";
+const C = { fond: ["#241014", "#141210"], encre: "#efe8dc", gris: "#a59b8e", cine: "#ff5b72", stream: "#8f9bff" };
+const fm = FileManager.local(), dossier = fm.cacheDirectory(), cache = fm.joinPath(dossier, "pandora-widget.json");
+
+async function charger() {
+  const r = new Request(URL_ + "/rest/v1/rpc/widget_feed");
+  r.method = "POST"; r.timeoutInterval = 10;
+  r.headers = { apikey: APP, "Content-Type": "application/json" };
+  r.body = JSON.stringify({ k: CLE });
+  let d;
+  try {
+    d = await r.loadJSON();
+    if (r.response.statusCode !== 200) throw new Error("serveur");
+  } catch (e) { // pas de réseau : on garde le dernier relevé
+    if (fm.fileExists(cache)) return JSON.parse(fm.readString(cache));
+    return { erreur: "Pas de connexion pour l'instant" };
+  }
+  if (!d) { if (fm.fileExists(cache)) fm.remove(cache); return { erreur: "Clé désactivée. Refais-la depuis Pandora." }; }
+  fm.writeString(cache, JSON.stringify(d));
+  return d;
+}
+async function affiche(p) {
+  if (!/^\/[\w-]+\.(jpg|png)$/.test(p || "")) return null;
+  const f = fm.joinPath(dossier, "pandora-" + p.slice(1));
+  try {
+    if (fm.fileExists(f)) return fm.readImage(f);
+    const r = new Request("https://image.tmdb.org/t/p/w92" + p); r.timeoutInterval = 8;
+    const im = await r.loadImage(); fm.writeImage(f, im); return im;
+  } catch (e) { return null; }
+}
+const jour = s => { const [a, m, j] = s.split("-").map(Number); return Date.UTC(a, m - 1, j) / 864e5; };
+const t0 = new Date(), auj = Date.UTC(t0.getFullYear(), t0.getMonth(), t0.getDate()) / 864e5;
+const MOIS = ["janv", "févr", "mars", "avr", "mai", "juin", "juil", "août", "sept", "oct", "nov", "déc"];
+function quand(s) {
+  const n = jour(s) - auj, [a, m, j] = s.split("-").map(Number);
+  if (n === 0) return "aujourd'hui";
+  if (n === 1) return "demain";
+  if (n === -1) return "hier";
+  if (n > 0 && n <= 30) return "dans " + n + " j";
+  if (n < 0 && n >= -30) return "il y a " + -n + " j";
+  return j + " " + MOIS[m - 1] + (a !== t0.getFullYear() && Math.abs(n) > 300 ? " " + a : "");
+}
+function texte(ou, s, taille, couleur, gras) {
+  const t = ou.addText(s); t.textColor = new Color(couleur); t.lineLimit = 1;
+  t.font = gras ? Font.semiboldSystemFont(taille) : Font.systemFont(taille); return t;
+}
+async function colonne(ou, titre, films, nb, large, vide) {
+  const c = ou.addStack(); c.layoutVertically(); c.size = new Size(large, 0);
+  const h = c.addStack(); texte(h, titre, 13, C.encre, true); h.addSpacer();
+  c.addSpacer(5);
+  const L = films.slice(0, nb), im = await Promise.all(L.map(f => affiche(f.p)));
+  if (!L.length) texte(c, vide, 11, C.gris);
+  L.forEach((f, i) => {
+    if (i) c.addSpacer(4);
+    const r = c.addStack(); r.centerAlignContent(); r.spacing = 7;
+    const b = r.addStack(); b.size = new Size(22, 33); b.cornerRadius = 4; b.backgroundColor = new Color("#3a332d");
+    if (im[i]) { const w = b.addImage(im[i]); w.imageSize = new Size(22, 33); w.applyFillingContentMode(); }
+    const x = r.addStack(); x.layoutVertically();
+    texte(x, String(f.t), 12, C.encre, true);
+    const s = x.addStack(); s.spacing = 4;
+    texte(s, quand(f.d), 10, C.gris);
+    texte(s, f.c === "cine" ? "ciné" : "streaming", 10, f.c === "cine" ? C.cine : C.stream, true);
+    r.addSpacer();
+  });
+  c.addSpacer();
+}
+async function construire(taille) {
+  const w = new ListWidget(), g = new LinearGradient();
+  g.colors = C.fond.map(x => new Color(x)); g.locations = [0, 1]; w.backgroundGradient = g;
+  w.setPadding(10, 14, 8, 14); w.url = SITE;
+  w.refreshAfterDate = new Date(Date.now() + 3 * 36e5);
+  const d = await charger();
+  if (d.erreur) { texte(w, "Pandora", 15, C.encre, true); w.addSpacer(4); texte(w, d.erreur, 12, C.gris).lineLimit = 3; return w; }
+  // l'heure du téléphone décide : un film passe tout seul de « Bientôt » à « Déjà sortis », même sans réseau
+  const tout = [...(d.bientot || []), ...(d.sortis || [])];
+  const avant = tout.filter(f => jour(f.d) > auj).sort((a, b) => a.d < b.d ? -1 : 1);
+  const apres = tout.filter(f => jour(f.d) <= auj).sort((a, b) => a.d > b.d ? -1 : 1);
+  const e = Device.screenSize(), lp = Math.min(e.width, e.height);
+  const total = lp >= 428 ? 364 : lp >= 402 ? 345 : lp >= 390 ? 338 : 321, nb = taille === "large" ? 7 : 3;
+  if (taille === "small") { await colonne(w, "Bientôt", avant, nb, 126, "Rien de prévu"); return w; }
+  const l = w.addStack(), col = Math.floor((total - 42) / 2);
+  await colonne(l, "Bientôt", avant, nb, col, "Rien de prévu");
+  l.addSpacer(14);
+  await colonne(l, "Déjà sortis", apres, nb, col, "Tout est vu !");
+  return w;
+}
+const w = await construire(config.widgetFamily || "medium");
+if (config.runsInWidget) Script.setWidget(w); else await w.presentMedium();
+Script.complete();
+</script>
 <dialog id="cineDlg" aria-label="Séances au cinéma"><div class="sheet" id="cineBody"></div></dialog>
 <dialog id="posterDlg"><img id="posterImg" alt=""><div id="posterCap"></div></dialog>
 <div class="toast" id="toast"></div>
@@ -629,7 +738,7 @@ async function startSync(){
   try{ await loadAll(); }catch(e){ setSync('err','Impossible de charger la liste'); return; }
   loadSeances().catch(()=>{});
   whoAmI().then(loadMatch).then(()=>{ subMatch(); matchDot(); }).catch(()=>{});
-  setTimeout(async()=>{ await migrateStream(); await graduateCine(); await refreshFromTMDB(); render(); await enrichMeta(); checkSuites().catch(()=>{}); },1500);
+  setTimeout(async()=>{ await migrateStream(); await graduateCine(); await refreshFromTMDB(); render(); whoAmI().then(m=>{ $('#widBtn').hidden=m!=='w'; }).catch(()=>{}); await enrichMeta(); checkSuites().catch(()=>{}); },1500);
   if(chan) sb.removeChannel(chan);
   chan=sb.channel('items-live').on('postgres_changes',{event:'*',schema:'public',table:'items'},p=>{
     if(p.eventType==='DELETE'){ if(p.old&&p.old.id) items.delete(p.old.id); }
@@ -1443,6 +1552,22 @@ $('#sagaForm').onsubmit=async e=>{ e.preventDefault(); const S=sagaCtx; if(!S) r
   render(); toast(plural(made.length,'titre ajouté','titres ajoutés')); sagaCtx=null; };
 
 /* export / import */
+/* widget iPhone (Scriptable) : la clé est créée ici, montrée une seule fois dans le code copié, jamais gardée par la page */
+let widCode='';
+const widReset=()=>{ widCode=''; const b=$('#widGo'); b.textContent='Préparer mon widget'; b.disabled=false; };
+$('#widBtn').onclick=()=>{ widReset(); $('#widDlg').showModal(); };
+$('#widClose').onclick=()=>$('#widDlg').close();
+$('#widDlg').addEventListener('click',e=>{ if(e.target===$('#widDlg')) $('#widDlg').close(); });
+$('#widDlg').addEventListener('close',widReset);
+$('#widGo').onclick=async()=>{ const b=$('#widGo');
+  if(widCode){ try{ await navigator.clipboard.writeText(widCode); b.textContent='Copié ✓ (copier encore)'; }catch(e){ toast('Copie refusée par le navigateur'); } return; }
+  b.disabled=true; b.textContent='Un instant…';
+  let k=null; try{ const {data,error}=await sb.rpc('widget_new_key'); if(!error) k=data; }catch(e){}
+  if(!/^[0-9a-f]{64}$/.test(k||'')){ widReset(); toast('Impossible de préparer le widget'); return; }
+  widCode=$('#widSrc').textContent.trim().replace('__URL__',SB_URL).replace('__APP__',SB_KEY).replace('__CLE__',k);
+  b.disabled=false; b.textContent='Copier le code'; };
+$('#widOff').onclick=async()=>{ if(!confirm('Couper l’accès du widget ? Il n’affichera plus rien.')) return;
+  let ok=false; try{ ok=!(await sb.rpc('widget_off')).error; }catch(e){} if(ok) widReset(); toast(ok?'Accès coupé':'Échec, réessaie'); };
 $('#exportBtn').onclick=async()=>{
   const data=JSON.stringify({app:'pandora-watchlist',v:1,date:new Date().toISOString(),items:[...items.entries()].map(([id,o])=>({id,...o}))},null,1);
   const name='watchlist-'+today()+'.json';
