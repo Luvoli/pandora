@@ -158,3 +158,18 @@
 .leaflet-container .leaflet-popup-content-wrapper,.leaflet-container .leaflet-popup-tip{box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .leaflet-container .pp{font-family:var(--body);color:var(--ink)}
 .wmet{display:block;margin-top:8px;opacity:.75;font-size:13px}
+.xbud summary small{color:var(--gold);font-weight:700;font-size:.88rem;white-space:nowrap}
+.btot{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:6px 0 10px}
+.btot b{font-size:1.9rem;line-height:1.1;color:var(--gold);white-space:nowrap}
+.btot span{font-size:.84rem;color:var(--muted);line-height:1.45}
+.bdays{display:flex;align-items:center;gap:12px;margin:0 0 6px;font-weight:600;font-size:.92rem}
+.bdays small{color:var(--muted);font-weight:400}
+.bdays button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);color:inherit;font-size:1.25rem;line-height:1;cursor:pointer}
+.bdays button:disabled{opacity:.35}
+.xchk .bl li{align-items:center;border-top:1px solid var(--line);border-radius:0;padding:9px 2px}
+.bl i{font-style:normal;font-size:1.05rem;width:24px;text-align:center;flex:none}
+.bl li>span{flex:1;min-width:0}
+.xchk .bl li label{flex:none;align-items:center;gap:5px;cursor:text;font-weight:600}
+.xchk .bl input{width:84px;height:40px;margin:0;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.05);color:inherit;font:600 16px var(--body);text-align:right;padding:0 8px;appearance:textfield;-moz-appearance:textfield}
+.bl input::-webkit-inner-spin-button,.bl input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.bl .real input{border-color:#8ff0b8;color:#8ff0b8}

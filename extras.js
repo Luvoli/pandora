@@ -273,7 +273,50 @@ X.groupExtra = (g, sec) => {
     </div>`;
   d.addEventListener("change", e => { const c = e.target.closest("[data-ck]"); if (!c) return; const m = st.chk[g.id] = st.chk[g.id] || {}; if (c.checked) m[c.dataset.ck] = 1; else delete m[c.dataset.ck]; A().commit(); });
   sec.appendChild(d);
+  budgetExtra(g, sec);
 };
+
+/* ---------- budget pour deux, par pays ----------
+   Les fourchettes viennent de la base (seed.bud) : bas = confort moyen, haut = on se fait plaisir. Un vrai prix tapé remplace l'estimation. */
+const OPENBUD = new Set();
+const BUD = [["vol", "✈️", "Trajet aller-retour", "par personne"], ["hot", "🛏️", "Logement", "la nuit"], ["rep", "🍜", "Repas", "par jour et par personne"],
+  ["tra", "🚇", "Transports sur place", "par jour et par personne"], ["act", "🎟️", "Activités", "par jour et par personne"]];
+const eur = n => Math.round(n).toLocaleString("fr-FR") + " €", r10 = n => Math.round(n / 10) * 10;
+X.budget = (B, mine, trip) => { // tout est calculé pour deux
+  const real = (mine && mine.r) || {}, ok = v => typeof v === "number" && isFinite(v) && v >= 0;
+  const d = trip || (mine && mine.d >= 2 && mine.d <= 60 ? Math.round(mine.d) : 0) || (B && B.d) || 7, nights = Math.max(1, d - 1);
+  const mul = { vol:2, hot:nights, rep:2 * d, tra:2 * d, act:2 * d }; let lo = 0, hi = 0, miss = 0;
+  const rows = BUD.map(([k]) => { const e = B && B[k] ? [B[k][0] * mul[k], B[k][1] * mul[k]] : null, v = ok(real[k]) ? real[k] : null;
+    if (v != null){ lo += v; hi += v; } else if (e){ lo += e[0]; hi += e[1]; } else miss++;
+    return { k, est:e, real:v }; });
+  const fix = ((B && B.fix) || []).filter(f => ok(f.v)); fix.forEach(f => { lo += f.v; hi += f.v; });
+  return { d, nights, rows, fix, lo:r10(lo), hi:r10(hi), mid:r10((lo + hi) / 2), miss };
+};
+function budgetExtra(g, sec){
+  const st = S(), B = g.seed && g.seed.bud, all = st.bud && typeof st.bud === "object" && !Array.isArray(st.bud) ? st.bud : (st.bud = {}), mine = all[g.id] || {};
+  const tr = trips().filter(x => x.g === g.id && x.to >= todayIso()).sort((a, b) => a.from.localeCompare(b.from))[0], len = tr ? days(tr.from, tr.to) + 1 : 0;
+  const R = X.budget(B, mine, len), at = B && B.at, stale = at && days(at, todayIso()) > 60, none = R.miss === BUD.length;
+  const el = document.createElement("details"); el.className = "xchk xbud"; if (OPENBUD.has(g.id)) el.open = true;
+  el.addEventListener("toggle", () => { el.open ? OPENBUD.add(g.id) : OPENBUD.delete(g.id); });
+  el.innerHTML = `<summary><span>💶 Budget à deux</span><em class="${at && !stale ? "" : "old"}">${at ? (stale ? "⚠️ à revérifier · " : "") + "prix du " + frDate(at, true) : "pas encore de prix"}</em><small>${none ? "" : "≈ " + eur(R.mid)}</small></summary>
+    <div class="xchkb">
+      ${none ? `<p class="xwarn">Aucun prix n'a encore été cherché pour ${esc(g.t)}. Note les tiens ici, ou demande à Claude de les chercher.</p>` :
+      `<div class="btot"><b>≈ ${eur(R.mid)}</b><span>${R.lo === R.hi ? "prix réels, pour vous deux" : `entre ${eur(R.lo)} et ${eur(R.hi)} pour vous deux`}<br>soit ≈ ${eur(r10(R.mid / 2))} chacun${R.miss ? " · incomplet" : ""}</span></div>`}
+      <div class="bdays">${len ? `<span>${R.d} jours, ${R.nights} nuit${R.nights > 1 ? "s" : ""} <small>d'après vos dates</small></span>` :
+      `<button type="button" data-bd="-1" aria-label="Un jour de moins"${R.d <= 2 ? " disabled" : ""}>−</button><span aria-live="polite">${R.d} jours, ${R.nights} nuit${R.nights > 1 ? "s" : ""}</span><button type="button" data-bd="1" aria-label="Un jour de plus"${R.d >= 60 ? " disabled" : ""}>+</button>`}</div>
+      <ul class="bl">${R.rows.map((r, i) => { const [k, ic, t, u] = BUD[i];
+        return `<li${r.real != null ? ' class="real"' : ""}><i aria-hidden="true">${ic}</i><span>${t}<small>${r.real != null ? "prix réel pour vous deux" : r.est ? `${B[k][0].toLocaleString("fr-FR")} à ${B[k][1].toLocaleString("fr-FR")} € ${u}` : "à remplir"}</small>${B && B.n && B.n[k] && r.real == null ? `<small>${esc(B.n[k])}</small>` : ""}</span><label><input type="number" inputmode="decimal" min="0" max="99999" step="any" data-br="${k}" value="${r.real != null ? r.real : ""}" placeholder="${r.est ? "≈ " + r10((r.est[0] + r.est[1]) / 2) : "?"}" aria-label="${t} : prix réel pour deux, en euros"> €</label></li>`; }).join("")}
+        ${R.fix.map(f => `<li><i aria-hidden="true">📄</i><span>${esc(f.t)}</span><label>${eur(f.v)}</label></li>`).join("")}</ul>
+      <p class="xsrc">Quand vous avez réservé, tapez le vrai prix pour vous deux : il remplace l'estimation. Videz la case pour y revenir.${B ? " Bas de la fourchette : confort moyen. Haut : on se fait plaisir. Les prix changent selon la saison et la date de réservation." : ""}</p>
+      ${B && B.src && B.src.length ? `<p class="xsrc">Sources : ${B.src.filter(s => /^https:\/\//.test(s.u)).map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join(" · ")}</p>` : ""}
+    </div>`;
+  const save = f => { const st2 = S(), b = st2.bud = st2.bud || {}, m = b[g.id] = b[g.id] || {}; f(m); if (m.r && !Object.keys(m.r).length) delete m.r; if (!Object.keys(m).length) delete b[g.id]; A().commit(); };
+  el.addEventListener("click", e => { const b = e.target.closest("[data-bd]"); if (b) save(m => { m.d = Math.min(60, Math.max(2, R.d + +b.dataset.bd)); }); });
+  el.addEventListener("change", e => { const i = e.target.closest("[data-br]"); if (!i) return; const v = i.value.trim() === "" ? null : Math.round(+i.value * 100) / 100;
+    if (v != null && !(v >= 0 && v <= 99999)){ i.value = ""; return; }
+    save(m => { m.r = m.r || {}; if (v == null) delete m.r[i.dataset.br]; else m.r[i.dataset.br] = v; }); });
+  sec.appendChild(el);
+}
 
 /* ---------- carte du monde ---------- */
 let wMap = null, wLayer = null, wGeo = null;
