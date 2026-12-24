@@ -19,6 +19,7 @@
 <script src="vendor/supabase-2.119.0.js"></script>
 <script src="common.js"></script>
 <script src="names.js"></script>
+<script src="local.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;min-height:100%;background:#050913;color:#e8f4f6;font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -216,32 +217,39 @@ function tsReset(){ tsToken=''; if(window.turnstile&&tsId!==null) window.turnsti
 const nextPage = () => { try { const n = sessionStorage.getItem('pandora:next') || ''; return /^(watchlist|paris|monde)\.html$/.test(n) ? n : ''; } catch (e) { return ''; } };
 if (location.search) history.replaceState(null, '', location.pathname);
 function bar(id, txt, pct, left, right){ $('#p'+id).style.width = Math.round(pct*100) + '%'; $('#t'+id).innerHTML = `<span>${left}</span><span>${right}</span>`; }
+const quick={...(LOC.get('accueil')||{})};
+function drawWl(w){ bar('wl','',w.n?w.seen/w.n:0,`<b>${w.n-w.seen}</b> à voir${w.up?` · ${w.up} à venir`:''}`,`${w.seen} vu${w.seen>1?'s':''}`); }
 async function loadProgress(){
   try{
     const rows=[]; for(let f=0;;f+=1000){ const {data,error}=await sb.from('items').select('data->v,data->>c').range(f,f+999); if(error) throw error; rows.push(...data); if(data.length<1000) break; }
     const up=rows.filter(r=>(r.c==='cine'||r.c==='stream')&&r.v!==true).length, all=rows.filter(r=>!((r.c==='cine'||r.c==='stream')&&r.v!==true));
-    const seen=all.filter(r=>r.v===true).length, todo=all.length-seen;
-    bar('wl','',all.length?seen/all.length:0,`<b>${todo}</b> à voir${up?` · ${up} à venir`:''}`,`${seen} vu${seen>1?'s':''}`);
-  }catch(e){ $('#twl').textContent='Liste indisponible pour l’instant'; }
+    quick.w={n:all.length,seen:all.filter(r=>r.v===true).length,up}; drawWl(quick.w); LOC.set('accueil',quick);
+  }catch(e){ if(!quick.w) $('#twl').textContent='Liste indisponible pour l’instant'; }
   try{
-    const {data}=await sb.from('lists').select('id,summary');
-    const m=Object.fromEntries((data||[]).map(r=>[r.id,r.summary||{}]));
+    const {data,error}=await sb.from('lists').select('id,summary'); if(error) throw error;
+    quick.m=Object.fromEntries((data||[]).map(r=>[r.id,r.summary||{}])); drawLists(quick.m); LOC.set('accueil',quick);
+  }catch(e){}
+}
+function drawLists(m){
     for(const [k,id] of [['paris','pa'],['monde','mo']]){ const s=m[k]||{}, d=s.done||0, t=s.total||0;
       if(t) bar(id,'',d/t,`<b>${d}</b> / ${t} faits`,`${Math.floor(d/t*100)} %`); else $('#t'+id).innerHTML='<span>Ouvre la page pour démarrer</span>'; }
     const nx=(m.monde||{}).next, el=$('#nmo');
     if(el){ const today=new Date(); today.setHours(12,0,0,0);
       if(nx&&nx.from&&nx.to&&new Date(nx.to+'T12:00')>=today){ const d=Math.round((new Date(nx.from+'T12:00')-today)/864e5);
         el.textContent=(nx.flag?nx.flag+' ':'')+(nx.t||'')+(d>1?' dans '+d+' jours':d===1?' demain !':' : bon voyage !'); el.hidden=false; } else el.hidden=true; }
-  }catch(e){}
 }
-function show(session){
+function show(session,ev){
+  if(!session&&ev!=='SIGNED_OUT'&&LOC.uid()){ LOC.retry(); return; } // connecté mais hors ligne : on laisse l'accueil affiché
   const on=!!session;
   document.body.classList.remove('boot'); document.body.classList.toggle('out',!on); $('#title').textContent=on?'On fait quoi ?':'Pandora';
   $('#auth').hidden=on; $('#grid').hidden=!on; $('#foot').hidden=!on; if(!on){ tsRender(); document.querySelectorAll('[data-nm]').forEach(e=>e.textContent=''); }
-  if(on){ const nx=nextPage(); if(nx){ try{ sessionStorage.removeItem('pandora:next'); }catch(e){} location.replace(nx); return; } $('#who').textContent='Connecté : '+(session.user.email||''); loadProgress(); loadNames(sb); }
+  if(on){ const nx=nextPage(); if(nx){ try{ sessionStorage.removeItem('pandora:next'); }catch(e){} location.replace(nx); return; } $('#who').textContent='Connecté : '+(session.user.email||''); if(ev==='quick') return; loadProgress(); loadNames(sb); }
 }
 if(!sb){ document.body.insertAdjacentHTML('beforeend','<p>Impossible de charger le service (connexion internet ?).</p>'); return; }
-sb.auth.onAuthStateChange((ev,session)=>show(session));
+/* déjà connecté sur cet appareil : l'accueil s'affiche tout de suite, la session est vérifiée juste après */
+if(LOC.uid()){ let em=''; try{ em=JSON.parse(localStorage.getItem('sb-tyzbletpcxdcrzseffyn-auth-token')).user.email||''; }catch(e){}
+  show({user:{email:em}},'quick'); quickNames(); if(quick.w) drawWl(quick.w); if(quick.m) drawLists(quick.m); }
+sb.auth.onAuthStateChange((ev,session)=>show(session,ev)); LOC.start(sb);
 $('#auth').onsubmit=async e=>{
   e.preventDefault(); $('#aErr').textContent='';
   if(!tsToken){ tsRender(); $('#aErr').textContent='Vérification anti-robot en cours, réessaie dans 2 secondes.'; return; }

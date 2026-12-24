@@ -1,0 +1,35 @@
+/* Ouverture instantanée : dernière copie des listes gardée sur l'appareil, seulement tant qu'on est connecté.
+   Tout est effacé à la déconnexion ; une copie de plus de 30 jours n'est plus utilisée. */
+window.LOC = (() => {
+  const TK = 'sb-tyzbletpcxdcrzseffyn-auth-token', P = 'pandora:c:', MAX = 30 * 864e5;
+  const uid = () => { try { const t = JSON.parse(localStorage.getItem(TK)); return (t && t.user && t.user.id) || ''; } catch (e) { return ''; } };
+  const raw = k => { const u = uid(); if (!u) return null;
+    try { const v = JSON.parse(localStorage.getItem(P + k)); return v && v.u === u && Date.now() - v.at < MAX ? v : null; } catch (e) { return null; } };
+  const wipe = () => {
+    try { Object.keys(localStorage).filter(k => k.startsWith(P)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    try { if (window.caches) caches.delete('pandora-affiches').catch(() => {}); } catch (e) {}
+  };
+  if (!uid()) wipe();
+  let reg = false, back = false;
+  const pill = () => { if (document.getElementById('majPill')) return;
+    const b = document.createElement('button'); b.id = 'majPill'; b.type = 'button'; b.textContent = 'Nouvelle version · Actualiser';
+    b.style.cssText = 'position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9999;border:0;border-radius:999px;padding:11px 18px;font:600 14px/1 system-ui,sans-serif;background:#efe8dc;color:#141210;box-shadow:0 6px 24px rgba(0,0,0,.45);cursor:pointer';
+    b.onclick = () => location.reload(); document.body.appendChild(b); };
+  return {
+    uid, wipe,
+    get: k => { const v = raw(k); return v ? v.d : null; },
+    set: (k, d) => { const u = uid(); if (u) try { localStorage.setItem(P + k, JSON.stringify({ u, at: Date.now(), d })); } catch (e) {} },
+    day: k => { const v = raw(k); return v ? new Date(v.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : ''; },
+    /* à appeler avec le client de la page : efface à la déconnexion, garde les pages sur l'appareil une fois connecté */
+    start: client => client.auth.onAuthStateChange((ev, s) => {
+      if (ev === 'SIGNED_OUT') { wipe(); return; }
+      if (!s || reg || !navigator.serviceWorker) return; reg = true;
+      navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'maj') pill(); });
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }),
+    /* hors ligne : on recharge dès que le réseau revient */
+    retry: () => { if (back) return; back = true;
+      addEventListener('online', () => location.reload());
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && navigator.onLine) location.reload(); }); },
+  };
+})();

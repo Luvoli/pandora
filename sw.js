@@ -1,0 +1,50 @@
+/* Garde les pages, les polices et les affiches sur l'appareil. Les données (Supabase) ne passent jamais par ici. */
+const PAGES = 'pandora-pages', POLICES = 'pandora-polices', AFFICHES = 'pandora-affiches', BASE = new URL('./', self.location).pathname;
+const SHELL = ['index.html', 'watchlist.html', 'paris.html', 'monde.html', 'common.js', 'names.js', 'local.js', 'extras.js', 'extras.css', 'vendor/supabase-2.119.0.js', 'manifest.webmanifest'];
+const key = f => new URL(f, self.location).href;
+
+/* tout est téléchargé avant d'être rangé : jamais un mélange de deux versions */
+async function load() {
+  const L = await Promise.all(SHELL.map(async f => { const r = await fetch(key(f), { cache: 'no-cache' }); if (!r.ok || r.redirected) throw new Error(f); return [key(f), r]; }));
+  const c = await caches.open(PAGES); let diff = false;
+  for (const [k, r] of L) { const old = await c.match(k); if (!old || await old.text() !== await r.clone().text()) { diff = true; break; } }
+  if (diff) await Promise.all(L.map(([k, r]) => c.put(k, r)));
+  return diff;
+}
+let last = 0;
+async function check() {
+  if (Date.now() - last < 6e4) return; last = Date.now();
+  await new Promise(ok => setTimeout(ok, 2500)); // laisse d'abord la page se charger
+  try { if (await load()) (await self.clients.matchAll({ type: 'window' })).forEach(c => c.postMessage('maj')); } catch (e) { last = 0; }
+}
+self.addEventListener('install', e => e.waitUntil(load().then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+
+const cors = r => new Request(r.url, { mode: 'cors', credentials: 'omit' });
+async function keep(name, k, res, max) {
+  if (!res.ok || res.redirected) return;
+  const c = await caches.open(name); await c.put(k, res);
+  if (max) { const ks = await c.keys(); if (ks.length > max) await Promise.all(ks.slice(0, ks.length - max + 50).map(x => c.delete(x))); }
+}
+/* copie gardée d'abord ; refresh = on la renouvelle en arrière-plan */
+async function first(e, name, req, refresh, max) {
+  const hit = await caches.open(name).then(c => c.match(req.url));
+  const net = () => fetch(req).then(r => { e.waitUntil(keep(name, req.url, r.clone(), max).catch(() => {})); return r; });
+  if (!hit) return net();
+  if (refresh) e.waitUntil(net().catch(() => {}));
+  return hit;
+}
+self.addEventListener('fetch', e => {
+  const r = e.request, u = new URL(r.url); if (r.method !== 'GET') return;
+  if (u.origin === self.location.origin) {
+    if (!u.pathname.startsWith(BASE)) return;
+    const f = u.pathname.slice(BASE.length) || 'index.html'; if (f === 'sw.js') return;
+    if (SHELL.includes(f)) {
+      if (r.mode === 'navigate') e.waitUntil(check());
+      e.respondWith(caches.open(PAGES).then(c => c.match(key(f))).then(hit => hit || fetch(r)));
+    } else if (r.mode !== 'navigate') e.respondWith(first(e, PAGES, r, true));
+  }
+  else if (u.hostname === 'fonts.googleapis.com') e.respondWith(first(e, POLICES, cors(r), true));
+  else if (u.hostname === 'fonts.gstatic.com') e.respondWith(first(e, POLICES, cors(r), false));
+  else if (u.hostname === 'image.tmdb.org') e.respondWith(first(e, AFFICHES, cors(r), false, 700));
+});

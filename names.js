@@ -10,10 +10,12 @@ window.applyNames = () => {
   const base = document.documentElement.dataset.title;
   if (base) document.title = duoNames() ? base + ' · ' + duoNames() : base;
 };
+/* prénoms de la dernière visite, pour l'affichage immédiat */
+window.quickNames = () => { const c = window.LOC && LOC.get('noms'); if (c) { NAMES.s = c.s || ''; NAMES.w = c.w || ''; applyNames(); } };
 window.loadNames = async (client) => {
   try {
     const { data } = await client.from('lists').select('state').eq('id', 'config').maybeSingle();
-    if (data && data.state) { NAMES.s = data.state.s || ''; NAMES.w = data.state.w || ''; }
+    if (data && data.state) { NAMES.s = data.state.s || ''; NAMES.w = data.state.w || ''; if (window.LOC) LOC.set('noms', { s: NAMES.s, w: NAMES.w }); }
   } catch (e) {}
   applyNames();
   document.dispatchEvent(new Event('names'));

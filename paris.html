@@ -284,6 +284,7 @@ body.noanim header .txt,body.noanim .ring{animation:none!important}
 <script src="vendor/supabase-2.119.0.js"></script>
 <script src="common.js"></script>
 <script src="names.js"></script>
+<script src="local.js"></script>
 </head>
 <body>
 <template id="markup"><div id="fx" aria-hidden="true"><div class="moon"></div></div>
@@ -443,47 +444,58 @@ let mode = "pending", timer = null, lastSaved = "", SUM = { done: 0, total: 0 },
 const UIKEY = C.localKey + "-ui";
 function setBadge(){
   const b = $("#savestate"); if (!b) return;
-  const txt = { pending:"Synchronisation…", shared:"Synchronisé" + (window.duoNames && duoNames() ? " · " + duoNames() : ""), saving:"Enregistrement…", error:"Pas enregistré : vérifie ta connexion" }[mode];
-  b.textContent = txt; b.dataset.mode = mode === "error" ? "readonly" : mode;
+  const txt = { cache:"Mise à jour…", offline:"Hors ligne" + (LOC.day(LIST_ID) ? " · copie du " + LOC.day(LIST_ID) : ""), pending:"Synchronisation…", shared:"Synchronisé" + (window.duoNames && duoNames() ? " · " + duoNames() : ""), saving:"Enregistrement…", error:"Pas enregistré : vérifie ta connexion" }[mode];
+  b.textContent = txt; b.dataset.mode = mode === "error" || mode === "offline" ? "readonly" : mode === "cache" ? "pending" : mode;
 }
-function toast(msg, undo, extra){
+function toast(msg, undo, extra){ if (Date.now() < quiet) return;
   let t = $("#toast"); if (!t) { t = el("div", "toast"); t.id = "toast"; t.setAttribute("role","status"); document.body.appendChild(t); }
   t.textContent = msg; t.classList.toggle("act", !!(undo || extra));
   if (extra) { const x = el("button", "xtra", extra.label); x.type = "button"; x.addEventListener("click", () => { t.classList.remove("on", "act"); extra.fn(); }); t.appendChild(x); }
   if (undo) { const u = el("button", null, "Annuler"); u.type = "button"; u.addEventListener("click", () => { t.classList.remove("on", "act"); undo(); }); t.appendChild(u); }
   t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on", "act"), extra ? 8000 : undo ? 5000 : 3200);
 }
+/* tant que la vraie liste n'est pas chargée, rien n'est modifiable : une vieille copie ne doit jamais écraser la base */
+let loaded = false, quiet = 0;
+function blocked(){
+  if (loaded) return false;
+  if (lastSaved) { state = normalize(JSON.parse(lastSaved)); render(); }
+  quiet = 0; toast(mode === "offline" || mode === "error" ? "Hors ligne : modification impossible pour l'instant" : "Un instant, la page se met à jour"); quiet = Date.now() + 400;
+  return true;
+}
+const keepCopy = () => { if (loaded) LOC.set(LIST_ID, { seed: C.groups, state, sum: SUM }); };
 async function publishNow(){
   timer = null;
-  if (mode === "pending") return;
+  if (!loaded) return;
   mode = "saving"; setBadge();
   const snap = JSON.stringify(state);
   const { error } = await sb.from("lists").upsert({ id: LIST_ID, state, summary: SUM, updated_by: me });
   if (error) { mode = "error"; setBadge(); toast("L'enregistrement a échoué, réessaie dans un instant."); return; }
-  lastSaved = snap; rowSum = JSON.stringify(SUM);
+  lastSaved = snap; rowSum = JSON.stringify(SUM); keepCopy();
   if (!timer) { mode = "shared"; setBadge(); }
 }
 function commit(){
+  if (blocked()) return;
   render();
   clearTimeout(timer); timer = setTimeout(publishNow, 700);
   if (mode !== "pending") { mode = "saving"; setBadge(); }
 }
 async function connectDB(){
   let session;
-  try { session = await window.needAuth(); } catch(e) { return; }
+  try { session = await window.needAuth(); } catch(e) { if (e.message === "offline") { mode = "offline"; setBadge(); LOC.retry(); } return; }
   me = (session.user && session.user.email) || "";
+  const names = window.loadNames && window.loadNames(sb); // en même temps que la liste
   const { data, error } = await sb.from("lists").select("state,summary,seed").eq("id", LIST_ID).maybeSingle();
   if (data && Array.isArray(data.seed)) C.groups = data.seed;
-  if (window.loadNames) await window.loadNames(sb);
-  if (error) { mode = "error"; setBadge(); toast("Impossible de charger la liste."); return; }
+  await names;
+  if (error) { mode = "offline"; setBadge(); LOC.retry(); if (!lastSaved) toast("Impossible de charger la liste."); return; }
   if (data && data.state) { state = normalize(data.state); lastSaved = JSON.stringify(state); rowSum = JSON.stringify(data.summary || {}); }
-  mode = "shared"; render(); setBadge();
+  mode = "shared"; loaded = true; render(); setBadge(); keepCopy();
   if (!data || rowSum !== JSON.stringify(SUM)) publishNow(); // crée la ligne ou met à jour la progression affichée sur l'accueil
   sb.channel("list-" + LIST_ID).on("postgres_changes", { event: "*", schema: "public", table: "lists", filter: "id=eq." + LIST_ID }, p => {
     if (!p.new || !p.new.state) return;
     const s = JSON.stringify(p.new.state);
     if (s === lastSaved || timer) return; // notre propre enregistrement, ou une modif locale va partir
-    state = normalize(p.new.state); lastSaved = s; render();
+    state = normalize(p.new.state); lastSaved = s; render(); keepCopy();
   }).subscribe();
   const flush = () => { if (timer) { clearTimeout(timer); publishNow(); } };
   addEventListener("pagehide", flush);
@@ -491,7 +503,7 @@ async function connectDB(){
     if (document.visibilityState === "hidden") { flush(); return; }
     if (document.visibilityState !== "visible" || timer) return;
     const r = await sb.from("lists").select("state").eq("id", LIST_ID).maybeSingle();
-    if (r.data && r.data.state && JSON.stringify(r.data.state) !== lastSaved && !timer) { state = normalize(r.data.state); lastSaved = JSON.stringify(state); render(); }
+    if (r.data && r.data.state && JSON.stringify(r.data.state) !== lastSaved && !timer) { state = normalize(r.data.state); lastSaved = JSON.stringify(state); render(); keepCopy(); }
   });
 }
 /* Sauvegarde / import (fichier ou texte copié depuis l'ancienne page) */
@@ -855,17 +867,19 @@ function start(){
   const keep = SS.get(C.localKey + "-keep");
   const reloaded = keep && Date.now() - keep.t < 20000;
   if (reloaded) document.body.classList.add("ready", "noanim");
-  $("#addBtn").addEventListener("click", () => openItemModal(null));
-  const ag = $("#addGroupBtn"); if (ag) ag.addEventListener("click", () => openGroupModal(null));
+  $("#addBtn").addEventListener("click", () => { if (!blocked()) openItemModal(null); });
+  const ag = $("#addGroupBtn"); if (ag) ag.addEventListener("click", () => { if (!blocked()) openGroupModal(null); });
   if (C.decor) C.decor();
   if (window.__x && __x.init) __x.init();
+  const copy = LOC.get(LIST_ID); // dernière copie : affichée tout de suite, remplacée dès que la base répond
+  if (copy && copy.state) { if (Array.isArray(copy.seed)) C.groups = copy.seed; state = normalize(copy.state); lastSaved = JSON.stringify(state); mode = "cache"; quickNames(); }
   render(); setBadge();
   if (reloaded) { requestAnimationFrame(() => scrollTo(0, keep.y)); SS.set(C.localKey + "-keep", null); }
   else setTimeout(() => document.body.classList.add("ready"), 1400);
   $("#expBtn").addEventListener("click", exportState);
   $("#impBtn").addEventListener("click", openImport);
   $("#logoutBtn").addEventListener("click", async () => { await sb.auth.signOut(); location.replace("./"); });
-  connectDB();
+  LOC.start(sb); connectDB();
 }
 window.__app = { get state(){ return state; }, render, groups, allItems, publishNow, commit, toast, C, LIST_ID,
   get view(){ return view; },

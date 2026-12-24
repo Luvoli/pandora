@@ -6,6 +6,7 @@ window.sb = window.supabase ? window.supabase.createClient(window.SB_URL, window
 window.needAuth = async function(){
   if (!window.sb) throw new Error('supabase');
   const { data: { session } } = await window.sb.auth.getSession();
+  if (!session && window.LOC && LOC.uid()) throw new Error('offline'); // connecté, mais pas de réseau pour renouveler la session
   if (!session) { try { sessionStorage.setItem('pandora:next', location.pathname.split('/').pop() || ''); } catch (e) {} location.replace('./'); throw new Error('auth'); }
   return session;
 };

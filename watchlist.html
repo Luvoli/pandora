@@ -15,6 +15,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Crect%20width='100'%20height='100'%20rx='22'%20fill='%23141210'/%3E%3Cpath%20d='M14%2030%20Q14%2026%2018%2026%20L82%2026%20Q86%2026%2086%2030%20L86%2042%20Q78%2042%2078%2050%20Q78%2058%2086%2058%20L86%2070%20Q86%2074%2082%2074%20L18%2074%20Q14%2074%2014%2070%20L14%2058%20Q22%2058%2022%2050%20Q22%2042%2014%2042%20Z'%20fill='%23c8102e'/%3E%3Cpath%20d='M64%2030%20L64%2070'%20stroke='%23141210'%20stroke-width='2.5'%20stroke-dasharray='4%204'/%3E%3Cpath%20d='M34%2040%20L50%2050%20L34%2060%20Z'%20fill='%23fff'/%3E%3C/svg%3E">
 <script src="vendor/supabase-2.119.0.js"></script>
 <script src="names.js"></script>
+<script src="local.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -704,7 +705,14 @@ function clean(o){
     ck:Number(o.ck)||0, ge:Array.isArray(o.ge)?o.ge.filter(x=>Number.isInteger(x)).slice(0,10):[], oc:Array.isArray(o.oc)?o.oc.filter(x=>/^[A-Z]{2}$/.test(x)).slice(0,5):[],
     lg:/^[a-z]{2,3}$/.test(o.lg||'')?o.lg:'', rt:(Number.isInteger(+o.rt)&&+o.rt>0&&+o.rt<2000)?+o.rt:0, ns:(Number.isInteger(+o.ns)&&+o.ns>0&&+o.ns<500)?+o.ns:0, mx:Number(o.mx)||0, co:(Number.isInteger(+o.co)&&+o.co>0)?+o.co:0, rd:/^\d{4}-\d{2}-\d{2}$/.test(o.rd||'')?o.rd:'', mv:Number(o.mv)||0, se:(Number.isInteger(+o.se)&&+o.se>0&&+o.se<200)?+o.se:0, k:(o.k==='s'||o.k==='c'||o.k==='n')?o.k:'', tm:/^[mt]\d{1,9}$/.test(o.tm||'')?o.tm:'', p:/^\/[\w\-.]{1,80}$/.test(o.p||'')?o.p:''};
 }
+/* tant que la vraie liste n'est pas chargée, rien n'est modifiable : une vieille copie ne doit jamais écraser la base */
+let quiet=0, off=false;
+function blocked(){ if(mode==='db') return false; quiet=0; toast(off?'Hors ligne : modification impossible pour l’instant':'Un instant, la liste se met à jour'); quiet=Date.now()+400; return true; }
+const keepCopy=()=>{ if(mode==='db') LOC.set('liste',[...items]); };
+function offline(){ off=true; LOC.retry(); const d=LOC.day('liste'); setSync('err',d?'Hors ligne · copie du '+d:'Hors ligne'); }
+addEventListener('pagehide',keepCopy); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') keepCopy(); });
 async function put(id,o,silent){
+  if(blocked()) return;
   o=clean(o); items.set(id,o); if(!silent) render();
   // les mises à jour en arrière-plan ('bg') ne font pas clignoter la bulle de synchro
   const bg=silent==='bg'; if(!bg){ saving++; setSync('wait','Enregistrement…'); }
@@ -715,6 +723,7 @@ let saving=0;
 (function(){ const chk=()=>{ const t=document.querySelector('.top'); if(t) t.classList.toggle('stuck', t.getBoundingClientRect().top<=0.5 && scrollY>40); }; addEventListener('scroll',chk,{passive:true}); addEventListener('resize',chk); setTimeout(chk,0); })();
 const patch=(id,p,silent)=>{ const cur=items.get(id); if(cur) return put(id,{...cur,...p},silent); };
 async function remove(id){
+  if(blocked()) return;
   items.delete(id); render();
   const {error}=await sb.from('items').delete().eq('id',id); if(error) dbFail(error);
 }
@@ -727,7 +736,7 @@ async function loadAll(){
   const m=new Map(); let from=0;
   for(;;){ const {data,error}=await sb.from('items').select('id,data').range(from,from+999);
     if(error) throw error; data.forEach(r=>m.set(r.id,clean(r.data))); if(data.length<1000) break; from+=1000; }
-  items=m; mode='db'; render();
+  items=m; mode='db'; render(); keepCopy();
 }
 let liveT=null;
 // ce qui se voit à l'écran ; le reste (méta pour le tirage, horodatages de vérif) ne doit pas faire clignoter la liste
@@ -735,7 +744,7 @@ const HIDDEN=new Set(['ge','oc','lg','rt','ns','mx','co','rd','mv','ck']);
 const visSig=o=>JSON.stringify(Object.keys(o).sort().filter(k=>!HIDDEN.has(k)).map(k=>[k,o[k]]));
 async function startSync(){
   setSync('wait','Synchronisation…'); loadNames(sb).then(()=>render());
-  try{ await loadAll(); }catch(e){ setSync('err','Impossible de charger la liste'); return; }
+  try{ await loadAll(); }catch(e){ offline(); return; }
   loadSeances().catch(()=>{});
   whoAmI().then(loadMatch).then(()=>{ subMatch(); matchDot(); }).catch(()=>{});
   setTimeout(async()=>{ await migrateStream(); await graduateCine(); await refreshFromTMDB(); render(); whoAmI().then(m=>{ $('#widBtn').hidden=m!=='w'; }).catch(()=>{}); await enrichMeta(); checkSuites().catch(()=>{}); },1500);
@@ -858,12 +867,16 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
 let started=false;
 async function init(){
   render();
+  const copy=LOC.get('liste'); // dernière copie : affichée tout de suite, remplacée dès que la base répond
+  if(Array.isArray(copy)&&copy.length){ items=new Map(copy.map(([id,o])=>[id,clean(o)])); mode='cache'; SEANCES=LOC.get('seances')||SEANCES; SUITES=suState(LOC.get('suites'))||SUITES; quickNames(); render(); setSync('wait','Mise à jour…'); }
   if(!sb){ setSync('err','Impossible de charger le service (connexion internet ?)'); return; }
   sb.auth.onAuthStateChange((ev,session)=>{
     if(session){ if(!started){ started=true; startSync(); } }
+    else if(ev!=='SIGNED_OUT'&&LOC.uid()) offline(); // connecté, mais pas de réseau pour renouveler la session
     else { /* pas connecté : même écran de connexion que les autres pages (accueil) */
       if(chan){ sb.removeChannel(chan); chan=null; } if(ev!=='SIGNED_OUT'){ try{ sessionStorage.setItem('pandora:next','watchlist.html'); }catch(e){} } location.replace('./'); }
   });
+  LOC.start(sb);
 }
 /* ---------- helpers ---------- */
 // Letterboxd ne connaît que les films : lien direct via l'identifiant TMDB, sinon recherche par titre
@@ -934,7 +947,7 @@ function stripHtml(){
 
 /* ---------- en salle : séances des films de la liste (relevées une fois par semaine, rangées dans lists « seances ») ---------- */
 let SEANCES=null;
-async function loadSeances(){ const {data,error}=await sb.from('lists').select('state').eq('id','seances').maybeSingle(); if(error||!data||!data.state||!Array.isArray(data.state.films)) return; SEANCES=data.state; render(); }
+async function loadSeances(){ const {data,error}=await sb.from('lists').select('state').eq('id','seances').maybeSingle(); if(error||!data||!data.state||!Array.isArray(data.state.films)) return; SEANCES=data.state; LOC.set('seances',SEANCES); render(); }
 const hhmm=()=>{ const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
 const hPad=h=>String(h).padStart(5,'0');
 // jours où il reste au moins une séance
@@ -1127,7 +1140,7 @@ function openEdit(id){ curColl=0; curAni=null;
   $('#fPos').value=o&&!o.v?(rankMap().get(id)||''):'';
   drawForm(); $('#editDlg').showModal(); if(!o) setTimeout(()=>$('#fT').focus(),50);
 }
-$('#addBtn').onclick=()=>openEdit(null);
+$('#addBtn').onclick=()=>{ if(!blocked()) openEdit(null); };
 
 /* ---------- suggestions (titre, saga, réalisateur) : TMDB en direct ---------- */
 const snorm=x=>(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').normalize('NFC').replace(/[^\p{L}\p{N}]+/gu,' ').trim(); // garde le coréen, le japonais, etc.
@@ -1426,13 +1439,13 @@ let SUITES={at:0,L:[],no:[]}, suBusy=false;
 const suKey=p=>p.kind+p.id+(p.se?':'+p.se:'');
 const suHave=p=>[...items.values()].some(o=>o.tm===p.kind+p.id&&(!p.se||o.se===p.se||(!o.se&&!o.v)));
 const suites=()=>SUITES.L.filter(p=>items.has(p.b)&&whoOk(items.get(p.b))&&!SUITES.no.includes(suKey(p))&&!suHave(p));
-async function saveSuites(){ const {error}=await sb.from('lists').upsert({id:'suites',state:SUITES}); if(error) dbFail(error); }
+async function saveSuites(){ const {error}=await sb.from('lists').upsert({id:'suites',state:SUITES}); LOC.set('suites',SUITES); if(error) dbFail(error); }
 const suState=x=>x&&Array.isArray(x.L)?{at:+x.at||0,L:x.L.filter(p=>p&&/^[mt]$/.test(p.kind)&&Number.isInteger(p.id)),no:Array.isArray(x.no)?x.no:[]}:null;
 async function checkSuites(){
   if(suBusy||readOnly||mode!=='db') return; suBusy=true;
   try{
     const {data,error}=await sb.from('lists').select('state').eq('id','suites').maybeSingle(); if(error) return;
-    SUITES=suState(data&&data.state)||SUITES; render();
+    SUITES=suState(data&&data.state)||SUITES; LOC.set('suites',SUITES); render();
     if(Date.now()-SUITES.at<7*864e5) return;
     const t=today(), old=isoOf(new Date(Date.now()-120*864e5)), tv=new Map(), co=new Map(), all=[...items.entries()], L=[]; let fail=0;
     // une ligne de référence par série / saga : la saison la plus avancée, le film le plus récent
@@ -1574,7 +1587,7 @@ $('#exportBtn').onclick=async()=>{
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([data],{type:'application/json'})); a.download=name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); toast('Sauvegarde téléchargée');
 };
-$('#importBtn').onclick=()=>{ if(!readOnly) $('#importFile').click(); };
+$('#importBtn').onclick=()=>{ if(!readOnly&&!blocked()) $('#importFile').click(); };
 $('#importFile').onchange=async e=>{
   const f=e.target.files[0]; e.target.value=''; if(!f) return;
   try{ const j=JSON.parse(await f.text()), arr=Array.isArray(j)?j:j.items; if(!Array.isArray(arr)) throw 0; let n=0;
@@ -1586,7 +1599,7 @@ $('#importFile').onchange=async e=>{
   }catch(err){ toast('Fichier non reconnu'); }
 };
 
-let tt; function toast(m,act,fn,link){ const t=$('#toast'); t.textContent=''; const sp=document.createElement('span'); sp.textContent=m; t.appendChild(sp); t.classList.toggle('act',!!act); t.classList.toggle('lb',!!link);
+let tt; function toast(m,act,fn,link){ if(Date.now()<quiet) return; const t=$('#toast'); t.textContent=''; const sp=document.createElement('span'); sp.textContent=m; t.appendChild(sp); t.classList.toggle('act',!!act); t.classList.toggle('lb',!!link);
   if(link){ const a=document.createElement('a'); a.className='lbk'; a.href=link; a.target='_blank'; a.rel='noopener'; a.textContent='Letterboxd ↗'; a.onclick=()=>setTimeout(()=>t.classList.remove('show','act'),300); t.appendChild(a); }
   if(act){ const b=document.createElement('button'); b.textContent=act; b.onclick=()=>{ t.classList.remove('show','act'); fn(); }; t.appendChild(b); }
   t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show','act'),link?9000:act?5000:2200); }
