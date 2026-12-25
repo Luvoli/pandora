@@ -75,13 +75,15 @@ h1{font:400 clamp(44px,8vw,76px)/.9 "Bebas Neue",Impact,sans-serif;letter-spacin
 .mo .ttl small{color:#6ff0d2}
 /* À table */
 .ta .poster{background:linear-gradient(180deg,#5a2430,#1f0f15)}
-.ta .bol{transform:translate(192px,108px)}
+.ta .bol{transform:translate(192px,136px)}
+.vap path{opacity:0;animation:vap 4.8s ease-in-out infinite}@keyframes vap{0%{opacity:0;transform:translateY(12px)}45%{opacity:.6}100%{opacity:0;transform:translateY(-14px)}}
+@media(prefers-reduced-motion:reduce){.vap path{animation:none;opacity:.4}}
 .ta .ttl b{font:600 clamp(36px,3.3vw,42px)/1 Fraunces,Georgia,serif;letter-spacing:-.02em;color:#fbf3e4}
 .ta .ttl b em{font-weight:500;color:#ffc069}
 .ta .ttl small{color:#ffd9a6;opacity:1}
 .ta .prog i{background:#ffc069}
 @media(min-width:1101px){.ta .ttl{bottom:58px}}
-@media(max-width:1100px){.ta .bol{transform:translate(236px,75px) scale(.62)}.ta .nap{display:none}}
+@media(max-width:1100px){.ta .bol{transform:translate(236px,84px) scale(.58)}.ta .nap{display:none}}
 /* progression */
 .prog{margin-top:12px;padding:0 4px}
 .prog .bar{height:5px;border-radius:99px;background:rgba(160,230,240,.12);overflow:hidden}
@@ -103,7 +105,7 @@ h1{font:400 clamp(44px,8vw,76px)/.9 "Bebas Neue",Impact,sans-serif;letter-spacin
 /* téléphone : les quatre pages sur un seul écran */
 @media(max-width:760px){body{padding-top:calc(24px + env(safe-area-inset-top))}h1{margin-bottom:18px}.poster{aspect-ratio:1/1.02}.deco.tall{display:block}.deco.wide{display:none}
   .ttl{left:13px;right:8px;bottom:13px;max-width:none}.ttl small{font-size:10px;letter-spacing:.1em}.wl .ttl{bottom:24px}.pa .ttl{bottom:40px}.wl .ttl b{font-size:clamp(32px,10vw,42px)}.pa .ttl b,.mo .ttl b,.ta .ttl b{font-size:clamp(21px,6.6vw,28px)}
-  .wl .deco text{display:none}.ta .bol{transform:translate(204px,88px) scale(.85)}.prog{margin-top:9px}.prog p{font-size:12px;margin-top:5px}.prog p:not(.nxt) span+span{display:none}.foot{margin-top:24px}}
+  .wl .deco text{display:none}.ta .bol{transform:translate(214px,104px) scale(.74)}.prog{margin-top:9px}.prog p{font-size:12px;margin-top:5px}.prog p:not(.nxt) span+span{display:none}.foot{margin-top:24px}}
 /* prochaine sortie */
 #une{display:flex;gap:14px;align-items:center;width:min(480px,100%);margin:0 0 20px;padding:12px;border-radius:18px;background:#101f2e;color:inherit;text-decoration:none}
 #une[hidden]{display:none}#une:hover{background:#152839}#une:focus-visible{outline:2px solid #9ff6ec;outline-offset:3px}
@@ -225,7 +227,7 @@ body.out #auth{animation:rise .9s .24s both}
       <svg class="deco" viewBox="0 0 300 400" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
         <defs><pattern id="nap" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M0 0h20v20H0zM20 20h20v20H20z" fill="#ff7a59"/></pattern></defs>
         <g class="bol"><circle r="78" fill="#0b1712" opacity=".35" cy="6"/><circle r="76" fill="#fbf3e4"/><circle r="54" fill="none" stroke="#dccfb6" stroke-width="2"/>
-          <path d="M-34 6 A34 34 0 0 0 34 6 Z" fill="#ff7a59"/><path d="M-26 6 q6 -18 13 0 q6 -20 13 0 q6 -18 13 0 q5 -14 11 0" fill="none" stroke="#f0b44c" stroke-width="6" stroke-linecap="round"/><path d="M2 -4 L46 -46 M12 0 L56 -36" stroke="#6b3a22" stroke-width="5" stroke-linecap="round"/></g>
+          <path d="M-34 6 A34 34 0 0 0 34 6 Z" fill="#ff7a59"/><path d="M-26 6 q6 -18 13 0 q6 -20 13 0 q6 -18 13 0 q5 -14 11 0" fill="none" stroke="#f0b44c" stroke-width="6" stroke-linecap="round"/><path d="M2 -4 L46 -46 M12 0 L56 -36" stroke="#6b3a22" stroke-width="5" stroke-linecap="round"/><g class="vap" fill="none" stroke="#fff3e6" stroke-width="5" stroke-linecap="round"><path d="M-26 -84q-8 -9 0 -18t0 -18"/><path d="M0 -88q-8 -9 0 -18t0 -18" style="animation-delay:-1.6s"/><path d="M26 -84q-8 -9 0 -18t0 -18" style="animation-delay:-3.1s"/></g></g>
         <g class="nap"><rect y="360" width="300" height="40" fill="#fbf3e4"/><rect y="360" width="300" height="40" fill="url(#nap)"/></g>
       </svg>
       <div class="ttl"><b>À <em>table</em></b><small>Restos &amp; recettes</small></div>

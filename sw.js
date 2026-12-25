@@ -55,5 +55,6 @@ self.addEventListener('fetch', e => {
   }
   else if (u.hostname === 'fonts.googleapis.com') e.respondWith(first(e, POLICES, cors(r), true));
   else if (u.hostname === 'fonts.gstatic.com') e.respondWith(first(e, POLICES, cors(r), false));
-  else if (u.hostname === 'image.tmdb.org') e.respondWith(first(e, AFFICHES, cors(r), false, 700));
+  /* « reload » : une affiche déjà vue sans cors est inutilisable dans le cache du navigateur ; en dernier recours, la demande d'origine */
+  else if (u.hostname === 'image.tmdb.org') e.respondWith(first(e, AFFICHES, new Request(r.url, { mode: 'cors', credentials: 'omit', cache: 'reload' }), false, 900).catch(() => fetch(r)));
 });

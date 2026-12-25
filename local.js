@@ -15,6 +15,13 @@ window.LOC = (() => {
     /* pas connecté : retour à l'accueil avant d'avoir montré quoi que ce soit */
     const f = location.pathname.split('/').pop();
     if (/^(watchlist|paris|monde|table)\.html$/.test(f)) { document.documentElement.style.visibility = 'hidden'; try { sessionStorage.setItem('pandora:next', f); } catch (e) {} location.replace('./'); } }
+  /* affiche ratée (réseau du téléphone) : nouvel essai après 1 s, 4 s, puis au retour du réseau ou sur la page */
+  const TM = 'https://image.tmdb.org/', bad = new Set(), again = i => { const s = i.getAttribute('src'); if (s && s.startsWith(TM)) { i.removeAttribute('src'); i.setAttribute('src', s); } };
+  document.addEventListener('error', e => { const i = e.target; if (!i || i.tagName !== 'IMG') return; const s = i.getAttribute('src') || ''; if (!s.startsWith(TM)) return;
+    if (i._s !== s) { i._s = s; i._n = 0; }
+    if (i._n < 2) setTimeout(() => { if (i.getAttribute('src') === s) again(i); }, i._n++ ? 4000 : 1000); else bad.add(i); }, true);
+  const redo = () => { if (document.visibilityState !== 'visible') return; const L = [...bad]; bad.clear(); L.forEach(i => { if (i.isConnected) { i._n = 1; again(i); } }); };
+  addEventListener('online', redo); document.addEventListener('visibilitychange', redo);
   let reg = false, back = false;
   const pill = () => { if (document.getElementById('majPill')) return;
     const b = document.createElement('button'); b.id = 'majPill'; b.type = 'button'; b.textContent = 'Nouvelle version · Actualiser';
