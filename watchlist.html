@@ -596,13 +596,17 @@ dialog .sheet{overflow-x:hidden}
     <li>Dans Scriptable, touche <b>+</b> en haut à droite et colle. Touche le nom en haut pour l’appeler « Pandora », puis <b>Done</b>.</li>
     <li>Sur l’écran d’accueil, appuie longtemps, puis <b>Modifier</b>, <b>Ajouter un widget</b>, <b>Scriptable</b>, et prends le format du milieu.</li>
     <li>Appuie longtemps sur ce widget, <b>Modifier le widget</b>, et choisis « Pandora » à la ligne <b>Script</b>.</li>
+    <li>Touche le widget : il doit ouvrir l’app Pandora. S’il affiche une erreur, écris <b>safari</b> à la ligne <b>Parameter</b>, juste en dessous de Script.</li>
   </ol>
   <p class="wnote">Le code copié contient une clé qui permet seulement de lire les titres, dates et affiches des sorties. Ne le partage pas. En préparer un nouveau coupe l’ancien.</p>
   <div class="acts"><button type="button" class="btn link" id="widOff">Couper l’accès</button><span class="grow"></span><button type="button" class="btn" id="widClose">Fermer</button></div>
 </div></dialog>
 <script type="text/plain" id="widSrc">// Pandora · widget Scriptable. Ne partage pas ce texte : il contient ta clé.
 const URL_ = "__URL__", APP = "__APP__", CLE = "__CLE__";
-const SITE = "https://luvoli.github.io/pandora/watchlist.html";
+// Toucher le widget ouvre l'app Pandora de l'écran d'accueil (iOS 26).
+// Si ça ne marche pas : Modifier le widget, ligne « Parameter », écrire safari.
+const SAFARI = /safari/i.test(String(args.widgetParameter || ""));
+const SITE = SAFARI ? "https://luvoli.github.io/pandora/watchlist.html" : "webapp://luvoli.github.io/pandora/";
 const C = { fond: ["#241014", "#141210"], encre: "#efe8dc", gris: "#a59b8e", cine: "#ff5b72", stream: "#8f9bff" };
 const fm = FileManager.local(), dossier = fm.cacheDirectory(), cache = fm.joinPath(dossier, "pandora-widget.json");
 
@@ -667,7 +671,6 @@ async function colonne(ou, titre, films, nb, large, vide, ph) {
     texte(s, f.c === "cine" ? "ciné" : "streaming", t2, f.c === "cine" ? C.cine : C.stream, true);
     r.addSpacer();
   });
-  c.addSpacer();
 }
 async function construire(taille) {
   const w = new ListWidget(), g = new LinearGradient();
@@ -681,14 +684,17 @@ async function construire(taille) {
   const avant = tout.filter(f => jour(f.d) > auj).sort((a, b) => a.d < b.d ? -1 : 1);
   const apres = tout.filter(f => jour(f.d) <= auj).sort((a, b) => a.d > b.d ? -1 : 1);
   const e = Device.screenSize(), lp = Math.min(e.width, e.height);
-  const total = lp >= 428 ? 364 : lp >= 402 ? 345 : lp >= 390 ? 338 : 321, nb = taille === "large" ? 7 : 3;
+  const total = lp >= 428 ? 364 : lp >= 402 ? 349 : lp >= 390 ? 338 : 321, nb = taille === "large" ? 7 : 3;
   // hauteur du widget selon l'iPhone, moins les marges, le titre et les espaces
   const haut = lp >= 428 ? 170 : lp >= 402 ? 162 : lp >= 390 ? 158 : 148, ph = taille === "large" ? 38 : Math.min(40, Math.floor((haut - 24 - 16 - 5 - 8) / 3));
-  if (taille === "small") { await colonne(w, "Bientôt", avant, nb, 126, "Rien de prévu", ph); return w; }
-  const l = w.addStack(), col = Math.floor((total - 42) / 2);
+  // autant de vide en haut qu'en bas ; une liste courte reste en haut
+  if (taille === "small") { if (avant.length >= nb) w.addSpacer(); await colonne(w, "Bientôt", avant, nb, 126, "Rien de prévu", ph); w.addSpacer(); return w; }
+  if (Math.max(avant.length, apres.length) >= nb) w.addSpacer();
+  const l = w.addStack(), col = Math.floor((total - 42) / 2); l.topAlignContent();
   await colonne(l, "Bientôt", avant, nb, col, "Rien de prévu", ph);
   l.addSpacer(14);
   await colonne(l, "Déjà sortis", apres, nb, col, "Tout est vu !", ph);
+  w.addSpacer();
   return w;
 }
 const w = await construire(config.widgetFamily || "medium");
