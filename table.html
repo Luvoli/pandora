@@ -205,7 +205,7 @@ async function shrink(file){ const u = await new Promise((ok, no) => { const r =
 /* ---------- affichage ---------- */
 const PR = { 1:"€", 2:"€€", 3:"€€€" }, CUI = ["Corée", "Japon", "Italie", "France", "Bretagne", "Moyen-Orient", "Inde", "Mexique", "États-Unis", "Royaume-Uni", "Dessert", "Autre"];
 const get = id => state.items.find(x => x.id === id), noun = (k, n) => (k === "r" ? "resto" : "recette") + (n > 1 ? "s" : "");
-const EQ = ["Airfryer", "Four", "Micro-ondes", "Gaufrier", "Grille-pain", "1 plaque", "2 plaques", "Sans cuisson"], eqs = x => (Array.isArray(x.eq) ? x.eq : []).filter(e => EQ.includes(e));
+const EQ = ["Airfryer", "Four", "Micro-ondes", "Gaufrier", "Grille-pain", "Appareil à raclette", "Blender", "Fouet électrique", "1 plaque", "2 plaques", "Sans cuisson"], eqs = x => (Array.isArray(x.eq) ? x.eq : []).filter(e => EQ.includes(e));
 const meta = x => [x.c, x.k === "r" ? x.q : x.mn ? x.mn + " min" : "", x.k === "r" ? PR[x.p] : ""].filter(Boolean).join(" · ");
 const fits = x => x.k === tab && (!F[tab].c || x.c === F[tab].c) && (!F[tab].p || (tab === "r" ? x.p && x.p <= +F.r.p : x.mn && x.mn <= +F.c.p)) && (tab === "r" || !F.c.e || (F.c.e === "1 plaque" ? !eqs(x).includes("2 plaques") : eqs(x).includes(F.c.e)));
 const srt = L => L.sort((a, b) => view === "done" ? String(b.d).localeCompare(String(a.d)) : a.n.localeCompare(b.n, "fr"));
