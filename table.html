@@ -205,7 +205,7 @@ async function shrink(file){ const u = await new Promise((ok, no) => { const r =
 /* ---------- affichage ---------- */
 const PR = { 1:"€", 2:"€€", 3:"€€€" }, CUI = ["Corée", "Japon", "Italie", "France", "Bretagne", "Moyen-Orient", "Inde", "Mexique", "États-Unis", "Royaume-Uni", "Dessert", "Autre"];
 const get = id => state.items.find(x => x.id === id), noun = (k, n) => (k === "r" ? "resto" : "recette") + (n > 1 ? "s" : "");
-const EQ = ["Airfryer", "Four", "Micro-ondes", "1 plaque", "2 plaques", "Sans cuisson"], eqs = x => (Array.isArray(x.eq) ? x.eq : []).filter(e => EQ.includes(e));
+const EQ = ["Airfryer", "Four", "Micro-ondes", "Gaufrier", "Grille-pain", "1 plaque", "2 plaques", "Sans cuisson"], eqs = x => (Array.isArray(x.eq) ? x.eq : []).filter(e => EQ.includes(e));
 const meta = x => [x.c, x.k === "r" ? x.q : x.mn ? x.mn + " min" : "", x.k === "r" ? PR[x.p] : ""].filter(Boolean).join(" · ");
 const fits = x => x.k === tab && (!F[tab].c || x.c === F[tab].c) && (!F[tab].p || (tab === "r" ? x.p && x.p <= +F.r.p : x.mn && x.mn <= +F.c.p)) && (tab === "r" || !F.c.e || (F.c.e === "1 plaque" ? !eqs(x).includes("2 plaques") : eqs(x).includes(F.c.e)));
 const srt = L => L.sort((a, b) => view === "done" ? String(b.d).localeCompare(String(a.d)) : a.n.localeCompare(b.n, "fr"));
@@ -215,7 +215,7 @@ function render(){
   if (F[tab].c && !cs.includes(F[tab].c)) F[tab].c = "";
   $("#fc").innerHTML = '<option value="">Cuisine</option>' + cs.map(c => `<option${c === F[tab].c ? " selected" : ""}>${esc(c)}</option>`).join("");
   $("#fp").innerHTML = (tab === "r" ? [["", "Prix"], ["1", "€ seulement"], ["2", "Jusqu'à €€"]] : [["", "Temps"], ["20", "20 min max"], ["30", "30 min max"], ["45", "45 min max"]]).map(([v, t]) => `<option value="${v}"${v === F[tab].p ? " selected" : ""}>${t}</option>`).join("");
-  $("#fe").hidden = tab === "r"; $("#fe").innerHTML = '<option value="">Appareil</option>' + ["Airfryer", "Four", "1 plaque"].map(e => `<option value="${e}"${e === F.c.e ? " selected" : ""}>${e === "1 plaque" ? "1 plaque max" : e}</option>`).join("");
+  $("#fe").hidden = tab === "r"; $("#fe").innerHTML = '<option value="">Appareil</option>' + ["Airfryer", "Four", "Gaufrier", "1 plaque"].map(e => `<option value="${e}"${e === F.c.e ? " selected" : ""}>${e === "1 plaque" ? "1 plaque max" : e}</option>`).join("");
   const q = flat($("#q").value.trim()), hit = all.filter(x => fits(x) && (!q || flat([x.n, x.c, x.q, x.t, ...eqs(x), ...(x.ing || [])].join(" ")).includes(q)));
   const todo = hit.filter(x => !x.d), done = hit.filter(x => x.d), L = srt(view === "done" ? done : todo);
   $('#seg [data-v=todo]').textContent = "À tester (" + todo.length + ")"; $('#seg [data-v=done]').textContent = (tab === "r" ? "Testés (" : "Testées (") + done.length + ")";
