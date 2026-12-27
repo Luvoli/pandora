@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark" data-room="monde">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://image.tmdb.org https://tile.openstreetmap.org; connect-src 'self' https://tyzbletpcxdcrzseffyn.supabase.co wss://tyzbletpcxdcrzseffyn.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#040a1a">
+<title>Pandora</title>
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png?v=2">
+<link rel="manifest" href="../manifest.webmanifest?v=2">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pandora">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='-50%20-50%20100%20100'%3E%3Cdefs%3E%3CradialGradient%20id='eo'%20cx='38%25'%20cy='34%25'%20r='70%25'%3E%3Cstop%20offset='0'%20stop-color='%232f8fb8'/%3E%3Cstop%20offset='.55'%20stop-color='%23155a86'/%3E%3Cstop%20offset='1'%20stop-color='%23082a4a'/%3E%3C/radialGradient%3E%3ClinearGradient%20id='el'%20gradientUnits='userSpaceOnUse'%20x1='0'%20y1='-47'%20x2='0'%20y2='47'%3E%3Cstop%20offset='0'%20stop-color='%23e9efe6'/%3E%3Cstop%20offset='.18'%20stop-color='%238fae7a'/%3E%3Cstop%20offset='.5'%20stop-color='%235f8a52'/%3E%3Cstop%20offset='.62'%20stop-color='%23b9a070'/%3E%3Cstop%20offset='.85'%20stop-color='%236f8f5a'/%3E%3Cstop%20offset='1'%20stop-color='%23eef3f6'/%3E%3C/linearGradient%3E%3CradialGradient%20id='es'%20cx='30%25'%20cy='28%25'%20r='85%25'%3E%3Cstop%20offset='0'%20stop-color='%23fff'%20stop-opacity='.22'/%3E%3Cstop%20offset='.45'%20stop-color='%23fff'%20stop-opacity='0'/%3E%3Cstop%20offset='.72'%20stop-color='%23020a18'%20stop-opacity='.35'/%3E%3Cstop%20offset='1'%20stop-color='%23020a18'%20stop-opacity='.9'/%3E%3C/radialGradient%3E%3CradialGradient%20id='ea'%20r='50%25'%3E%3Cstop%20offset='.86'%20stop-color='%237fe8ff'%20stop-opacity='0'/%3E%3Cstop%20offset='.9'%20stop-color='%237fe8ff'%20stop-opacity='.5'/%3E%3Cstop%20offset='.95'%20stop-color='%236ff0d2'%20stop-opacity='.18'/%3E%3Cstop%20offset='1'%20stop-color='%236ff0d2'%20stop-opacity='0'/%3E%3C/radialGradient%3E%3Cfilter%20id='eb'%20x='-20%25'%20y='-20%25'%20width='140%25'%20height='140%25'%3E%3CfeGaussianBlur%20stdDeviation='1.175'/%3E%3C/filter%3E%3CclipPath%20id='ec'%3E%3Ccircle%20r='47'/%3E%3C/clipPath%3E%3C/defs%3E%3Ccircle%20r='47'%20fill='url%28%23eo%29'/%3E%3Cg%20clip-path='url%28%23ec%29'%3E%3Cg%20fill='url%28%23el%29'%3E%3Cpath%20d='M-0.7%20-47.0L-1.5%20-47.0L-2.2%20-46.9L-3.3%20-46.8L-4.3%20-46.8L-5.2%20-46.6L-6.2%20-46.5L-7.1%20-46.3L-8.0%20-46.2L-8.7%20-46.0L-9.3%20-45.8L-9.8%20-45.5L-10.3%20-45.3L-10.9%20-45.0L-11.5%20-44.8L-12.1%20-44.5L-12.6%20-44.2L-13.0%20-43.9L-13.4%20-43.5L-13.8%20-43.2L-14.0%20-42.9L-15.0%20-42.3L-15.9%20-41.7L-16.8%20-41.1L-17.6%20-40.4L-18.8%20-39.5L-19.9%20-38.5L-20.8%20-37.4L-21.7%20-36.3L-22.3%20-35.0L-24.5%20-32.5L-26.2%20-29.8L-28.3%20-29.1L-30.4%20-28.4L-32.2%20-27.8L-34.4%20-26.9L-36.5%20-25.4L-38.4%20-24.0L-39.4%20-23.3L-40.3%20-22.7L-41.5%20-20.6L-42.6%20-18.4L-41.1%20-21.9L-40.6%20-23.2L-40.1%20-24.4L-40.2%20-24.4L-40.2%20-24.4L-41.2%20-22.5L-42.3%20-20.6L-42.8%20-19.5L-43.2%20-18.5L-44.2%20-15.9L-45.1%20-13.4L-45.7%20-10.9L-46.2%20-8.5L-46.5%20-5.8L-46.3%20-8.2L-45.8%20-10.6L-45.2%20-12.7L-44.6%20-14.9L-43.9%20-16.8L-43.1%20-18.7L-42.2%20-20.6L-41.2%20-22.6L-40.0%20-24.7L-38.6%20-26.8L-36.7%20-29.3L-34.7%20-31.7L-32.6%20-33.8L-29.8%20-36.4L-26.8%20-38.6L-24.8%20-39.9L-22.9%20-41.0L-20.1%20-42.5L-17.4%20-43.7L-15.5%20-44.4L-13.6%20-45.0L-11.8%20-45.5L-10.6%20-45.8L-9.2%20-46.1L-7.8%20-46.4L-6.3%20-46.6L-4.9%20-46.7L-3.5%20-46.9L-2.1%20-47.0L-1.3%20-47.0Z'/%3E%3Cpath%20d='M-20.4%20-33.3L-19.5%20-32.8L-18.5%20-32.3L-16.4%20-32.9L-14.3%20-33.6L-12.3%20-34.3L-10.3%20-35.1L-8.5%20-35.8L-7.0%20-37.4L-5.5%20-38.9L-4.1%20-40.3L-4.3%20-40.6L-4.4%20-40.9L-4.5%20-41.3L-4.5%20-41.6L-4.4%20-41.9L-5.0%20-41.8L-5.7%20-41.8L-6.3%20-41.8L-7.0%20-41.8L-7.7%20-41.9L-8.6%20-41.8L-9.5%20-41.8L-10.4%20-41.8L-11.6%20-41.1L-12.7%20-40.3L-13.7%20-39.4L-14.6%20-38.4L-16.6%20-36.9L-18.6%20-35.2Z'/%3E%3Cpath%20d='M-46.5%20-5.8L-46.1%20-6.2L-45.5%20-6.7L-45.2%20-5.2L-44.7%20-3.7L-44.0%20-2.2L-43.3%201.5L-42.2%205.2L-40.7%208.8L-39.1%2010.7L-37.3%2012.6L-35.3%2014.4L-33.1%2016.2L-33.7%2018.8L-34.0%2021.3L-33.9%2023.2L-33.7%2025.0L-33.4%2026.8L-34.7%2027.2L-35.8%2027.5L-35.4%2029.3L-34.7%2031.0L-34.6%2031.5L-34.3%2032.0L-34.1%2032.3L-33.8%2032.6L-32.0%2034.4L-30.0%2036.2L-28.6%2037.3L-27.2%2038.3L-29.6%2036.5L-32.0%2034.5L-34.2%2032.3L-36.2%2030.0L-37.7%2028.1L-39.0%2026.2L-40.3%2024.2L-41.7%2021.7L-43.0%2019.1L-44.0%2016.4L-45.1%2013.4L-45.9%2010.3L-46.5%206.9L-46.9%203.5L-47.0%201.7L-47.0%200.0L-46.9%20-2.2L-46.6%20-4.4Z'/%3E%3Cpath%20d='M-20.6%203.9L-20.3%201.5L-19.9%20-1.0L-18.1%20-3.6L-16.2%20-6.1L-13.4%20-8.6L-10.6%20-11.1L-8.0%20-11.3L-5.3%20-11.5L-2.6%20-11.8L0.0%20-12.2L2.2%20-10.9L4.5%20-9.6L6.9%20-8.4L9.7%20-8.3L12.4%20-8.4L15.1%20-8.5L17.5%20-6.4L19.5%20-3.4L21.4%20-0.4L23.3%202.5L25.0%205.4L27.7%204.7L30.2%203.9L29.1%207.1L27.9%2010.3L26.4%2013.4L24.9%2016.4L24.5%2018.9L23.9%2021.4L23.4%2023.7L22.7%2026.0L21.2%2028.2L19.7%2030.3L18.1%2032.3L16.8%2033.9L15.4%2035.4L12.4%2036.8L9.5%2038.1L6.7%2039.2L6.2%2038.1L5.7%2036.9L4.8%2035.2L3.8%2033.5L2.7%2031.6L1.6%2029.6L1.9%2026.9L2.2%2024.2L2.5%2021.3L1.4%2019.1L0.3%2016.8L-0.8%2014.5L-3.6%2014.3L-6.4%2014.0L-9.1%2013.7L-11.8%2013.3L-14.5%2012.9L-16.4%2011.5L-18.2%2010.0L-19.5%206.9Z'/%3E%3Cpath%20d='M-13.0%20-12.2L-12.1%20-14.9L-11.2%20-17.5L-9.1%20-17.7L-7.0%20-17.9L-8.1%20-21.0L-6.1%20-21.9L-4.1%20-22.9L-2.5%20-23.9L-1.0%20-24.9L0.0%20-27.6L-1.0%20-28.9L-1.9%20-30.2L-0.6%20-31.7L0.5%20-33.0L1.5%20-34.4L2.4%20-34.7L3.2%20-35.0L4.0%20-35.4L4.7%20-35.8L6.0%20-35.4L7.4%20-35.0L8.8%20-34.7L9.7%20-35.1L10.5%20-35.6L11.2%20-36.1L11.8%20-36.6L12.3%20-37.1L14.5%20-35.3L16.6%20-33.4L18.7%20-31.4L20.7%20-29.2L21.2%20-26.7L21.4%20-24.0L21.4%20-21.3L20.2%20-20.1L18.9%20-19.0L17.5%20-17.8L15.4%20-17.1L13.2%20-16.5L11.0%20-16.0L10.2%20-13.5L7.8%20-12.5L6.6%20-14.4L5.5%20-16.2L3.6%20-17.3L1.7%20-18.4L2.4%20-16.5L3.1%20-14.6L1.5%20-16.1L0.0%20-17.6L-2.1%20-17.2L-4.2%20-16.9L-5.6%20-14.7L-7.2%20-12.4L-9.1%20-12.3L-11.1%20-12.3Z'/%3E%3Cpath%20d='M11.0%20-16.0L13.8%20-14.4L16.7%20-12.8L16.8%20-9.6L18.5%20-6.7L20.2%20-3.9L21.9%20-1.0L23.4%201.8L24.9%204.6L26.8%203.3L28.6%201.9L30.2%200.6L31.4%20-2.4L32.4%20-5.4L31.3%20-7.1L30.1%20-8.9L31.9%20-8.7L33.6%20-8.6L35.2%20-8.5L36.7%20-8.4L38.3%20-7.1L39.8%20-5.9L41.0%20-3.7L42.0%20-1.5L42.8%200.7L42.9%20-2.4L42.7%20-5.5L42.8%20-9.2L42.6%20-12.9L43.7%20-12.6L44.5%20-12.0L45.2%20-11.4L45.8%20-9.8L46.4%20-7.1L46.8%20-4.4L47.0%20-1.7L46.8%20-4.3L46.5%20-6.8L46.1%20-9.4L45.3%20-12.5L44.5%20-15.2L43.5%20-17.9L42.9%20-19.2L42.3%20-20.5L41.6%20-21.9L39.9%20-24.9L38.0%20-27.7L36.6%20-29.5L35.2%20-31.2L33.6%20-32.8L34.0%20-32.4L34.3%20-32.1L32.4%20-34.0L30.4%20-35.9L28.4%20-37.4L26.4%20-38.9L24.3%20-40.3L22.4%20-41.3L20.6%20-42.3L18.9%20-43.0L17.3%20-43.7L15.6%20-44.3L14.0%20-44.9L12.0%20-45.5L10.0%20-45.9L8.6%20-46.2L7.2%20-46.4L5.9%20-46.6L4.6%20-46.8L3.3%20-46.9L2.8%20-46.9L3.9%20-46.8L4.9%20-46.7L5.8%20-46.5L6.8%20-46.4L7.7%20-46.2L8.5%20-46.0L9.2%20-45.7L9.9%20-45.5L10.6%20-45.2L11.1%20-44.9L11.3%20-44.7L11.4%20-44.5L11.4%20-44.2L11.4%20-44.0L11.2%20-43.8L11.0%20-43.5L10.8%20-43.3L10.4%20-43.1L10.9%20-42.8L11.4%20-42.5L11.8%20-42.1L12.1%20-41.7L12.4%20-41.3L12.6%20-40.8L12.8%20-40.4L12.9%20-39.9L13.0%20-39.4L13.0%20-38.8L12.8%20-38.2L12.6%20-37.7L12.3%20-37.1L14.5%20-35.3L16.6%20-33.4L18.7%20-31.4L20.7%20-29.2L21.2%20-26.7L21.4%20-24.0L21.4%20-21.3L20.2%20-20.1L18.9%20-19.0L17.5%20-17.8L15.4%20-17.1L13.2%20-16.5Z'/%3E%3Cpath%20d='M-7.8%20-22.5L-6.2%20-22.7L-4.6%20-22.9L-4.9%20-24.4L-5.9%20-26.5L-6.9%20-28.0L-7.0%20-25.9L-6.2%20-25.2L-7.5%20-23.9Z'/%3E%3Cpath%20d='M46.6%20-2.3L47.0%20-0.5L47.0%201.3L46.9%203.1L46.9%202.3L47.0%201.6L47.0%200.8L47.0%200.1L47.0%20-1.1L46.9%20-2.4L46.8%20-3.8L46.7%20-5.2L46.5%20-6.7L46.2%20-8.7L45.7%20-10.9L45.1%20-13.3L45.3%20-12.6L45.4%20-12.0L45.6%20-11.4L45.8%20-10.5L46.0%20-9.6L46.2%20-8.7L46.3%20-7.9L46.4%20-7.2L46.6%20-6.5L46.7%20-5.5L46.8%20-4.6L46.9%20-3.6L46.9%20-2.5L47.0%20-1.5L46.9%20-1.9Z'/%3E%3Cpath%20d='M23.8%2031.6L25.6%2031.2L26.9%2029.0L28.1%2026.7L29.2%2024.3L28.9%2022.4L27.1%2024.6L25.1%2026.7L24.5%2029.2Z'/%3E%3Cpath%20d='M2.8%2046.9L1.9%2047.0L1.0%2047.0L-0.0%2047.0L-1.0%2047.0L-2.1%2047.0L-3.2%2046.9L-4.3%2046.8L-5.6%2046.7L-6.8%2046.5L-8.1%2046.3L-9.5%2046.0L-10.8%2045.7L-12.1%2045.4L-13.4%2045.1L-14.6%2044.7L-15.7%2044.3L-16.7%2043.9L-17.6%2043.6L-18.3%2043.3L-19.0%2043.0L-19.5%2042.8L-19.8%2042.6L-20.0%2042.5L-20.1%2042.5L-20.0%2042.5L-19.9%2042.6L-19.6%2042.7L-19.2%2042.9L-18.7%2043.1L-18.2%2043.3L-17.6%2043.6L-17.0%2043.8L-16.3%2044.1L-15.6%2044.3L-14.9%2044.6L-14.1%2044.8L-13.4%2045.0L-12.7%2045.2L-12.0%2045.4L-11.4%2045.6L-10.8%2045.7L-10.2%2045.9L-9.6%2046.0L-9.1%2046.1L-8.5%2046.2L-8.0%2046.3L-7.5%2046.4L-6.9%2046.5L-6.3%2046.6L-5.7%2046.6L-5.1%2046.7L-4.4%2046.8L-3.6%2046.9L-2.8%2046.9L-1.9%2047.0L-1.0%2047.0L0.0%2047.0L1.0%2047.0L2.1%2047.0L3.2%2046.9L4.3%2046.8L5.4%2046.7L6.5%2046.5L7.5%2046.4L8.6%2046.2L9.5%2046.0L10.4%2045.8L11.2%2045.6L12.0%2045.4L12.6%2045.3L13.1%2045.1L13.6%2045.0L14.0%2044.9L14.2%2044.8L14.4%2044.7L14.6%2044.7L14.6%2044.7L14.6%2044.7L14.6%2044.7L14.5%2044.7L14.4%2044.7L14.4%2044.8L14.3%2044.8L14.1%2044.8L14.1%2044.8L14.1%2044.9L14.0%2044.9L14.0%2044.9L14.1%2044.8L14.0%2044.9L14.2%2044.8L14.2%2044.8L14.2%2044.8L14.3%2044.8L14.3%2044.8L14.2%2044.8L14.1%2044.8L13.9%2044.9L13.5%2045.0L13.1%2045.1L12.5%2045.3L11.9%2045.5L11.0%2045.7L10.0%2045.9L8.9%2046.1L7.6%2046.4L6.2%2046.6L4.7%2046.8L3.7%2046.9L2.8%2046.9L2.0%2047.0L1.3%2047.0L0.6%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L-0.0%2047.0L0.0%2047.0L0.0%2047.0L0.0%2047.0L0.5%2047.0L1.0%2047.0L1.6%2047.0L2.2%2046.9Z'/%3E%3C/g%3E%3Cg%20fill='%23fff'%20fill-opacity='.35'%20filter='url%28%23eb%29'%3E%3Cpath%20d='M-24.1%20-24.8L-22.3%20-24.7L-20.4%20-24.7L-18.4%20-24.7L-16.5%20-24.8L-14.5%20-25.0L-13.0%20-23.9L-11.3%20-22.9L-9.5%20-21.9L-7.6%20-21.0L-5.6%20-20.0L-7.8%20-19.3L-10.1%20-18.6L-12.4%20-17.9L-14.8%20-17.3L-16.9%20-17.9L-18.9%20-18.5L-20.8%20-19.1L-22.6%20-19.9L-24.3%20-20.6L-24.3%20-22.7Z'/%3E%3Cpath%20d='M29.5%2034.3L31.3%2033.2L33.0%2032.1L34.5%2030.9L35.9%2029.7L37.2%2028.4L38.3%2027.1L39.3%2025.8L40.1%2024.5L40.1%2024.6L39.9%2024.8L39.7%2025.1L39.4%2025.6L39.1%2026.1L38.5%2027.0L37.9%2027.8L37.2%2028.7L36.5%2029.7L35.7%2030.6L34.8%2031.6L33.8%2032.6L32.8%2033.6L32.6%2033.8L32.2%2033.9L31.5%2034.1L30.6%2034.2Z'/%3E%3Cpath%20d='M-28.5%2037.4L-28.0%2037.7L-27.5%2038.1L-26.8%2038.5L-26.0%2039.0L-25.1%2039.3L-24.0%2039.7L-22.7%2040.0L-21.4%2040.4L-19.1%2041.4L-16.7%2042.3L-14.4%2043.1L-12.1%2043.9L-9.9%2044.5L-11.5%2044.4L-12.9%2044.3L-14.2%2044.2L-15.5%2044.0L-16.6%2043.7L-17.5%2043.5L-18.4%2043.2L-19.1%2043.0L-21.0%2042.0L-23.0%2041.0L-24.9%2039.9L-26.7%2038.7Z'/%3E%3Cpath%20d='M4.3%20-27.8L5.8%20-28.3L7.1%20-28.8L8.4%20-29.3L9.6%20-29.9L10.7%20-30.5L11.7%20-31.1L12.7%20-31.7L14.6%20-31.0L16.6%20-30.4L18.6%20-29.8L20.7%20-29.2L19.7%20-28.5L18.7%20-27.8L17.6%20-27.1L16.4%20-26.4L15.1%20-25.7L13.7%20-25.1L12.2%20-24.5L10.1%20-25.3L8.1%20-26.1L6.2%20-26.9Z'/%3E%3Cpath%20d='M-29.6%20-36.4L-29.5%20-36.2L-29.3%20-35.9L-28.9%20-35.7L-28.3%20-35.5L-27.6%20-35.3L-29.1%20-33.5L-30.4%20-31.7L-31.6%20-29.8L-32.5%20-30.1L-33.2%20-30.4L-33.8%20-30.7L-34.2%20-31.1L-34.4%20-31.4L-32.9%20-33.2L-31.3%20-34.9Z'/%3E%3C/g%3E%3C/g%3E%3Ccircle%20r='47'%20fill='url%28%23es%29'/%3E%3Ccircle%20r='46.4'%20fill='none'%20stroke='%239feaff'%20stroke-opacity='.45'%20stroke-width='0.7833333333333333'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="liste.css">
+<link rel="stylesheet" href="extras.css">
+<style>
+#fx{background:radial-gradient(90% 70% at 50% 100%,rgba(255,170,130,.4),transparent 70%),linear-gradient(180deg,#040a1a 0%,#081d3a 45%,#0d4458 85%,#2b6a73 100%)}
+#fx .star{position:absolute;border-radius:50%;background:#f1fbff;animation:tw var(--d) ease-in-out var(--dl) infinite}
+@keyframes tw{0%,100%{opacity:.1}50%{opacity:.85}}
+#fx .earth{position:absolute;right:max(var(--gx),calc((100vw - var(--max))/2 + var(--gx)));top:70px;width:84px;height:84px;filter:drop-shadow(0 0 40px rgba(111,240,210,.18))}
+#fx .earth svg{width:100%;height:100%;overflow:visible}
+#fx .cloud{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(220,240,255,.13),transparent);filter:blur(6px);animation:drift var(--d) linear var(--dl) infinite}
+@keyframes drift{from{transform:translateX(-30vw)}to{transform:translateX(130vw)}}
+#fx .sun{position:absolute;left:50%;bottom:9vh;width:60vmin;height:34vmin;margin-left:-30vmin;border-radius:50%;background:radial-gradient(closest-side,rgba(255,196,150,.55),rgba(255,140,110,.16) 55%,transparent);animation:breathe 7s ease-in-out infinite}
+#fx .skyline{position:absolute;left:0;right:0;bottom:26px;height:clamp(116px,10.5vw,160px)}
+#fx .skyline svg,#fx .refl svg{position:absolute;left:50%;bottom:0;width:auto;height:100%;aspect-ratio:2000/320;transform:translateX(-50%);-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 88%,transparent);mask:linear-gradient(90deg,transparent,#000 14%,#000 88%,transparent)}
+#fx .skyline .blink{animation:blink 1.6s steps(1) infinite}
+@keyframes blink{50%{opacity:.15}}
+#fx .win{animation:win var(--d) ease-in-out var(--dl) infinite}
+@keyframes win{0%,100%{opacity:.9}45%{opacity:.9}50%{opacity:.25}55%{opacity:.9}}
+#fx .sea{position:absolute;left:0;right:0;bottom:0;height:26px;overflow:hidden;background:linear-gradient(180deg,#1b4a5e,#0c2c44 45%,#061a2e)}
+#fx .refl{position:absolute;left:0;right:0;top:0;height:clamp(116px,10.5vw,160px);transform:scaleY(-1);transform-origin:top;opacity:.22;filter:blur(1.5px);-webkit-mask:linear-gradient(0deg,#000,transparent 45%);mask:linear-gradient(0deg,#000,transparent 45%)}
+#fx .glint{position:absolute;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(255,210,180,.7),transparent);animation:glint var(--d) ease-in-out var(--dl) infinite}
+@keyframes glint{0%,100%{opacity:0;transform:scaleX(.4)}50%{opacity:.9;transform:scaleX(1)}}
+#fx .plane{position:absolute;left:0;width:70px;height:2px;animation:fly var(--d) linear var(--dl) infinite}
+#fx .plane::before{content:"";position:absolute;right:0;top:-1px;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 6px #fff;animation:blink 1.2s steps(1) infinite}
+#fx .plane::after{content:"";position:absolute;right:5px;top:0;width:64px;height:1px;background:linear-gradient(90deg,transparent,rgba(220,245,255,.35))}
+@keyframes fly{from{transform:translate(-10vw,0) rotate(var(--r))}to{transform:translate(110vw,var(--dy)) rotate(var(--r))}}
+@media(max-width:899px){#fx .earth{width:86px;height:86px;right:-22px;top:62px}}
+</style>
+<script src="../vendor/supabase-2.119.0.js"></script>
+<script src="common.js"></script>
+<script src="names.js"></script>
+<script src="local.js"></script>
+<script src="ui.js"></script>
+</head>
+<body>
+<div id="fx" aria-hidden="true"></div>
+<header class="wrap ph haute"><div><h1>Le monde <em>à deux</em></h1><p class="sous"><span class="jauge" aria-hidden="true"><i id="fill"></i></span><span id="count"></span><span id="savestate" class="etat att" aria-live="polite"></span></p></div>
+  <div class="actes"><button type="button" class="bt fort" data-open="trip"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M10.5 13.5 3 11l1.5-1.5L12 10l5.2-5.2a1.8 1.8 0 0 1 2.5 2.5L14 12l.6 7.5L13 21z"/></svg>Nos voyages</button><button type="button" class="bt" data-open="world"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5zM9 4.5v13M15 6.5v13"/></svg>Carte du monde</button><button type="button" class="bt ajout" id="addBtn" aria-label="Ajouter"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Ajouter</span></button></div></header>
+<div class="wrap" id="haut"></div>
+<div class="wrap page">
+  <nav class="som" id="gfilters" aria-label="Pays"></nav>
+  <div class="tri"><label class="champ"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="q" type="search" placeholder="Un pays, une ville, une envie…" autocomplete="off" aria-label="Rechercher"><button type="button" class="clr" id="qclr" aria-label="Effacer la recherche" hidden>×</button></label><div class="puces" id="filters" role="group" aria-label="Filtrer"></div></div>
+  <main><div id="list"></div><p><button type="button" class="addhere" id="addGroupBtn">Nouveau pays</button></p><div class="removed" id="removed"></div></main>
+</div>
+<footer class="wrap pied"><button type="button" id="expBtn">Sauvegarder la liste</button><button type="button" id="impBtn">Importer une sauvegarde</button><button type="button" id="logoutBtn">Se déconnecter</button><p>Prix en euros et par personne, vérifiés en novembre 2026. Ceux de Corée sont convertis au taux de décembre 2026, environ 1 € = 1 430 ₩ : à revérifier sur le site officiel avant chaque réservation.</p></footer>
+<script id="state" type="application/json">{"v": 1}</script>
+<script>
+(function(){
+const ISO={"japon":"JP","coree du sud":"KR","coree":"KR","royaume-uni":"GB","royaume uni":"GB","angleterre":"GB","ecosse":"GB","irlande":"IE","france":"FR","espagne":"ES","portugal":"PT","italie":"IT","grece":"GR","allemagne":"DE","autriche":"AT","suisse":"CH","belgique":"BE","pays-bas":"NL","pays bas":"NL","hollande":"NL","luxembourg":"LU","danemark":"DK","norvege":"NO","suede":"SE","finlande":"FI","islande":"IS","pologne":"PL","republique tcheque":"CZ","tchequie":"CZ","hongrie":"HU","croatie":"HR","slovenie":"SI","roumanie":"RO","bulgarie":"BG","turquie":"TR","malte":"MT","chypre":"CY","estonie":"EE","lettonie":"LV","lituanie":"LT","montenegro":"ME","albanie":"AL","serbie":"RS","chine":"CN","taiwan":"TW","hong kong":"HK","macao":"MO","mongolie":"MN","thailande":"TH","vietnam":"VN","viet nam":"VN","cambodge":"KH","laos":"LA","malaisie":"MY","singapour":"SG","indonesie":"ID","bali":"ID","philippines":"PH","inde":"IN","sri lanka":"LK","nepal":"NP","maldives":"MV","emirats arabes unis":"AE","dubai":"AE","qatar":"QA","jordanie":"JO","israel":"IL","egypte":"EG","maroc":"MA","tunisie":"TN","algerie":"DZ","senegal":"SN","afrique du sud":"ZA","kenya":"KE","tanzanie":"TZ","madagascar":"MG","maurice":"MU","ile maurice":"MU","seychelles":"SC","etats-unis":"US","etats unis":"US","usa":"US","canada":"CA","mexique":"MX","cuba":"CU","bresil":"BR","argentine":"AR","chili":"CL","perou":"PE","colombie":"CO","bolivie":"BO","costa rica":"CR","australie":"AU","nouvelle-zelande":"NZ","nouvelle zelande":"NZ","polynesie":"PF","tahiti":"PF","fidji":"FJ"};
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g," ").trim();
+const CITY={"mont fuji":"JP","tokyo":"JP","kyoto":"JP","osaka":"JP","nara":"JP","hiroshima":"JP","sapporo":"JP","fukuoka":"JP","yokohama":"JP","nagoya":"JP","kobe":"JP","okinawa":"JP","naha":"JP","hakone":"JP","nikko":"JP","kanazawa":"JP","takayama":"JP","miyajima":"JP","kamakura":"JP","fuji":"JP","hokkaido":"JP","shibuya":"JP","shinjuku":"JP","akihabara":"JP","seoul":"KR","busan":"KR","jeju":"KR","incheon":"KR","daegu":"KR","gyeongju":"KR","suwon":"KR","jeonju":"KR","sokcho":"KR","gangneung":"KR","hong kong":"CN","pekin":"CN","beijing":"CN","shanghai":"CN","hongkong":"CN","canton":"CN","guangzhou":"CN","xian":"CN","chengdu":"CN","guilin":"CN","shenzhen":"CN","hangzhou":"CN","suzhou":"CN","macao":"CN","macau":"CN","taipei":"TW","taiwan":"TW","kaohsiung":"TW","koh phi phi":"TH","chiang mai":"TH","koh samui":"TH","bangkok":"TH","phuket":"TH","krabi":"TH","pattaya":"TH","ayutthaya":"TH","baie d'halong":"VN","ho chi minh":"VN","da nang":"VN","ha long":"VN","hoi an":"VN","hanoi":"VN","saigon":"VN","hue":"VN","bali":"ID","jakarta":"ID","ubud":"ID","lombok":"ID","yogyakarta":"ID","komodo":"ID","singapour":"SG","singapore":"SG","kuala lumpur":"MY","penang":"MY","langkawi":"MY","manille":"PH","manila":"PH","palawan":"PH","cebu":"PH","boracay":"PH","phnom penh":"KH","siem reap":"KH","angkor":"KH","new delhi":"IN","delhi":"IN","mumbai":"IN","bombay":"IN","jaipur":"IN","agra":"IN","goa":"IN","varanasi":"IN","kerala":"IN","abu dhabi":"AE","dubai":"AE","doha":"QA","istanbul":"TR","cappadoce":"TR","antalya":"TR","izmir":"TR","londres":"GB","london":"GB","edimbourg":"GB","edinburgh":"GB","manchester":"GB","liverpool":"GB","oxford":"GB","cambridge":"GB","bath":"GB","brighton":"GB","glasgow":"GB","york":"GB","dublin":"IE","galway":"IE","cork":"IE","mont saint-michel":"FR","paris":"FR","lyon":"FR","marseille":"FR","nice":"FR","bordeaux":"FR","toulouse":"FR","lille":"FR","strasbourg":"FR","nantes":"FR","montpellier":"FR","annecy":"FR","biarritz":"FR","chamonix":"FR","ajaccio":"FR","corse":"FR","saint-sebastien":"ES","san sebastian":"ES","barcelone":"ES","barcelona":"ES","madrid":"ES","seville":"ES","valence":"ES","valencia":"ES","grenade":"ES","granada":"ES","malaga":"ES","ibiza":"ES","majorque":"ES","mallorca":"ES","tenerife":"ES","canaries":"ES","bilbao":"ES","cordoue":"ES","lisbonne":"PT","lisbon":"PT","porto":"PT","madere":"PT","madeira":"PT","algarve":"PT","acores":"PT","faro":"PT","sintra":"PT","cinque terre":"IT","lac de come":"IT","rome":"IT","roma":"IT","milan":"IT","venise":"IT","venezia":"IT","florence":"IT","firenze":"IT","naples":"IT","napoli":"IT","pise":"IT","sienne":"IT","turin":"IT","bologne":"IT","verone":"IT","sicile":"IT","palerme":"IT","sardaigne":"IT","capri":"IT","amalfi":"IT","come":"IT","positano":"IT","dolomites":"IT","athenes":"GR","athens":"GR","santorin":"GR","santorini":"GR","mykonos":"GR","crete":"GR","rhodes":"GR","corfou":"GR","berlin":"DE","munich":"DE","hambourg":"DE","cologne":"DE","francfort":"DE","dresde":"DE","vienne":"AT","vienna":"AT","salzbourg":"AT","innsbruck":"AT","hallstatt":"AT","geneve":"CH","zurich":"CH","berne":"CH","lucerne":"CH","lausanne":"CH","zermatt":"CH","interlaken":"CH","bruxelles":"BE","brussels":"BE","bruges":"BE","gand":"BE","anvers":"BE","la haye":"NL","amsterdam":"NL","rotterdam":"NL","utrecht":"NL","copenhague":"DK","copenhagen":"DK","stockholm":"SE","goteborg":"SE","oslo":"NO","bergen":"NO","lofoten":"NO","tromso":"NO","helsinki":"FI","laponie":"FI","rovaniemi":"FI","reykjavik":"IS","prague":"CZ","budapest":"HU","varsovie":"PL","cracovie":"PL","dubrovnik":"HR","split":"HR","zagreb":"HR","la valette":"MT","monaco":"MC","la nouvelle-orleans":"US","nouvelle-orleans":"US","san francisco":"US","grand canyon":"US","los angeles":"US","new orleans":"US","las vegas":"US","san diego":"US","new york":"US","nyc":"US","manhattan":"US","miami":"US","chicago":"US","washington":"US","boston":"US","seattle":"US","hawai":"US","hawaii":"US","orlando":"US","yellowstone":"US","montreal":"CA","quebec":"CA","toronto":"CA","vancouver":"CA","ottawa":"CA","niagara":"CA","banff":"CA","playa del carmen":"MX","mexico":"MX","cancun":"MX","tulum":"MX","oaxaca":"MX","la havane":"CU","havana":"CU","rio de janeiro":"BR","sao paulo":"BR","rio":"BR","salvador":"BR","buenos aires":"AR","patagonie":"AR","ushuaia":"AR","machu picchu":"PE","lima":"PE","cusco":"PE","cuzco":"PE","ile de paques":"CL","santiago":"CL","marrakech":"MA","fes":"MA","casablanca":"MA","rabat":"MA","essaouira":"MA","chefchaouen":"MA","tanger":"MA","agadir":"MA","tunis":"TN","djerba":"TN","le caire":"EG","caire":"EG","cairo":"EG","louxor":"EG","assouan":"EG","cape town":"ZA","le cap":"ZA","johannesburg":"ZA","zanzibar":"TZ","kilimandjaro":"TZ","nairobi":"KE","ile maurice":"MU","maurice":"MU","la reunion":"RE","reunion":"RE","bora bora":"PF","tahiti":"PF","polynesie":"PF","maldives":"MV","seychelles":"SC","sydney":"AU","melbourne":"AU","brisbane":"AU","perth":"AU","cairns":"AU","auckland":"NZ","wellington":"NZ","queenstown":"NZ","saint-petersbourg":"RU","moscou":"RU","tel aviv":"IL","jerusalem":"IL","petra":"JO","amman":"JO","colombo":"LK","katmandou":"NP","fidji":"FJ"};
+const FLAG_ALIAS={"usa":"US","us":"US","etats unis":"US","amerique":"US","uk":"GB","angleterre":"GB","ecosse":"GB","pays de galles":"GB","grande-bretagne":"GB","grande bretagne":"GB","hollande":"NL","coree":"KR","coree du sud":"KR","tchequie":"CZ","emirats":"AE","dubai":"AE","russie":"RU","vatican":"VA","bali":"ID","kirghizistan":"KG","birmanie":"MM","myanmar":"MM","ile maurice":"MU","republique dominicaine":"DO","saint-domingue":"DO","tahiti":"PF","laponie":"FI"};
+/* tous les pays du monde, noms en français et en anglais, fournis par le navigateur */
+const ALL_REGIONS=(()=>{const out=[];let fr,en;try{fr=new Intl.DisplayNames(["fr"],{type:"region"});en=new Intl.DisplayNames(["en"],{type:"region"});}catch(e){return out;}
+  const A="ABCDEFGHIJKLMNOPQRSTUVWXYZ";for(const a of A)for(const b of A){const c=a+b;let n;try{n=fr.of(c);}catch(e){continue;}
+    if(!n||n===c||/^[A-Z]{2}$/.test(n)||["EU","EZ","UN","ZZ","QO","XA","XB","AA","QM"].includes(c))continue;out.push({c,fr:n,en:en.of(c)});}
+  return out.sort((x,y)=>x.fr.localeCompare(y.fr,"fr"));})();
+const REGION_KEY=(()=>{const m={};ALL_REGIONS.forEach(r=>{m[norm(r.fr)]=r.c;m[norm(r.en)]=r.c;});return m;})();
+window.__flags={regions:ALL_REGIONS,of:c=>flagOf(c)};
+function guessCode(name){
+  let k=norm(name).replace(/['’]/g," ").replace(/[()\[\],.;:!?]/g," ").replace(/\s+/g," ").trim();
+  if(!k)return "";
+  const look=x=>ISO[x]||FLAG_ALIAS[x]||REGION_KEY[x]||CITY[x]||"";
+  let c=look(k); if(c) return c;
+  const nd=k.replace(/^(le|la|les|l|the)\s+/,""); c=look(nd); if(c) return c;
+  // un pays ou une ville cité dans le nom (« Japon, Tokyo », « Road trip en Italie »)
+  const w=k.split(" ");
+  for(let n=Math.min(4,w.length);n>=1;n--)for(let i=0;i+n<=w.length;i++){const sub=w.slice(i,i+n).join(" ");if(sub.length<3)continue;c=look(sub);if(c)return c;}
+  // début de mot (« Thaila » -> Thaïlande), seulement si une seule possibilité
+  if(k.length>=4){const keys=[...Object.keys(REGION_KEY),...Object.keys(ISO),...Object.keys(CITY)];const hits=new Set(keys.filter(x=>x.startsWith(k)).map(look));if(hits.size===1)return [...hits][0];}
+  return "";
+}
+
+const flagOf=c=>c.replace(/./g,ch=>String.fromCodePoint(127397+ch.charCodeAt(0)));
+window.CFG={
+  listId:"monde",
+  localKey:"monde-a-deux-v1",
+  groups:[] /* contenu chargé depuis la base après connexion */,
+  tagDefs:{
+    visite:{label:"Visite"},vue:{label:"Vue"},parc:{label:"Parc"},bienetre:{label:"Bien-être"},
+    food:{label:"Manger"},nature:{label:"Nature"},transport:{label:"Trajet"},shop:{label:"Shopping"},exp:{label:"Expérience"},
+  },
+  filters:[
+    {id:"all",label:"Tout",test:()=>true},
+  ],
+  extras:{world:true,countdown:true,checklist:true},
+  groupFilter:true,allGroups:"Tous les pays",reorder:true,status:true,flags:true,places:true,groupBar:true,prices:true,pricePh:"Ex. ≈ 15 € / pers.",
+  zoneLabels:{prio:"En priorité",prioSub:"Ce qu'on veut vraiment faire",maybe:"Un jour, peut-être",maybeSub:"Si l'occasion se présente"},
+  groupWordCap:"Pays",groupWordArt:"le pays",groupWordDe:"du pays",
+  itemWordArt:"une envie",
+  removeGroupLabel:"Retirer le pays",
+  addTitle:"Ajouter une envie",addGroupTitle:"Nouveau pays",newGroupLabel:"Nouveau pays…",
+  namePh:"Ex. Voir le mont Fuji",newGroupPh:"Ex. Chine",notePh:"Quand y aller, comment, combien…",placePh:"Ex. Tokyo",
+  emptyGroup:"Rien pour l'instant : ajoutez vos premières envies.",
+  guessFlag:name=>{const c=guessCode(name);return c?flagOf(c):""},
+};
+})();
+/* Terre réaliste : projection orthographique des continents, rotation lente */
+var EARTH_LAND=[
+[[-168,66],[-162,70],[-140,70],[-125,72],[-95,72],[-80,68],[-62,60],[-55,52],[-66,45],[-70,42],[-76,35],[-81,31],[-80,25],[-83,29],[-90,30],[-97,27],[-97,21],[-90,21],[-87,15],[-83,10],[-79,8],[-85,12],[-92,15],[-105,20],[-110,24],[-115,30],[-117,33],[-124,40],[-124,48],[-130,55],[-140,60],[-152,58],[-165,60]],
+[[-50,60],[-42,60],[-22,70],[-20,80],[-40,83],[-60,80],[-70,77],[-55,70]],
+[[-79,8],[-72,12],[-62,10],[-50,0],[-35,-5],[-38,-13],[-40,-22],[-48,-26],[-53,-34],[-58,-38],[-65,-42],[-68,-50],[-70,-55],[-74,-52],[-73,-40],[-71,-30],[-70,-18],[-76,-12],[-81,-5],[-80,0],[-77,7]],
+[[-17,15],[-17,21],[-13,28],[-6,35],[10,37],[20,32],[32,31],[35,28],[43,12],[51,12],[42,-2],[40,-15],[35,-24],[32,-29],[20,-35],[18,-30],[12,-17],[13,-5],[9,4],[-8,5],[-13,8]],
+[[-10,36],[-9,43],[-2,44],[-5,48],[2,51],[8,54],[10,58],[5,62],[15,69],[28,71],[40,68],[60,70],[60,55],[50,45],[40,42],[28,41],[26,38],[22,37],[19,42],[13,45],[15,40],[10,44],[3,43],[-1,37]],
+[[28,41],[36,36],[35,32],[43,13],[52,16],[58,22],[56,27],[62,25],[68,23],[73,18],[77,8],[80,15],[88,22],[92,20],[98,16],[100,13],[103,1],[106,10],[109,13],[108,21],[117,23],[122,30],[121,40],[128,35],[130,42],[140,48],[142,54],[156,58],[163,62],[180,66],[180,70],[140,72],[110,77],[80,73],[60,70],[60,55],[50,45],[40,42]],
+[[130,31],[135,34],[140,36],[142,40],[141,45],[145,44],[140,41],[137,37],[132,35]],
+[[-5,50],[1,51],[0,53],[-3,56],[-6,58],[-5,55],[-3,54],[-5,52]],
+[[114,-22],[122,-18],[130,-12],[137,-12],[142,-11],[146,-19],[153,-25],[150,-37],[141,-38],[135,-35],[129,-32],[115,-34]],
+[[95,5],[105,-6],[120,-8],[140,-8],[150,-6],[140,-3],[118,1],[110,2],[100,2]],
+[[44,-25],[47,-25],[50,-15],[49,-12],[44,-17]],
+[[166,-46],[172,-41],[178,-38],[174,-36],[170,-44]],
+(function(){var a=[];for(var l=-180;l<=180;l+=10)a.push([l,-70+4*Math.sin(l/23)]);a.push([180,-90],[-180,-90]);return a;})()
+];
+var EARTH_CLOUDS=[
+[[-40,48],[-20,52],[0,47],[-15,42],[-35,43]],[[60,-35],[90,-30],[110,-38],[80,-42]],[[-150,20],[-125,26],[-110,18],[-135,13]],
+[[120,8],[145,14],[160,6],[135,2]],[[-60,-50],[-30,-45],[-10,-52],[-40,-58]],[[20,58],[45,62],[60,55],[35,52]],[[-100,48],[-80,54],[-70,47],[-90,42]]
+];
+function earthPaths(lon0,lat0,R,polys){
+  var r=Math.PI/180,sp=Math.sin(lat0*r),cp=Math.cos(lat0*r),out=[];
+  polys.forEach(function(poly){
+    var d='',vis=0,pts=[];
+    // densifie les arêtes pour suivre la courbure
+    for(var i=0;i<poly.length;i++){var a=poly[i],b=poly[(i+1)%poly.length],n=Math.max(1,Math.ceil(Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]))/4));
+      for(var k=0;k<n;k++)pts.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);}
+    pts.forEach(function(p,i){
+      var l=(p[0]-lon0)*r,f=p[1]*r,cf=Math.cos(f),x=cf*Math.sin(l),y=cp*Math.sin(f)-sp*cf*Math.cos(l),c=sp*Math.sin(f)+cp*cf*Math.cos(l);
+      if(c>0)vis++;else{var m=Math.hypot(x,y)||1;x/=m;y/=m;}
+      d+=(i?'L':'M')+(x*R).toFixed(1)+' '+(-y*R).toFixed(1);});
+    out.push(vis?d+'Z':'');});
+  return out;
+}
+function earthSVG(id,R,withGlow){
+  return '<defs>'+
+   '<radialGradient id="'+id+'o" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="#2f8fb8"/><stop offset=".55" stop-color="#155a86"/><stop offset="1" stop-color="#082a4a"/></radialGradient>'+
+   '<linearGradient id="'+id+'l" gradientUnits="userSpaceOnUse" x1="0" y1="'+(-R)+'" x2="0" y2="'+R+'"><stop offset="0" stop-color="#e9efe6"/><stop offset=".18" stop-color="#8fae7a"/><stop offset=".5" stop-color="#5f8a52"/><stop offset=".62" stop-color="#b9a070"/><stop offset=".85" stop-color="#6f8f5a"/><stop offset="1" stop-color="#eef3f6"/></linearGradient>'+
+   '<radialGradient id="'+id+'s" cx="30%" cy="28%" r="85%"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".72" stop-color="#020a18" stop-opacity=".35"/><stop offset="1" stop-color="#020a18" stop-opacity=".9"/></radialGradient>'+
+   '<radialGradient id="'+id+'a" r="50%"><stop offset=".86" stop-color="#7fe8ff" stop-opacity="0"/><stop offset=".9" stop-color="#7fe8ff" stop-opacity=".5"/><stop offset=".95" stop-color="#6ff0d2" stop-opacity=".18"/><stop offset="1" stop-color="#6ff0d2" stop-opacity="0"/></radialGradient>'+
+   '<filter id="'+id+'b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="'+(R/40)+'"/></filter><clipPath id="'+id+'c"><circle r="'+R+'"/></clipPath></defs>'+
+   (withGlow?'<circle r="'+(R*1.16)+'" fill="url(#'+id+'a)"/>':'')+
+   '<circle r="'+R+'" fill="url(#'+id+'o)"/>'+
+   '<g clip-path="url(#'+id+'c)"><g class="land" fill="url(#'+id+'l)" transform="scale(1)"></g><g class="clouds" fill="#fff" fill-opacity=".38" filter="url(#'+id+'b)"></g></g>'+
+   '<circle r="'+R+'" fill="url(#'+id+'s)"/>'+
+   '<circle r="'+(R-0.6)+'" fill="none" stroke="#9feaff" stroke-opacity=".45" stroke-width="'+(R/60)+'"/>';
+}
+/* Horizon du monde : silhouettes de lieux (Fuji, pagode, N Seoul Tower, Big Ben, Taj Mahal, pyramides, opéra), vue de la mer au crépuscule */
+function worldSkyline(){
+  var B='#163650',F='#08182a',W='#ffd9a0',o='';
+  function p(d,f,x){o+='<path d="'+d+'" fill="'+f+'"'+(x||'')+'/>';}
+  // plan lointain : collines, Fuji, pyramides
+  p('M0 320 L0 268 Q120 240 240 262 Q300 270 340 300 L380 300 L560 170 Q590 150 620 151 Q650 150 680 170 L900 310 Q1000 280 1100 296 Q1250 270 1380 290 L1460 300 L1560 205 L1660 300 L1700 300 L1760 245 L1820 300 Q1900 282 2000 270 L2000 320 Z',B);
+  p('M560 170 Q590 150 620 151 Q650 150 680 170 L662 182 L646 174 L630 188 L612 174 L594 185 L578 178 Z','#dfeef8',' opacity=".3"');
+  // pagode (x≈200)
+  var px=200,y=320,w=70,s='';
+  s+='M'+(px-32)+' 320 L'+(px-32)+' 300 L'+(px+32)+' 300 L'+(px+32)+' 320 Z';
+  for(var t=0;t<5;t++){var hw=w-t*11,yy=300-t*30;
+    s+='M'+(px-hw)+' '+yy+' Q'+(px-hw*.6)+' '+(yy-6)+' '+(px-hw*.45)+' '+(yy-13)+' L'+(px+hw*.45)+' '+(yy-13)+' Q'+(px+hw*.6)+' '+(yy-6)+' '+(px+hw)+' '+yy+' Z';
+    s+='M'+(px-hw*.38)+' '+(yy-13)+' L'+(px-hw*.38)+' '+(yy-30)+' L'+(px+hw*.38)+' '+(yy-30)+' L'+(px+hw*.38)+' '+(yy-13)+' Z';}
+  s+='M'+(px-1.5)+' 150 L'+(px-1.5)+' 110 L'+(px+1.5)+' 110 L'+(px+1.5)+' 150 Z';
+  p(s,F);
+  // collines et arbres devant
+  p('M0 320 L0 300 Q60 292 100 300 Q140 306 160 302 L260 302 Q320 296 380 306 Q420 312 460 320 Z',F);
+  // N Seoul Tower sur sa colline (x≈840)
+  p('M700 320 Q780 268 840 262 Q900 268 980 320 Z M834 262 L836 150 L844 150 L846 262 Z M818 150 Q840 128 862 150 L858 160 L822 160 Z M827 128 Q840 114 853 128 Z M839 116 L839 70 L841 70 L841 116 Z',F);
+  o+='<circle class="blink" cx="840" cy="70" r="2.6" fill="#ff8a7a"/>';
+  // Big Ben + Parlement (x≈1050)
+  p('M1032 320 L1032 150 L1068 150 L1068 320 Z M1028 150 L1072 150 L1072 140 L1028 140 Z M1034 140 L1050 92 L1066 140 Z M1048 92 L1050 70 L1052 92 Z M1068 320 L1068 262 L1200 262 L1200 320 Z M1080 262 L1080 244 L1088 236 L1096 244 L1096 262 Z M1120 262 L1120 248 L1128 240 L1136 248 L1136 262 Z M1162 262 L1162 240 L1170 230 L1178 240 L1178 262 Z M960 320 L960 272 L1032 272 L1032 320 Z',F);
+  o+='<circle cx="1050" cy="164" r="9" fill="'+W+'" opacity=".85"/><path d="M1050 164 L1050 158 M1050 164 L1055 166" stroke="'+F+'" stroke-width="1.6"/>';
+  for(var i=0;i<7;i++)o+='<rect class="win" x="'+(1076+i*17)+'" y="'+(276+(i%2)*14)+'" width="6" height="9" fill="'+W+'" style="--d:'+(9+i*2)+'s;--dl:-'+(i*3)+'s"/>';
+  // Taj Mahal (x≈1330)
+  p('M1250 320 L1250 262 L1410 262 L1410 320 Z M1285 262 Q1282 222 1305 210 Q1330 196 1330 182 Q1330 196 1355 210 Q1378 222 1375 262 Z M1328 182 L1330 160 L1332 182 Z M1262 262 Q1262 248 1270 244 Q1278 248 1278 262 Z M1382 262 Q1382 248 1390 244 Q1398 248 1398 262 Z M1232 320 L1232 220 L1240 220 L1240 320 Z M1420 320 L1420 220 L1428 220 L1428 320 Z M1230 220 L1236 210 L1242 220 Z M1418 220 L1424 210 L1430 220 Z',F);
+  o+='<path d="M1318 320 L1318 286 Q1330 272 1342 286 L1342 320 Z" fill="'+W+'" opacity=".55"/>';
+  // palmiers
+  function palm(x,h){var t=320-h;p('M'+(x-2)+' 320 Q'+(x+4)+' '+(t+h/2)+' '+(x+1)+' '+t+' L'+(x+4)+' '+t+' Q'+(x+8)+' '+(t+h/2)+' '+(x+3)+' 320 Z',F);
+    [[-34,10],[-24,-8],[30,8],[22,-10],[0,-14]].forEach(function(q){o+='<path d="M'+(x+2)+' '+t+' Q'+(x+2+q[0]*.5)+' '+(t+q[1]-10)+' '+(x+2+q[0])+' '+(t+q[1]+6)+'" stroke="'+F+'" stroke-width="5" fill="none" stroke-linecap="round"/>';});}
+  palm(1500,70);palm(1530,52);palm(1640,62);
+  // opéra en voiles (x≈1860)
+  p('M1740 320 L1740 300 L1980 300 L1980 320 Z M1760 300 Q1772 250 1810 236 Q1800 270 1808 300 Z M1800 300 Q1816 236 1866 220 Q1850 262 1858 300 Z M1850 300 Q1870 244 1920 236 Q1902 268 1910 300 Z M1900 300 Q1915 266 1950 262 Q1938 282 1944 300 Z',F);
+  return '<svg viewBox="0 0 2000 320" preserveAspectRatio="xMidYMax slice">'+o+'</svg>';
+}
+CFG.decor=function(){
+  var fx=document.getElementById('fx'),R=Math.random;
+  for(var i=0;i<50;i++){var s=document.createElement('span');s.className='star';var z=.6+R()*1.7;
+    s.style.cssText='left:'+(R()*100)+'%;top:'+(R()*58)+'%;width:'+z+'px;height:'+z+'px;--d:'+(2+R()*5)+'s;--dl:'+(-R()*7)+'s';fx.appendChild(s);}
+  var sun=document.createElement('div');sun.className='sun';fx.appendChild(sun);
+  // la Terre, qui tourne doucement
+  var e=document.createElement('div');e.className='earth';
+  e.innerHTML='<svg viewBox="-120 -120 240 240">'+earthSVG('ea',100,true)+'</svg>';fx.appendChild(e);
+  var land=e.querySelector('.land'),clouds=e.querySelector('.clouds'),lon=10,last=0;
+  var still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function draw(){land.innerHTML=earthPaths(lon,18,100,EARTH_LAND).map(function(d){return d?'<path d="'+d+'"/>':'';}).join('');
+    clouds.innerHTML=earthPaths(lon*1.15+40,18,100,EARTH_CLOUDS).map(function(d){return d?'<path d="'+d+'"/>':'';}).join('');}
+  draw();
+  if(!still)(function loop(t){if(t-last>90){last=t;lon=(lon-0.07+360)%360;if(!document.hidden&&scrollY<520)draw();}requestAnimationFrame(loop);})(0);
+  for(var c=0;c<4;c++){var cl=document.createElement('span');cl.className='cloud';var w=180+R()*260;
+    cl.style.cssText='top:'+(6+R()*30)+'%;left:0;width:'+w+'px;height:'+(w*.32)+'px;--d:'+(80+R()*60)+'s;--dl:'+(-R()*120)+'s';fx.appendChild(cl);}
+  // petits avions : un feu qui clignote et une traînée
+  [[18,-6,-3,48],[34,4,2,70],[8,-3,-2,90]].forEach(function(q,k){var pl=document.createElement('span');pl.className='plane';
+    pl.style.cssText='top:'+q[0]+'vh;--dy:'+q[1]+'vh;--r:'+q[2]+'deg;--d:'+q[3]+'s;--dl:'+(-R()*q[3])+'s';fx.appendChild(pl);});
+  // horizon : lieux du monde au bord de l'eau, avec leur reflet
+  var sk=document.createElement('div');sk.className='skyline';sk.innerHTML=worldSkyline();fx.appendChild(sk);
+  var sea=document.createElement('div');sea.className='sea';
+  var rf=document.createElement('div');rf.className='refl';rf.innerHTML=worldSkyline().replace(/class="(blink|win)"/g,'');sea.appendChild(rf);fx.appendChild(sea);
+  for(var q=0;q<14;q++){var gl=document.createElement('span');gl.className='glint';
+    gl.style.cssText='left:'+(10+R()*80)+'%;bottom:'+(2+R()*20)+'px;width:'+(20+R()*70)+'px;--d:'+(3+R()*4)+'s;--dl:'+(-R()*6)+'s';fx.appendChild(gl);}
+};
+
+
+</script>
+<script src="liste.js"></script>
+<script src="extras.js"></script>
+</body>
+</html>

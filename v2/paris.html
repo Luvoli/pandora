@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark" data-room="paris">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://image.tmdb.org https://tile.openstreetmap.org; connect-src 'self' https://tyzbletpcxdcrzseffyn.supabase.co wss://tyzbletpcxdcrzseffyn.supabase.co https://nominatim.openstreetmap.org https://api.open-meteo.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17122f">
+<title>Pandora</title>
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png?v=2">
+<link rel="manifest" href="../manifest.webmanifest?v=2">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pandora">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22s%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%230d1030%22/%3E%3Cstop%20offset%3D%22.6%22%20stop-color%3D%22%237a3b5e%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e0866b%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2222%22%20fill%3D%22url%28%23s%29%22/%3E%3Cpath%20d%3D%22M36%2090%20L46%2052%20L48%2026%20L50%2010%20L52%2026%20L54%2052%20L64%2090%20Z%20M43%2090%20Q50%2072%2057%2090%20Z%22%20fill%3D%22%23f2c46d%22/%3E%3Crect%20x%3D%2242%22%20y%3D%2250%22%20width%3D%2216%22%20height%3D%224%22%20fill%3D%22%23f2c46d%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="liste.css">
+<link rel="stylesheet" href="extras.css">
+<style>
+#fx{background:linear-gradient(180deg,#0d1030 0%,#2a1b4a 45%,#6d3557 82%,#b0637a 100%)}
+#fx .star{position:absolute;border-radius:50%;background:#fff6e6;animation:tw var(--d) ease-in-out var(--dl) infinite}
+@keyframes tw{0%,100%{opacity:.12}50%{opacity:.9}}
+#fx .moon{position:absolute;right:max(var(--gx),calc((100vw - var(--max))/2 + var(--gx)));top:84px;width:62px;height:62px;border-radius:50%;
+  background:radial-gradient(circle at 38% 38%,#fff9ec,#f5dfb8 60%,#d9b98a);box-shadow:0 0 70px 20px rgba(255,226,170,.18);opacity:.75}
+#fx .bokeh{position:absolute;bottom:-40px;border-radius:50%;background:radial-gradient(circle at 35% 35%,rgba(255,240,210,.9),var(--c) 45%,transparent 70%);
+  opacity:0;animation:up var(--d) linear var(--dl) infinite}
+@keyframes up{0%{transform:translate(0,0);opacity:0}12%{opacity:var(--o)}85%{opacity:var(--o)}100%{transform:translate(var(--dx),-112vh);opacity:0}}
+#fx .city{position:absolute;left:0;right:0;bottom:0;height:118px}
+#fx .city svg{position:absolute;left:0;bottom:0;width:100%;height:100%}
+#fx .beam{position:absolute;bottom:calc(118px - 2px);width:46vw;height:4px;transform-origin:0 50%;
+  background:linear-gradient(90deg,rgba(255,226,160,.55),rgba(255,226,160,0));filter:blur(2px);opacity:.55;animation:beam 9s linear infinite}
+#fx .beam.b2{animation-delay:-4.5s}
+@keyframes beam{0%{transform:rotate(-8deg) scaleX(1)}25%{transform:rotate(-8deg) scaleX(.05)}50%{transform:rotate(-8deg) scaleX(-1)}75%{transform:rotate(-8deg) scaleX(.05)}100%{transform:rotate(-8deg) scaleX(1)}}
+#fx .win{animation:win var(--d) steps(1) var(--dl) infinite}
+@keyframes win{0%,100%{opacity:.9}50%{opacity:.15}}
+
+@media(max-width:899px){#fx .moon{width:46px;height:46px;top:68px;right:20px}}
+</style>
+<script src="../vendor/supabase-2.119.0.js"></script>
+<script src="common.js"></script>
+<script src="names.js"></script>
+<script src="local.js"></script>
+<script src="ui.js"></script>
+</head>
+<body>
+<div id="fx" aria-hidden="true"></div>
+<header class="wrap ph haute"><div><h1>Paris <em>à deux</em></h1><p class="sous"><span class="jauge" aria-hidden="true"><i id="fill"></i></span><span id="count"></span><span id="savestate" class="etat att" aria-live="polite"></span></p></div>
+  <div class="actes"><button type="button" class="bt fort" data-open="weekend"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" stroke-width="2.6"/></svg>Ce week-end ?</button><button type="button" class="bt" data-open="map"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5zM9 4.5v13M15 6.5v13"/></svg>La carte</button><button type="button" class="bt ajout" id="addBtn" aria-label="Ajouter"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Ajouter</span></button></div></header>
+<div class="wrap" id="haut"></div>
+<div class="wrap page">
+  <nav class="som" id="gfilters" aria-label="Catégories"></nav>
+  <div class="tri"><label class="champ"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="q" type="search" placeholder="Un lieu, une envie…" autocomplete="off" aria-label="Rechercher"><button type="button" class="clr" id="qclr" aria-label="Effacer la recherche" hidden>×</button></label><div class="puces" id="filters" role="group" aria-label="Filtrer"></div></div>
+  <main><div id="list"></div><p><button type="button" class="addhere" id="addGroupBtn">Nouvelle catégorie</button></p><div class="removed" id="removed"></div></main>
+</div>
+<footer class="wrap pied"><button type="button" id="expBtn">Sauvegarder la liste</button><button type="button" id="impBtn">Importer une sauvegarde</button><button type="button" id="logoutBtn">Se déconnecter</button><p>Prix en euros et par personne, au tarif jeune quand il existe, vérifiés en novembre 2026 : à revérifier sur le site officiel avant chaque sortie.</p></footer>
+<script id="state" type="application/json">{"v": 1}</script>
+<script>
+window.CFG={
+  listId:"paris",
+  localKey:"paris-a-deux-v2",
+  legacy:{done:"paris-a-deux-v1",removed:"paris-a-deux-removed-v1",groups:"paris-a-deux-removedcats-v1",flag:"paris-a-deux-migrated-v2"},
+  groups:[], /* contenu chargé depuis la base après connexion */
+  tagDefs:{free:{label:"Gratuit pour vous",excl:["pay"]},pay:{label:"Payant",excl:["free"]},out:{label:"Hors Navigo"},resa:{label:"Créneau à réserver"},id:{label:"Pièce d'identité"}},
+  filters:[
+    {id:"all",label:"Tout",test:()=>true},
+    {id:"free",label:"Gratuit pour vous",test:it=>it.tags.includes("free")},
+    {id:"pay",label:"Payant",test:it=>it.tags.includes("pay")},
+  ],
+  groupWordCap:"Catégorie",groupWordArt:"la catégorie",groupWordDe:"de la catégorie",
+  itemWordArt:"une activité",
+  removeGroupLabel:"Retirer la catégorie",
+  addTitle:"Ajouter une activité",addGroupTitle:"Nouvelle catégorie",newGroupLabel:"Nouvelle catégorie…",
+  namePh:"Ex. Musée de Montmartre",newGroupPh:"Ex. Restos à tester",notePh:"Comment y aller, quand y aller, prix…",
+  emptyGroup:"Rien pour l'instant.",
+  reorder:true,groupFilter:true,allGroups:"Tout Paris",
+  extras:{weekend:true,map:"paris"},
+  dates:true,prices:true,pricePh:"Ex. 10 € (-26 ans)",
+};
+CFG.decor=function(){
+/* Décor : étoiles, lumières qui montent, toits de Paris */
+(function(){
+  var fx=document.getElementById('fx'),R=Math.random,NS='http://www.w3.org/2000/svg';
+  for(var i=0;i<44;i++){var s=document.createElement('span');s.className='star';var z=.7+R()*1.8;
+    s.style.cssText='left:'+(R()*100)+'%;top:'+(R()*55)+'%;width:'+z+'px;height:'+z+'px;--d:'+(2+R()*5)+'s;--dl:'+(-R()*7)+'s';fx.appendChild(s);}
+  var cols=['rgba(242,196,109,.7)','rgba(255,143,163,.6)','rgba(255,223,158,.7)'];
+  var nb=innerWidth<640?3:7;
+  for(var k=0;k<nb;k++){var b=document.createElement('span');b.className='bokeh';var z2=3+R()*6;
+    b.style.cssText='left:'+(R()*100)+'%;width:'+z2+'px;height:'+z2+'px;--c:'+cols[k%3]+';--o:'+(.25+R()*.45)+';--d:'+(16+R()*22)+'s;--dl:'+(-R()*38)+'s;--dx:'+(R()*120-60)+'px';fx.appendChild(b);}
+  // ville : deux rangées d'immeubles haussmanniens (toits mansardés, cheminées) + une tour en treillis au loin
+  var city=document.createElement('div');city.className='city';
+  var svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 1000 300');svg.setAttribute('preserveAspectRatio','none');
+  function P(d,fill,op){var p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.setAttribute('fill',fill);if(op)p.setAttribute('opacity',op);svg.appendChild(p);return p;}
+  // tour au loin
+  var tx=570;P('M'+(tx-42)+' 300 L'+(tx-9)+' 130 L'+(tx-4)+' 40 L'+tx+' 8 L'+(tx+4)+' 40 L'+(tx+9)+' 130 L'+(tx+42)+' 300 Z M'+(tx-24)+' 300 Q'+tx+' 236 '+(tx+24)+' 300 Z','#3a2347','.85');
+  var beam1=document.createElement('div'),beam2=document.createElement('div');
+  function row(base,hmin,hmax,fill,windows){
+    var x=0,d='M0 300';
+    while(x<1000){var w=40+R()*70,hh=hmin+R()*(hmax-hmin),top=300-hh,roof=12+R()*14;
+      d+=' L'+x+' '+top+' L'+(x+6)+' '+(top-roof)+' L'+(x+w-6)+' '+(top-roof)+' L'+(x+w)+' '+top;
+      var cx=x+10+R()*(w-24);d+=' L'+(x+w)+' '+top;
+      P('M'+cx+' '+(top-roof+1)+' h6 v-'+(8+R()*8)+' h-6 Z',fill);
+      if(windows){for(var r=0;r<3;r++)for(var c=0;c<Math.floor(w/16);c++){if(R()<.24){var wy=top+10+r*22,wx=x+8+c*16;if(wy>292)continue;
+        var rc=document.createElementNS(NS,'rect');rc.setAttribute('x',wx);rc.setAttribute('y',wy);rc.setAttribute('width',6);rc.setAttribute('height',10);rc.setAttribute('fill','#ffd98a');
+        rc.setAttribute('class','win');rc.setAttribute('style','--d:'+(8+R()*16)+'s;--dl:'+(-R()*20)+'s');windows.push(rc);}}}
+      x+=w;}
+    d+=' L1000 300 Z';var p=P(d,fill);svg.insertBefore(p,svg.lastChild?null:null);
+  }
+  row(0,90,140,'#2b1b3e',null);
+  var wins=[];row(0,40,95,'#160f26',wins);wins.forEach(function(w){svg.appendChild(w);});
+  city.appendChild(svg);fx.appendChild(city);
+  beam1.className='beam';beam2.className='beam b2';beam1.style.left=beam2.style.left=(tx/10)+'%';
+  beam1.style.bottom=beam2.style.bottom='calc(118px * .95)';fx.insertBefore(beam1,city);fx.insertBefore(beam2,city);
+})();
+};
+
+</script>
+<script src="liste.js"></script>
+<script src="extras.js"></script>
+</body>
+</html>
