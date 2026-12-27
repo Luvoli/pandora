@@ -140,7 +140,7 @@
 .ctabs button{flex:none;border:0;background:none;padding:9px 0 7px;font:700 17px/1 var(--f);font-stretch:82%;color:var(--mut);border-bottom:3px solid transparent;white-space:nowrap}
 .ctabs button[aria-selected=true]{color:var(--ink);border-color:#f2c46d}.ctabs sup{font:600 10px var(--body);margin-left:3px;vertical-align:6px}
 @media(min-width:1100px){
-  .cols{display:grid;grid-template-columns:minmax(0,1fr) clamp(420px,36vw,620px);gap:clamp(28px,3vw,56px);align-items:start}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) clamp(420px,37.5vw,660px);gap:clamp(28px,3vw,56px);align-items:start}
   .cols>#cine{order:2;align-self:stretch}
   .cols>#list{border-top:0}
 }
@@ -482,8 +482,8 @@ dialog .sheet{overflow-x:hidden}
 @media(min-width:1100px){#cine .colle{position:sticky;top:calc(var(--top) + 122px);z-index:3;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 22px;padding:4px 14px 12px 18px;border-radius:var(--R);background:var(--pan);box-shadow:0 18px 30px -18px #000}
   #cine .q{min-width:0}#cine .q.large{grid-column:1/-1}
   #cine .bs{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -14px 0 -18px;padding:0 14px 0 18px;scroll-padding:0 18px;scroll-snap-type:x proximity}#cine .bs::-webkit-scrollbar{display:none}#cine .bs.tire{scroll-snap-type:none;cursor:grabbing}#cine .bs.tire .bc{pointer-events:none}
-  #cine .bc{position:relative;flex:none;width:calc(var(--af,120px)/1.5);border:0;background:none;padding:0;color:var(--ink);text-align:left;scroll-snap-align:start}#cine .bc img,#cine .bc .ph{display:grid;place-items:center;place-content:center;width:100%;height:var(--af,120px);padding:0;border-radius:10px;object-fit:cover;background:var(--pan2);font:800 26px var(--f);color:var(--dim);transition:filter .16s}#cine .bc:hover img{filter:brightness(1.12)}
-  #cine .bc b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;height:30px;margin-top:6px;font:600 12.5px/15px var(--f)}#cine .bc:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}#cine .bc .cd{position:absolute;left:5px;top:5px;max-width:calc(100% - 10px);padding:3px 7px;border-radius:7px;font:700 11.5px/1.2 var(--f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#f2c46d;color:#1b1406}#cine .bc .cd.sans{background:rgba(20,16,14,.88);color:var(--ink)}
+  #cine .bc{position:relative;flex:none;width:calc(var(--af,120px)/1.5);height:calc(var(--af,120px) + 56px);display:flex;flex-direction:column;align-items:flex-start;border:0;background:none;padding:0;color:var(--ink);text-align:left;scroll-snap-align:start}#cine .bc img,#cine .bc .ph{flex:none;display:grid;place-items:center;place-content:center;width:100%;height:var(--af,120px);padding:0;border-radius:10px;object-fit:cover;background:var(--pan2);font:800 26px var(--f);color:var(--dim);transition:filter .16s}#cine .bc:hover img{filter:brightness(1.12)}
+  #cine .bc b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-height:32px;margin-top:6px;font:600 13px/16px var(--f)}#cine .bc small{display:block;margin-top:1px;color:var(--or);font:600 12.5px/17px var(--f);white-space:nowrap}#cine .bc:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}#cine .bc .cd{position:absolute;left:5px;top:5px;max-width:calc(100% - 10px);padding:3px 7px;border-radius:7px;font:700 11.5px/1.2 var(--f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#f2c46d;color:#1b1406}#cine .bc .cd.sans{background:rgba(20,16,14,.88);color:var(--ink)}
   #cine .bas{display:flex;gap:16px;margin-top:8px;padding-top:0}#cine .bas .qt{flex:none;width:76px;height:auto;min-height:48px;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px}#cine .bas .qt h2{font-size:15.5px;color:var(--mut)}#cine .bas .qt small{margin-left:6px;font-size:12.5px}#cine .bas .qn button{width:28px;height:24px;border-radius:7px}
   #cine .q.bas .ql{flex:1;min-width:0;grid-auto-rows:52px;--rl:50px;column-gap:14px}@media(max-width:1279px){#cine .q.bas .ql{grid-template-columns:minmax(0,1fr)}}#cine .bas .qf{gap:9px}#cine .bas .qx b{font-size:12.5px;line-height:15px}#cine .bas .qx small{font-size:12px;line-height:15px;margin-top:1px}#cine .bas .qa{width:28px;height:28px}
   #cine .qt{height:42px;display:flex;align-items:center;justify-content:space-between}#cine .qt h2{margin:0;font:750 19px/1 var(--f);font-stretch:88%;white-space:nowrap}#cine .qt small{font:600 13.5px/1 var(--f);color:var(--mut);margin-left:8px}
@@ -972,7 +972,8 @@ function monthLabel(iso){ if(iso.length===4) return iso+' · mois à préciser';
 /* les quatre listes du ciné, sous la même forme : a = ce que le toucher ouvre, p affiche, t titre, b = [couleur, quand], s = où */
 const LISTES={salle:'En salle',rec:'Récents',up:'Bientôt',suites:'Suites'};
 function fiches(k){ const t=today();
-  if(k==='salle') return enSalle().map(({f,o,j})=>({a:'data-cine="'+esc(f.id)+'"',p:o.p,t:o.t,b:[f.k?'seance':'sans',jourLab(j[0])],s:!f.k?'sans carte UGC':j.length>1?j.length+' jours':f.j[j[0]][0].n}));
+  if(k==='salle'){ const L=enSalle(), fin=L.reduce((m,{j})=>j[j.length-1]>m?j[j.length-1]:m,''); // « et + » : il passe encore le dernier jour connu
+    return L.map(({f,o,j})=>({a:'data-cine="'+esc(f.id)+'"',p:o.p,t:o.t,b:[f.k?'seance':'sans',jourLab(j[0])],s:j.length+(j.length>1?' jours':' jour')+(j.length>1&&j[j.length-1]===fin?' et +':'')})); }
   if(k==='rec') return recents().map(([id,o])=>{ const n=Math.round((new Date(t)-new Date(o.d))/864e5); return {a:'data-goto="'+esc(id)+'"',p:o.p,t:o.t,b:['new',n===0?'aujourd’hui':n===1?'hier':'il y a '+n+' j'],s:o.c==='cine'?'au ciné':'en streaming'}; });
   if(k==='suites') return suites().map(p=>{ const di=p.date?dinfo(p.date):null, y=(p.date||'').slice(0,4), pr=di&&p.date<=t; return {a:'data-suite="'+esc(suKey(p))+'"',su:suKey(p),p:p.poster,t:p.title,b:[pr?'dj':'su',pr?'déjà sorti':di?di.day+' '+di.mon+(y!==t.slice(0,4)?' '+y:''):'sans date'],s:''}; });
   const cle=o=>!o.d?'9999':o.d.length===4?o.d+'-13':o.d;
@@ -1094,7 +1095,7 @@ const onStrips=e=>{
   const a=e.target.closest('[data-sarr]'); if(a){ e.stopPropagation(); const sc=a.parentNode.querySelector('.strip'); sc.scrollBy({left:+a.dataset.sarr*Math.max(240,sc.clientWidth*.8),behavior:'smooth'}); return; }
   const sn=e.target.closest('[data-suno]'); if(sn){ e.stopPropagation(); noSuite(sn.dataset.suno); return; }
   const gb=e.target.closest('[data-gl]'); if(gb){ e.stopPropagation(); const b=$('#cine .bs'); b.scrollBy({left:+gb.dataset.gl*Math.floor(b.clientWidth/(b.firstElementChild.offsetWidth+10))*(b.firstElementChild.offsetWidth+10),behavior:'smooth'}); return; }
-  const pb=e.target.closest('[data-pg]'); if(pb){ e.stopPropagation(); const k=pb.closest('[data-q]').dataset.q, d=+pb.dataset.pg; pages[k]=(pages[k]||0)+d; dessinCine(); const q=$(`#cine [data-q="${k}"]`); q.classList.add(d>0?'av':'ar'); const f=q.querySelector(`[data-pg="${d}"]:not(:disabled)`)||q.querySelector('[data-pg]:not(:disabled)'); if(f) f.focus({preventScroll:true}); return; }
+  const pb=e.target.closest('[data-pg]'); if(pb){ e.stopPropagation(); const k=pb.closest('[data-q]').dataset.q, d=+pb.dataset.pg; const q=tourne(k,d), f=q.querySelector(`[data-pg="${d}"]:not(:disabled)`)||q.querySelector('[data-pg]:not(:disabled)'); if(f) f.focus({preventScroll:true}); return; }
   const xb=e.target.closest('[data-extra]'); if(xb){ e.stopPropagation(); const k=xb.dataset.extra; extra=k; render(); $('#cine').querySelector(`[data-extra="${k}"]`).focus({preventScroll:true}); return; }
   const sa=e.target.closest('[data-suadd]'); if(sa){ e.stopPropagation(); addSuite(sa.dataset.suadd); return; }
   const su=e.target.closest('[data-suite]'); if(su){ e.stopPropagation(); openSuite(su.dataset.suite); return; }
@@ -1520,22 +1521,30 @@ wide.addEventListener('change',()=>render());
 const chev=d=>`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d<0?'M10 3 5 8l5 5':'m6 3 5 5-5 5'}"/></svg>`;
 let lignes=3, bas=1; const pages={};
 const tenir=()=>{ if(!wide.matches) return; const c=$('#cine .colle'); if(!c) return; const a=k=>!!c.querySelector('[data-q='+k+']'), mil=a('rec')||a('up');
-  const fixe=k=>20+(a('salle')?84:0)+(mil?44:0)+(a('suites')?52*k+(a('salle')||mil?8:0):0), posee=innerHeight-($('#cine').getBoundingClientRect().top+scrollY)-14, collee=innerHeight-(parseFloat(getComputedStyle(c).top)||200)-14;
-  let h=posee, n=3, k=1; const af=()=>(h-fixe(k)-(mil?53*n:0));
-  if(a('salle')&&mil&&af()<150) h=Math.min(collee,posee+(a('suites')?62:0)); // écran moyen : les Suites, les moins importantes, arrivent dès qu'on descend un peu
-  if(af()<112) h=collee; if(af()<112) n=2; // petit écran : tout est entier une fois la page descendue
-  while(mil&&n<7&&af()-53>=(a('salle')?176:0)) n++; while(a('suites')&&k<4&&af()-52>=(a('salle')?204:0)) k++;
-  $('#cine').style.setProperty('--af',Math.round(Math.max(96,Math.min(216,af())))+'px'); if(n!==lignes||k!==bas){ lignes=n; bas=k; dessinCine(); } defile(); };
+  const S=a('salle'), haut=$('#cine').getBoundingClientRect().top+scrollY, collee=innerHeight-(parseFloat(getComputedStyle(c).top)||200)-14, fixe=k=>20+(S?104:0)+(mil?44:0)+(a('suites')?52*k+(S||mil?8:0):0);
+  /* hauteur des affiches : la carte remplit l'écran une fois la page descendue ; tout en haut de la page, Récents et Bientôt restent visibles (au pire un bout de la dernière ligne dépasse) */
+  const af=(n,k)=>Math.min(collee-fixe(k)-(mil?53*n:0),S&&mil?Math.max(150,innerHeight+24-haut-150-53*n):9999); let n=3, k=1;
+  if(af(n,k)<112) n=2; while(mil&&n<7&&af(n+1,k)>=(S?176:0)) n++; while(a('suites')&&k<4&&af(n,k+1)>=(S?204:0)) k++;
+  $('#cine').style.setProperty('--af',Math.round(Math.max(96,Math.min(216,af(n,k))))+'px'); if(n!==lignes||k!==bas){ lignes=n; bas=k; dessinCine(); } defile(); };
 const fleches=(g,d,t,r)=>`<span class="qn"><button type="button" ${r}="-1"${g?'':' disabled'} aria-label="${t} : précédents">${chev(-1)}</button><button type="button" ${r}="1"${d?'':' disabled'} aria-label="${t} : suivants">${chev(1)}</button></span>`;
 /* la grande bande : on la fait glisser au doigt, à la molette de côté, avec les flèches ou en la tirant à la souris */
 const defile=()=>{ const b=$('#cine .bs'); if(!b) return; const B=b.closest('.q').querySelectorAll('[data-gl]'); if(!B.length) return; B[0].disabled=b.scrollLeft<4; B[1].disabled=b.scrollLeft+b.clientWidth>=b.scrollWidth-4; };
-function salleHtml(L){ return `<section class="q large" data-q="salle" aria-label="En salle en ce moment"><div class="qt"><h2>En salle en ce moment<small>${L.length}</small></h2>${fleches(0,1,'En salle','data-gl')}</div><div class="strip bs">${L.map(x=>`<button type="button" class="bc" ${x.a} title="${esc(x.t)}">${affi(x)}<span class="cd ${x.b[0]}">${esc(x.b[1])}</span><b>${esc(x.t)}</b></button>`).join('')}</div></section>`; }
+function salleHtml(L){ return `<section class="q large" data-q="salle" aria-label="En salle en ce moment"><div class="qt"><h2>En salle en ce moment<small>${L.length}</small></h2>${fleches(0,1,'En salle','data-gl')}</div><div class="strip bs">${L.map(x=>`<button type="button" class="bc" ${x.a} title="${esc(x.t)}">${affi(x)}<span class="cd ${x.b[0]}">${esc(x.b[1])}</span><b>${esc(x.t)}</b><small>${esc(x.s)}</small></button>`).join('')}</div></section>`; }
 function carreHtml(k,L,large){ const col=k==='suites'?(innerWidth>=1280?2:1):large?2:1, n=(k==='suites'?bas:lignes)*col, P=Math.max(1,Math.ceil(L.length/n)), pg=pages[k]=Math.max(0,Math.min(pages[k]||0,P-1)), t=LISTES[k];
   return `<section class="q${large?' large':''}${k==='suites'?' bas':''}" data-q="${k}" aria-label="${t}"><div class="qt"><h2>${t}<small>${L.length}</small></h2>${P>1?fleches(pg,pg<P-1,t,'data-pg'):''}</div><div class="ql">`
     +L.slice(pg*n,pg*n+n).map(x=>`<div class="qr"><button type="button" class="qf" ${x.a} title="${esc(x.t)}">${affi(x)}<span class="qx"><b>${esc(x.t)}</b><small><i class="${x.b[0]}">${esc(x.b[1])}</i>${x.s?' · '+esc(x.s):''}</small></span></button>${x.su?`<button type="button" class="qno" data-suno="${esc(x.su)}" aria-label="Ne plus proposer ${esc(x.t)}">✕</button><button type="button" class="qa" data-suadd="${esc(x.su)}"${suAdding.has(x.su)?' disabled':''} aria-label="Ajouter ${esc(x.t)} à la liste"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button>`:''}</div>`).join('')+`</div></section>`; }
 let pellOk=false; function pellicule(){ if(pellOk||!items.size) return; const L=[...items.values()].filter(o=>/^\/[\w-]+\.(jpg|png)$/.test(o.p||'')).sort(()=>Math.random()-.5).slice(0,wide.matches?18:9); if(L.length<6) return; pellOk=true;
   $('#pell').innerHTML='<div>'+L.map(o=>'<img src="https://image.tmdb.org/t/p/w185'+esc(o.p)+'" alt="" decoding="async">').join('')+'</div>'; }
 const dessinCine=()=>swapHtml($('#cine'),cineHtml(st.cat==='all'&&st.status==='todo'&&!norm(st.q.trim()))); addEventListener('resize',tenir);
+const tourne=(k,d)=>{ pages[k]=(pages[k]||0)+d; dessinCine(); const q=$(`#cine [data-q="${k}"]`); q.classList.add(d>0?'av':'ar'); return q; };
+/* Récents, Bientôt, Suites : un balayage de côté (pavé tactile ou doigt) = une page, comme la flèche ; l'élan du pavé n'en tourne pas une deuxième */
+{ const c=$('#cine'); let cumul=0, pris=false, avant=0, dernier=0, t=null;
+  const va=(e,d)=>{ const q=e.target.closest('#cine .colle [data-q]'), b=q&&q.querySelector(`[data-pg="${d}"]`); if(b&&!b.disabled) tourne(q.dataset.q,d); };
+  c.addEventListener('wheel',e=>{ if(!wide.matches||Math.abs(e.deltaX)<=Math.abs(e.deltaY)||!e.target.closest('.colle [data-q]')||e.target.closest('.bs')) return; e.preventDefault();
+    const n=performance.now(), v=e.deltaX*(e.deltaMode?18:1), f=Math.abs(v); if(n-dernier>150||(pris&&f>14&&f>avant*1.9)||cumul*v<0){ cumul=0; pris=false; } dernier=n; avant=f; if(pris) return;
+    cumul+=v; if(Math.abs(cumul)>=36){ pris=true; va(e,cumul>0?1:-1); } },{passive:false});
+  c.addEventListener('touchstart',e=>{ t=wide.matches&&e.touches.length===1&&!e.target.closest('.bs')?[e.touches[0].clientX,e.touches[0].clientY]:null; },{passive:true});
+  c.addEventListener('touchend',e=>{ if(!t) return; const x=e.changedTouches[0].clientX-t[0], y=e.changedTouches[0].clientY-t[1]; t=null; if(Math.abs(x)>45&&Math.abs(x)>Math.abs(y)*1.6) va(e,x<0?1:-1); },{passive:true}); }
 { const c=$('#cine'); let d=null; c.addEventListener('scroll',e=>{ if(e.target.classList.contains('bs')) defile(); },{capture:true,passive:true});
   c.addEventListener('pointerdown',e=>{ const b=e.target.closest('.bs'); d=b&&e.pointerType==='mouse'&&e.button===0?{b,x:e.clientX,s:b.scrollLeft,m:0}:null; });
   addEventListener('pointermove',e=>{ if(!d) return; if(!e.buttons){ d=null; return; } const v=e.clientX-d.x; if(Math.abs(v)>6) d.m=1; if(d.m){ d.b.classList.add('tire'); d.b.scrollLeft=d.s-v; } });

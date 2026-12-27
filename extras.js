@@ -210,14 +210,15 @@ const head = (t, sub) => `<div class="xhead"><h2>${t}</h2><button type="button" 
 const trips = () => { const st = S(); if (!Array.isArray(st.trips)) st.trips = []; return st.trips; };
 function nextTrip(){ const t = todayIso(), G = liveGroups();
   return trips().filter(x => x.to >= t && G.some(g => g.id === x.g)).sort((a, b) => a.from.localeCompare(b.from))[0] || null; }
-X.sumExtra = () => { const n = nextTrip(); if (!n) return { next:null }; const g = liveGroups().find(x => x.id === n.g); return { next:{ t:g ? g.t : "", flag:g ? g.flag : "", from:n.from, to:n.to } }; };
+X.sumExtra = () => { const n = nextTrip(); if (!n) return { next:null }; const g = liveGroups().find(x => x.id === n.g); return { next:{ t:g ? g.t : "", flag:g ? g.flag : "", from:n.from, to:n.to }, ...rappels() }; };
 function cdHtml(){
   const n = nextTrip(), t = todayIso();
   if (!n) return "";
   const g = liveGroups().find(x => x.id === n.g) || { t:"?", flag:"" }, d = days(t, n.from), len = days(n.from, n.to) + 1;
   const big = d > 0 ? `<span class="cdn" data-n="${d}">${d}</span><span class="cdu">jour${d > 1 ? "s" : ""}</span>` : `<span class="cdn">J${days(n.from, t) + 1}</span><span class="cdu">sur ${len}</span>`;
+  const r1 = resas(n).find(x => !x.ok && !x.fini && x.o < Date.now() + 30 * 864e5), rz = r1 ? "À réserver : " + r1.t + ", " + quandResa(r1) : "";
   const lab = d > 1 ? "avant de partir" : d === 1 ? "c'est demain !" : d === 0 ? "c'est aujourd'hui ! Bon voyage" : "vous y êtes, profitez !";
-  return `<div class="cd" data-open="trip" role="button" tabindex="0"><span class="cdf">${esc(g.flag)}</span><div class="cdt"><small>Prochain voyage</small><b>${esc(g.t)}</b><em>du ${frDate(n.from)} au ${frDate(n.to, true)}</em></div><div class="cdc">${big}<small>${lab}</small></div></div>`;
+  return `<div class="cd" data-open="trip" role="button" tabindex="0"><span class="cdf">${esc(g.flag)}</span><div class="cdt"><small>Prochain voyage</small><b>${esc(g.t)}</b><em>du ${frDate(n.from)} au ${frDate(n.to, true)}</em>${rz ? `<em class="cdr">${esc(rz)}</em>` : ""}</div><div class="cdc">${big}<small>${lab}</small></div></div>`;
 }
 function drawCd(){ const c = $("#xcd"); if (c){ c.innerHTML = cdHtml(); c.hidden = !c.innerHTML; } }
 function openTrips(){
@@ -235,9 +236,44 @@ function openTrips(){
     if (b.dataset.x === "add"){ const g = $("#trG").value, f = $("#trF").value, to = $("#trT").value || f;
       if (!g || !f){ $("#trMsg").textContent = "Choisis au moins la date de départ."; return; }
       if (to < f){ $("#trMsg").textContent = "Le retour est avant le départ."; return; }
-      trips().push({ id:Date.now().toString(36), g, from:f, to }); A().commit(); drawCd(); openTrips(); A().toast("Voyage ajouté"); if (window.UI) UI.fait("a ajouté un voyage"); } };
+      trips().push({ id:Date.now().toString(36), g, from:f, to }); A().commit(); drawCd(); openTrips(); const nr = resas(trips()[trips().length - 1]).length; A().toast(nr ? "Voyage ajouté, avec " + nr + " rappel" + (nr > 1 ? "s" : "") + " de réservation" : "Voyage ajouté"); if (window.UI) UI.fait("a ajouté un voyage"); } };
   sh.querySelector("#trF").addEventListener("change", e => { const r = sh.querySelector("#trT"); r.min = e.target.value; if (!r.value || r.value < e.target.value) r.value = e.target.value; });
   open(o);
+}
+
+/* ---------- à réserver à l'avance ----------
+   Les règles viennent de la base (seed.resa) : n = lieu, t = nom court, z = fuseau, r = la règle en mots, et le calcul :
+   k « mois » (m mois avant ; j = jour du mois, sinon le même jour ; f = dernier jour, 31 = fin du mois), « jours » (d jours avant), « lundi » (premier lundi à partir de d jours avant), « tot » (simple conseil, d jours avant). h = heure sur place, absente si elle n'est pas connue.
+   Rien n'est calculé sans dates dans « Nos voyages ». La liste part dans summary.resa, lue par supabase/rappels.sql pour prévenir. */
+const decal = (z, t) => { const p = {}; new Intl.DateTimeFormat("en-CA", { timeZone:z, hourCycle:"h23", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit" }).formatToParts(t).forEach(x => p[x.type] = +x.value); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(t / 6e4) * 6e4; };
+const instant = (y, m, d, h, z) => { const [H, M] = (h || "12:00").split(":"), u = Date.UTC(y, m, d, +H, +M); return u - decal(z, u - decal(z, u)); };
+const finMois = (y, m) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+X.ouverture = (r, v) => { // v = jour de la visite, AAAA-MM-JJ → { o, f } en millisecondes
+  const [y, m, d] = v.split("-").map(Number), z = r.z || "Europe/Paris";
+  if (r.k === "mois"){ const a = new Date(Date.UTC(y, m - 1 - r.m, 1)), Y = a.getUTCFullYear(), M = a.getUTCMonth(), fin = finMois(Y, M); return { o:instant(Y, M, Math.min(r.j || d, fin), r.h, z), f:r.f ? instant(Y, M, Math.min(r.f, fin), "23:59", z) : null }; }
+  const a = new Date(Date.UTC(y, m - 1, d - r.d)); if (r.k === "lundi") a.setUTCDate(a.getUTCDate() + (8 - a.getUTCDay()) % 7);
+  return { o:instant(a.getUTCFullYear(), a.getUTCMonth(), a.getUTCDate(), r.h, z), f:null }; };
+const resas = tr => { const g = liveGroups().find(x => x.id === tr.g), R = g && g.seed && Array.isArray(g.seed.resa) ? g.seed.resa : []; if (!R.length) return [];
+  const st = S(), its = liveItems().filter(it => it.g === g.id && !st.done[it.id]), ck = (st.chk || {})[g.id] || {}, len = days(tr.from, tr.to) + 1, now = Date.now();
+  return R.map(r => { const it = its.find(i => i.id === r.n); if (!it) return null; const n = A().jourDe(g, it), v = new Date(tr.from + "T12:00"); if (n > 0 && n <= len) v.setDate(v.getDate() + n - 1);
+    const jour = v.getFullYear() + "-" + String(v.getMonth() + 1).padStart(2, "0") + "-" + String(v.getDate()).padStart(2, "0"), q = X.ouverture(r, jour), k = "r:" + tr.id + ":" + r.n;
+    return { ...r, ...q, key:k, v:jour, ok:!!ck[k], fini:!!q.f && q.f < now }; }).filter(Boolean).sort((a, b) => a.o - b.o); };
+const heure = t => { const d = new Date(t), m = d.getMinutes(); return d.getHours() + " h" + (m ? " " + String(m).padStart(2, "0") : ""); }, jourH = t => new Date(t).toLocaleDateString("fr-FR", { day:"numeric", month:"long" }).replace(/^1 /, "1er ");
+const quandResa = r => { const now = Date.now(); if (r.k === "tot") return r.o <= now ? "à faire maintenant" : "à faire vers le " + jourH(r.o); if (r.fini) return "inscriptions finies le " + jourH(r.f);
+  if (r.o <= now) return r.f ? "ouvert jusqu'au " + jourH(r.f) : "ouvert depuis le " + jourH(r.o); return "le " + jourH(r.o) + (r.h ? " à " + heure(r.o) : "") + (r.f ? ", jusqu'au " + jourH(r.f) : ""); };
+const rappels = () => { const t = todayIso(), L = trips().filter(x => x.to >= t).flatMap(x => resas(x).filter(r => !r.ok).map(r => ({ k:x.id + ":" + r.n, t:r.t, o:r.o, f:r.f, h:r.h ? 1 : 0, s:r.k === "tot" ? 1 : 0 }))); return L.length ? { resa:L } : {}; };
+const OPENRES = new Set();
+function resaExtra(g, sec){
+  const R = (g.seed && g.seed.resa) || []; if (!R.length) return; const t = todayIso(), st = S(), tr = trips().filter(x => x.g === g.id && x.to >= t).sort((a, b) => a.from.localeCompare(b.from))[0];
+  const ids = new Set(liveItems().filter(it => it.g === g.id && !st.done[it.id]).map(it => it.id)), L = tr ? resas(tr) : R.filter(r => ids.has(r.n)); if (!L.length) return;
+  const suiv = tr && L.find(r => !r.ok && !r.fini), d = document.createElement("details"); d.className = "xchk xres"; if (OPENRES.has(g.id)) d.open = true;
+  d.addEventListener("toggle", () => { d.open ? OPENRES.add(g.id) : OPENRES.delete(g.id); });
+  d.innerHTML = `<summary><span>À réserver à l'avance</span><em class="${suiv && suiv.o < Date.now() + 7 * 864e5 ? "old" : ""}">${!tr ? "rappels dès que vos dates sont mises" : suiv ? esc(suiv.t + " : " + quandResa(suiv)) : "tout est réservé"}</em><small>${tr ? L.filter(r => r.ok).length + "/" : ""}${L.length}</small></summary>
+    <div class="xchkb"><p class="xwarn">${tr ? `Dates calculées pour votre voyage du ${frDate(tr.from)} au ${frDate(tr.to, true)}, à l'heure de Paris. Vous êtes prévenus la veille et à l'ouverture.` : `Mettez vos dates dans « Nos voyages » : le jour et l'heure de chaque réservation seront calculés ici, et vous serez prévenus.`} Les règles changent : vérifiez sur le site officiel.</p>
+      <ul>${L.map(r => { const lx = window.UI ? UI.lieu("monde", r.n) : {}, u = r.u || lx.u, txt = `<span>${esc(r.t)}${tr ? `<small class="${r.ok ? "" : "q"}">${esc(quandResa(r))}</small>` : ""}<small>${esc(r.r)}${tr ? " Visite le " + frDate(r.v) + "." : ""}</small></span>`;
+        return `<li${r.ok ? ' class="ok"' : ""}><label>${tr ? `<input type="checkbox" data-rs="${esc(r.key)}"${r.ok ? " checked" : ""}>` : ""}${txt}</label>${/^https:\/\//.test(u || "") ? `<a href="${esc(u)}" target="_blank" rel="noopener">site officiel ↗</a>` : ""}</li>`; }).join("")}</ul></div>`;
+  d.addEventListener("change", e => { const c = e.target.closest("[data-rs]"); if (!c) return; const s = S(), m = (s.chk[g.id] = s.chk[g.id] || {}); if (c.checked) m[c.dataset.rs] = 1; else delete m[c.dataset.rs]; A().commit(); drawCd(); });
+  sec.appendChild(d);
 }
 
 /* ---------- checklist « Avant de partir » par pays ---------- */
@@ -265,6 +301,7 @@ X.groupExtra = (g, sec) => {
     </div>`;
   d.addEventListener("change", e => { const c = e.target.closest("[data-ck]"); if (!c) return; const m = st.chk[g.id] = st.chk[g.id] || {}; if (c.checked) m[c.dataset.ck] = 1; else delete m[c.dataset.ck]; A().commit(); });
   sec.appendChild(d);
+  resaExtra(g, sec);
   budgetExtra(g, sec);
 };
 

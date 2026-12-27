@@ -634,7 +634,7 @@ function start(){
   if (window.UI) UI.pret(g => { const go = () => { if (g.n) openItemModal(null, null, g.n); else if (g.id) window.__app.reveal(g.id); else if (g.a) { const b = document.querySelector('[data-open="' + (g.a === "week" ? "weekend" : g.a) + '"]'); if (b) b.click(); } };
     if (loaded) go(); else { let n = 0; const i = setInterval(() => { if (loaded || (++n > 40 && g.id)) { clearInterval(i); go(); } else if (n > 80) clearInterval(i); }, 100); } });
 }
-window.__app = { get state(){ return state; }, render, groups, allItems, publishNow, commit, toast, C, LIST_ID,
+window.__app = { get state(){ return state; }, render, groups, allItems, jourDe, publishNow, commit, toast, C, LIST_ID,
   get view(){ return view; },
   reveal(id){ const it = allItems().find(x => x.id === id); if (!it) return; Q = ""; const qi = document.getElementById("q"); if (qi) qi.value = ""; const qc = document.getElementById("qclr"); if (qc) qc.hidden = true;
     view = state.done[id] ? "done" : "todo"; FOLDED.delete(it.g); if (VSEL[it.g]) VSEL[it.g].clear(); if (C.groupFilter) ui.g = "all"; render();

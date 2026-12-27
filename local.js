@@ -37,6 +37,8 @@ window.LOC = (() => {
       if (!s || reg || !navigator.serviceWorker) return; reg = true;
       navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'maj') pill(); });
       navigator.serviceWorker.register('sw.js').catch(() => {});
+      /* l'aperçu « v2 » n'existe plus : on retire ce qu'il avait gardé sur l'appareil */
+      if (navigator.serviceWorker.getRegistrations) navigator.serviceWorker.getRegistrations().then(L => L.forEach(r => { if (r.scope.endsWith('/v2/')) r.unregister(); })).catch(() => {}); if (window.caches) caches.delete('pandora-v2').catch(() => {});
     }),
     /* hors ligne : on recharge dès que le réseau revient */
     retry: () => { if (back) return; back = true;

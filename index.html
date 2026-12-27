@@ -193,7 +193,7 @@ body.boot #porte{visibility:hidden}
     </nav>
     <section class="bande" id="ajouts" hidden aria-labelledby="ajT"><header><h2 id="ajT">Derniers ajouts</h2></header><div class="file"></div></section>
   </main>
-  <footer class="wrap pied"><button type="button" id="nfBtn">Notifications</button><button type="button" id="logout">Se déconnecter</button><p id="who"></p></footer>
+  <footer class="wrap pied"><button type="button" id="nfBtn">Notifications</button><a class="essai" href="balles.html">Voir les balles (page d’essai)</a><button type="button" id="logout">Se déconnecter</button><p id="who"></p></footer>
 </div>
 <dialog id="boiteDlg" aria-labelledby="bxT"><div class="sheet"><button type="button" class="bx" data-x aria-label="Fermer">×</button><div class="poke" id="poke" aria-hidden="true"><svg viewBox="0 0 240 150"><defs>
 <radialGradient id="pR" cx="36%" cy="22%" r="86%"><stop offset="0" stop-color="#ff7a6e"/><stop offset=".34" stop-color="#ee3b3b"/><stop offset=".76" stop-color="#c81f2e"/><stop offset="1" stop-color="#8a1022"/></radialGradient>
@@ -223,6 +223,7 @@ body.boot #porte{visibility:hidden}
     <label><input type="checkbox" value="demain" checked><span>Ça sort demain<small>La veille, à 18 h</small></span></label>
     <label><input type="checkbox" value="ajout" checked><span>Nouvel ajout<small>L’autre a ajouté un titre pour toi</small></span></label>
     <label><input type="checkbox" value="suite" checked><span>Suite annoncée<small>Nouvelle saison ou nouveau film d’une saga</small></span></label>
+    <label><input type="checkbox" value="resa" checked><span>À réserver pour un voyage<small>La veille et à l’ouverture des billets</small></span></label>
   </div>
   <button type="button" class="bt fort" id="nfGo">Activer sur cet appareil</button>
   <div class="row"><button type="button" class="bt nu" id="nfOff" hidden>Désactiver</button><span></span><button type="button" class="bt nu" id="nfX">Fermer</button></div></div></dialog>
@@ -245,7 +246,7 @@ function tsRender(){ if (!window.turnstile || tsId !== null || !$('#ts')) return
   tsId = window.turnstile.render('#ts', { sitekey:TS_KEY, language:'fr', appearance:'interaction-only', callback:t => { tsToken = t; }, 'expired-callback':() => { tsToken = ''; }, 'error-callback':() => { tsToken = ''; } }); }
 function tsReset(){ tsToken = ''; if (window.turnstile && tsId !== null) window.turnstile.reset(tsId); }
 /* page demandée avant connexion : gardée dans l'onglet (jamais dans l'adresse) */
-const nextPage = () => { try { const n = sessionStorage.getItem('pandora:next') || ''; return /^(watchlist|paris|monde|table)\.html$/.test(n) ? n : ''; } catch (e) { return ''; } };
+const nextPage = () => { try { const n = sessionStorage.getItem('pandora:next') || ''; return /^(watchlist|paris|monde|table|balles)\.html$/.test(n) ? n : ''; } catch (e) { return ''; } };
 if (location.search) history.replaceState(null, '', location.pathname);
 
 /* ---------- données : la copie de l'appareil d'abord, puis la base, puis en direct ---------- */
@@ -420,7 +421,7 @@ function show(session, ev){
   const on = !!session; document.body.classList.remove('boot'); $('#porte').hidden = on; $('#auth').hidden = on; $('#chez').hidden = !on;
   if (!on) { dedans = false; clearTimeout(uT); UN = []; LOTS = []; for (const k in PH) delete PH[k]; D.items = new Map(); D.paris = D.monde = D.table = D.seances = D.soiree = null; document.querySelectorAll('dialog[open]').forEach(d => d.close()); ['#une .uv', '#une .ud', '#agenda .ag', '#salle .file', '#ajouts .file', '#soir', '#lots', '#who'].forEach(s => { $(s).innerHTML = ''; $(s)._h = ''; }); if (chan) { sb.removeChannel(chan); chan = null; } NAMES.s = NAMES.w = NAMES.me = ''; UI.demonter(); document.title = 'Pandora'; tsRender(); return; }
   const nx = nextPage(); if (nx) { try { sessionStorage.removeItem('pandora:next'); } catch (e) {} location.replace(nx); return; }
-  $('#who').textContent = 'Connecté : ' + (session.user.email || ''); dedans = true; UI.monter(); if (ev === 'quick') return; if (ev === 'TOKEN_REFRESHED' || ev === 'USER_UPDATED') return; charge(); loadNames(sb).then(soiree); setTimeout(nfSoiree,4000); }
+  $('#who').textContent = 'Connecté : ' + (session.user.email || ''); dedans = true; UI.monter(); if (ev === 'quick') return; if (ev === 'TOKEN_REFRESHED' || ev === 'USER_UPDATED') return; charge(); loadNames(sb).then(soiree); setTimeout(nfNeuf,4000); }
 if (!sb) { document.body.insertAdjacentHTML('beforeend', '<p style="text-align:center">Impossible de charger le service (connexion internet ?).</p>'); document.body.classList.remove('boot'); return; }
 /* déjà connecté sur cet appareil : l'accueil s'affiche tout de suite, la session est vérifiée juste après */
 if (LOC.uid()) { let em = ''; try { em = JSON.parse(localStorage.getItem('sb-tyzbletpcxdcrzseffyn-auth-token')).user.email || ''; } catch (e) {} show({ user:{ email:em } }, 'quick'); quickNames(); copie(); dessine(); }
@@ -449,10 +450,10 @@ async function nfState(){
     if(k) nfK().forEach(x=>x.checked=k.includes(x.value)); else nfSub=null;
     nfShow(nfSub?'Activées sur cet appareil. Décoche ce que tu ne veux pas.':'Choisis ce que tu veux recevoir sur cet appareil.',!!nfSub);
   }catch(e){ nfShow('Impossible de vérifier pour l’instant. Réessaie avec du réseau.',false,false); } }
-/* appareils inscrits avant l'arrivée de « Soirée proposée » : le choix est ajouté une seule fois, on peut le décocher ensuite */
-async function nfSoiree(){ const K='pandora:nf-soiree'; try{ if(localStorage.getItem(K)||!window.Notification||Notification.permission!=='granted'||!navigator.serviceWorker) return;
+/* appareils inscrits avant l'arrivée d'une nouvelle sorte : elle est ajoutée une seule fois, on peut la décocher ensuite */
+async function nfNeuf(){ try{ const N=[['soiree','pandora:nf-soiree'],['resa','pandora:nf-resa']].filter(x=>!localStorage.getItem(x[1])); if(!N.length||!window.Notification||Notification.permission!=='granted'||!navigator.serviceWorker) return;
   const r=await navigator.serviceWorker.getRegistration('./'), s=r&&await r.pushManager.getSubscription(); if(!s) return; const k=await nfCall('push_mine',{e:s.endpoint}); if(!k) return;
-  if(!k.includes('soiree')){ const j=nfKeys(s); j.k=[...k,'soiree']; await nfCall('push_save',j); } localStorage.setItem(K,'1'); }catch(e){} }
+  const plus=N.map(x=>x[0]).filter(x=>!k.includes(x)); if(plus.length){ const j=nfKeys(s); j.k=[...k,...plus]; await nfCall('push_save',j); } N.forEach(x=>localStorage.setItem(x[1],'1')); }catch(e){} }
 $('#nfBtn').onclick=()=>{ $('#nf').showModal(); nfState(); };
 $('#nfX').onclick=()=>$('#nf').close();
 $('#nf').addEventListener('click',e=>{ if(e.target===$('#nf')) $('#nf').close(); });
