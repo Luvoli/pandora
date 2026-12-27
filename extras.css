@@ -177,6 +177,10 @@
 /* Avant que ça parte */
 #avant{gap:12px;min-width:0}
 .avh{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap}
+.avann{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 15px;border-radius:99px;border:1.5px solid rgba(239,232,220,.3);background:transparent;color:var(--ink);font:600 .9rem var(--body)}
+.avann i{font-style:normal;opacity:.65;font-size:.8em}.avann span{transition:transform .2s}.avann[aria-expanded="true"] span{transform:rotate(180deg)}
+.avn{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.avc.sm{flex-basis:min(236px,70vw);padding:12px 14px}.avc.sm h3{font-size:1.12rem}
 .avtabs{display:flex;gap:6px}
 .avtabs button{padding:7px 13px;border-radius:99px;border:1px solid var(--line);background:var(--glass2);font-size:.84rem}
 .avtabs button[aria-pressed="true"]{background:linear-gradient(135deg,var(--gold2),var(--gold) 55%,#e9a65a);border-color:transparent;color:#2a1730}
@@ -195,7 +199,6 @@
 .ava{display:flex;align-items:center;gap:14px;margin-top:auto;padding-top:8px}
 .ava button{border-radius:99px;padding:8px 14px;font-size:.84rem;border:1px solid var(--line);background:transparent}
 .ava .avadd{background:linear-gradient(135deg,var(--gold2),var(--gold) 55%,#e9a65a);border-color:transparent;color:#2a1730}
-.ava .avin{color:var(--gold2);border-color:rgba(242,196,109,.35)}
 .ava a{color:var(--ink);font-size:.84rem;font-weight:600;text-underline-offset:3px;padding:8px 0}
 .avmore{flex:none;display:flex;align-items:center}
 .avmore button{border:1px dashed var(--line);background:transparent;border-radius:16px;padding:22px 18px;max-width:150px}

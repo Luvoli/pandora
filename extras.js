@@ -374,9 +374,10 @@ X.initMore = (add, c, tb) => {
   if (c.countdown){ add(`<button type="button" class="xbtn" data-open="trip">✈️ Nos voyages</button>`); const d = document.createElement("div"); d.id = "xcd"; tb.after(d); setTimeout(drawCd, 0); }
 };
 X.openMore = k => { if (k === "world") openWorld(); else if (k === "trip") openTrips(); };
-/* ---------- « Avant que ça parte » : ce qui se passe en ce moment et bientôt (liste « avant », remplie chaque jour) ---------- */
+/* ---------- « Avant que ça parte » : en haut, ce qu'on a choisi et qui a une date ;
+   dessous, repliées, les annonces de la veille (liste « avant », remplie chaque jour) à ajouter si on veut ---------- */
 const KIND = (window.CFG && CFG.listId) || "";
-let AV = null, avTab = "now", avAll = false, avBusy = false;
+let AV = null, avTab = "now", avAll = false, avOpen = false, avBusy = false;
 const AVK = { pop:["🛍","Pop-up"], expo:["🖼","Expo"], conv:["🎪","Convention"], concert:["🎵","Concert"], cine:["🎬","Séance"], food:["🍔","Collab"], cafe:["☕","Café"], even:["🎉","Événement"] };
 const AVG = { pop:"Boutiques manga & Japon", food:"Boutiques manga & Japon", cafe:"Boutiques manga & Japon", expo:"Musées" };
 const avIso = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
@@ -386,40 +387,65 @@ const avNorm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0
 const avState = s => s && Array.isArray(s.L) ? { ...s, no: s.no && typeof s.no === "object" ? s.no : {} } : null;
 const avLeft = (e, t) => { if (e.d > t){ const n = avGap(t, e.d); return n === 1 ? "Demain" : n <= 21 ? "Dans " + n + " jours" : (e.f && e.f !== e.d ? "Dès le " : "Le ") + avDay(e.d); }
   if (!e.f) return "Fin pas annoncée"; const n = avGap(t, e.f); return n === 0 ? "Dernier jour !" : n === 1 ? "Finit demain" : n <= 21 ? "Plus que " + n + " jours" : "Jusqu'au " + avDay(e.f); };
-const avWhen = (e, t) => !e.f ? "Depuis le " + avDay(e.d) : e.f === e.d ? "Le " + avDay(e.d) : e.d > t ? "Du " + avDay(e.d) + " au " + avDay(e.f) : "Jusqu'au " + avDay(e.f);
+const avWhen = (e, t) => e.f && e.f < t ? "Terminé" : !e.f ? (e.d > t ? "À partir du " : "Depuis le ") + avDay(e.d) : e.f === e.d ? "Le " + avDay(e.d) : e.d > t ? "Du " + avDay(e.d) + " au " + avDay(e.f) : "Jusqu'au " + avDay(e.f);
 const avMine = e => { const k = avNorm(e.n); return A().allItems().find(it => it.id === "av" + e.id || (k.length > 5 && avNorm(it.n) === k)); };
+const AVM = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"];
+/* dates d'une fiche : tapées à la main, sinon celles de la veille (à jour si c'est prolongé), sinon les siennes, sinon « jusqu'au 3 janvier 2027 » dans la note */
+X.dates = it => {
+  if (it.dm) return it.d || it.f ? { d:it.d, f:it.f } : null;
+  const k = avNorm(it.n), e = AV && AV.L.find(e => it.id === "av" + e.id || (k.length > 5 && avNorm(e.n) === k)); if (e) return { d:e.d, f:e.f, e };
+  if (it.d || it.f) return { d:it.d, f:it.f };
+  const m = /jusqu au (\d{1,2})(?:er)? ([a-z]+) (20\d\d)/.exec(avNorm(it.n + " " + it.note)), i = m ? AVM.indexOf(m[2]) : -1;
+  return i < 0 || +m[1] < 1 || +m[1] > 31 ? null : { d:"", f:m[3] + "-" + String(i + 1).padStart(2, "0") + "-" + m[1].padStart(2, "0") };
+};
+X.when = it => { const w = X.dates(it); return w ? avWhen(w, avIso()) : ""; };
+const avLink = u => /^https:\/\//.test(u || "") ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">Infos ↗</a>` : "";
+const avPill = (e, t) => { const end = e.d > t ? e.d : e.f, n = end ? avGap(t, end) : 99; return `<span class="avd${e.d <= t && n <= 3 ? " hot" : n <= 14 ? " warm" : ""}">${avLeft(e, t)}</span>`; };
 function avant(){
-  if (KIND !== "paris" || !AV) return; const t = avIso(), st = S();
-  const L = AV.L.filter(e => { if (AV.no[e.id] || (e.f && e.f < t)) return false; const m = avMine(e); return !(m && (st.done[m.id] || st.removed[m.id])); });
-  const now = L.filter(e => e.d <= t).sort((a, b) => (a.f || "9") < (b.f || "9") ? -1 : 1), soon = L.filter(e => e.d > t).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
-  let box = $("#avant"); if (!L.length){ if (box) box.remove(); return; }
+  if (KIND !== "paris") return; const t = avIso(), st = S();
+  /* en cours : la fin la plus proche d'abord ; à venir : le début ; fin pas annoncée : comme si c'était dans un mois */
+  const d30 = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10), key = w => w.d > t ? w.d : w.f || d30;
+  const M = liveItems().filter(it => !st.done[it.id]).map(it => ({ it, w:X.dates(it) })).filter(x => x.w && !(x.w.f && x.w.f < t)).sort((a, b) => key(a.w) < key(b.w) ? -1 : key(a.w) > key(b.w) ? 1 : 0);
+  const L = AV ? AV.L.filter(e => !AV.no[e.id] && !(e.f && e.f < t) && !avMine(e)) : [];
+  let box = $("#avant"); if (!L.length && !M.length){ if (box) box.remove(); return; }
   if (!box){ const tb = document.querySelector(".toolbar"); if (!tb) return; box = document.createElement("section"); box.id = "avant"; box.setAttribute("aria-label", "Avant que ça parte"); tb.before(box); box.addEventListener("click", avClick); }
-  const tab = !now.length ? "soon" : !soon.length ? "now" : avTab, T = tab === "now" ? now : soon, near = avAll || tab === "now" ? T : T.filter((e, i) => i < 6 || avGap(t, e.d) <= 75), more = T.length - near.length;
-  const card = e => { const m = avMine(e), k = AVK[e.k] || AVK.even, end = e.d > t ? e.d : e.f, n = end ? avGap(t, end) : 99, hot = e.d <= t && n <= 3 ? " hot" : n <= 14 ? " warm" : "";
-    return `<li class="avc" data-id="${esc(e.id)}"><div class="avt"><span class="avd${hot}">${avLeft(e, t)}</span><button type="button" class="x" data-av="no" aria-label="Masquer ${esc(e.n)}">×</button></div>
+  const mine = ({ it, w }) => { const e = w.e, k = AVK[e ? e.k : it.k]; return `<li class="avc" data-item="${esc(it.id)}"><div class="avt">${avPill(w, t)}</div>
+      <div class="avk">${k ? k[0] + " " + k[1] : esc((A().groups().find(g => g.id === it.g) || {}).t)}</div><h3>${esc(it.n)}</h3>${it.note ? `<p class="avs avn">${esc(it.note)}</p>` : ""}<p class="avl">🗓 ${avWhen(w, t)}${it.price ? " · " + esc(it.price) : ""}</p>
+      <div class="ava"><button type="button" data-av="see">Voir la fiche</button>${avLink(e ? e.u : it.u)}</div></li>`; };
+  const card = e => { const k = AVK[e.k] || AVK.even; return `<li class="avc sm" data-id="${esc(e.id)}"><div class="avt">${avPill(e, t)}<button type="button" class="x" data-av="no" aria-label="Ne plus proposer ${esc(e.n)}">×</button></div>
       <div class="avk">${k[0]} ${k[1]}</div><h3>${esc(e.n)}</h3>${e.s ? `<p class="avs">${esc(e.s)}</p>` : ""}<p class="avl">📍 ${esc(e.l)}</p><p class="avl">🗓 ${avWhen(e, t)}${e.p ? " · " + esc(e.p) : ""}</p>
-      <div class="ava">${m ? `<button type="button" class="avin" data-av="see">✓ Dans la liste</button>` : `<button type="button" class="avadd" data-av="add">+ Ajouter</button>`}${/^https:\/\//.test(e.u || "") ? `<a href="${esc(e.u)}" target="_blank" rel="noopener noreferrer">Infos ↗</a>` : ""}</div></li>`; };
-  const b = (id, l, n) => n ? `<button type="button" data-av="${id}" aria-pressed="${tab === id}">${l} <i>${n}</i></button>` : "";
-  const h = `<div class="avh"><h2>Avant que ça parte</h2><div class="avtabs">${b("now", "En ce moment", now.length)}${b("soon", "Bientôt", soon.length)}</div></div><ul class="avrow">${near.map(card).join("")}${more ? `<li class="avmore"><button type="button" data-av="all">Voir ${more} date${more > 1 ? "s" : ""} plus loin</button></li>` : ""}</ul>`;
-  if (box._h === h) return; const r = box.querySelector(".avrow"), x = r && box._t === tab ? r.scrollLeft : 0; box._h = h; box._t = tab; box.innerHTML = h; box.querySelector(".avrow").scrollLeft = x;
+      <div class="ava"><button type="button" class="avadd" data-av="add">+ Ajouter</button>${avLink(e.u)}</div></li>`; };
+  let h = M.length ? `<h2>Avant que ça parte</h2><ul class="avrow" data-r="m">${M.map(mine).join("")}</ul>` : "", tab = "";
+  if (L.length){
+    h += `<div class="avh"><button type="button" class="avann" data-av="open" aria-expanded="${avOpen}">Annoncés à Paris <i>${L.length}</i><span aria-hidden="true">▾</span></button>`;
+    if (avOpen){
+      const now = L.filter(e => e.d <= t).sort((a, b) => (a.f || "9") < (b.f || "9") ? -1 : 1), soon = L.filter(e => e.d > t).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+      tab = !now.length ? "soon" : !soon.length ? "now" : avTab; const T = tab === "now" ? now : soon, near = avAll || tab === "now" ? T : T.filter((e, i) => i < 6 || avGap(t, e.d) <= 75), more = T.length - near.length;
+      const b = (id, l, n) => n ? `<button type="button" data-av="${id}" aria-pressed="${tab === id}">${l} <i>${n}</i></button>` : "";
+      h += `<div class="avtabs">${b("now", "En ce moment", now.length)}${b("soon", "Bientôt", soon.length)}</div></div><ul class="avrow" data-r="${tab}">${near.map(card).join("")}${more ? `<li class="avmore"><button type="button" data-av="all">Voir ${more} date${more > 1 ? "s" : ""} plus loin</button></li>` : ""}</ul>`;
+    } else h += "</div>";
+  }
+  if (box._h === h) return; const pos = {}; box.querySelectorAll(".avrow").forEach(r => { pos[r.dataset.r] = r.scrollLeft; });
+  box._h = h; box.innerHTML = h; box.querySelectorAll(".avrow").forEach(r => { r.scrollLeft = pos[r.dataset.r] || 0; });
 }
 function avClick(ev){
   const b = ev.target.closest("[data-av]"); if (!b) return; const k = b.dataset.av;
+  if (k === "open"){ avOpen = !avOpen; avant(); const n = $("#avant .avann"); if (n) n.focus({ preventScroll:true }); return; }
   if (k === "now" || k === "soon"){ avTab = k; avant(); return; } if (k === "all"){ avAll = true; avant(); return; }
-  const e = AV.L.find(x => x.id === b.closest(".avc").dataset.id); if (!e) return;
-  if (k === "see"){ const m = avMine(e); if (m) A().reveal(m.id); }
-  else if (k === "no") avHide(e, true);
-  else if (k === "add"){ const G = A().groups().filter(g => !S().removedGroups[g.id]), g = G.find(x => x.id === (AVG[e.k] || "Dates à bloquer")) || G[0], id = "av" + e.id; if (!g) return;
-    const note = [e.l + ".", e.s && e.s.replace(/\.?$/, "."), avWhen(e, avIso()) + "."].filter(Boolean).join(" ").slice(0, 400);
-    S().custom.push({ id, g:g.id, n:e.n, note, tags: /^gratuit|entrée libre/i.test(e.p || "") ? ["free"] : /\d/.test(e.p || "") ? ["pay"] : [], place:"", price:e.p || "" }); A().commit();
-    if (S().custom.some(x => x.id === id)) A().toast("Ajouté dans « " + g.t + " »"); }
+  if (k === "see"){ A().reveal(b.closest(".avc").dataset.item); return; }
+  const e = AV && AV.L.find(x => x.id === b.closest(".avc").dataset.id); if (!e) return;
+  if (k === "no") avHide(e, true);
+  else if (k === "add"){ const G = A().groups().filter(g => !S().removedGroups[g.id]), g = G.find(x => x.id === (AVG[e.k] || "Dates à bloquer")) || G[0], id = "av" + e.id; if (!g || avMine(e)) return;
+    const note = [e.l + ".", e.s && e.s.replace(/\.?$/, ".")].filter(Boolean).join(" ").slice(0, 400);
+    S().custom.push({ id, g:g.id, n:e.n, note, tags: /^gratuit|entrée libre/i.test(e.p || "") ? ["free"] : /\d/.test(e.p || "") ? ["pay"] : [], place:"", price:e.p || "", d:e.d, f:e.f, u:e.u || "", k:e.k }); A().commit();
+    if (S().custom.some(x => x.id === id)) A().toast("Ajouté dans « " + g.t + " »", () => { const s = S(); s.custom = s.custom.filter(x => x.id !== id); A().commit(); }); }
 }
 /* masquer : on repart toujours de la version fraîche, la liste est aussi remplie par la veille */
 async function avHide(e, on){
   if (avBusy) return; avBusy = true;
   try { const r = await window.sb.from("lists").select("state").eq("id", "avant").maybeSingle(), s = !r.error && avState(r.data && r.data.state); if (!s) throw 0;
     if (on) s.no[e.id] = 1; else delete s.no[e.id]; const w = await window.sb.from("lists").upsert({ id:"avant", state:s }); if (w.error) throw 0;
-    AV = s; LOC.set("avant", s); avant(); A().toast(on ? "Masqué pour vous deux" : "Remis", on ? () => avHide(e, false) : null);
+    AV = s; LOC.set("avant", s); avant(); A().toast(on ? "Ne sera plus proposé" : "Remis", on ? () => avHide(e, false) : null);
   } catch(x) { A().toast("Pas enregistré, réessaie dans un instant."); }
   avBusy = false;
 }
@@ -427,7 +453,7 @@ async function avLoad(){
   if (KIND !== "paris" || avBusy) return;
   try { const { data:{ session } } = await window.sb.auth.getSession(); if (!session) return;
     const { data, error } = await window.sb.from("lists").select("state").eq("id", "avant").maybeSingle(); if (error || avBusy) return;
-    AV = avState(data && data.state); if (AV){ LOC.set("avant", AV); avant(); } } catch(e) {}
+    const n = avState(data && data.state); if (n && JSON.stringify(n) !== JSON.stringify(AV)){ AV = n; LOC.set("avant", AV); A().render(); } } catch(e) {}
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && AV) avLoad(); });
 X.afterRender = () => { if (cfg().countdown) drawCd(); avant(); };

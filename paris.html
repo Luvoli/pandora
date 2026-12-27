@@ -218,6 +218,7 @@ body.modal-open{overflow:hidden}
 .sheet select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 55%,calc(100% - 13px) 55%;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px}
 .sheet select option{background:var(--sheet-solid);color:var(--ink)}
 .sheet input:focus,.sheet select:focus,.sheet textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,255,255,.06),0 0 18px -4px var(--glow)}
+.fld2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fld2 .fld{min-width:0}.fld2 input{min-width:0;min-height:44px;-webkit-appearance:none;appearance:none;color-scheme:dark}
 .newg{display:flex;gap:10px;flex-wrap:wrap;padding:12px;border-radius:14px;border:1px dashed var(--line);background:rgba(255,255,255,.03)}
 .newg .fld:first-child{flex:1;min-width:180px}
 .tagpick{display:flex;flex-wrap:wrap;gap:7px}
@@ -350,7 +351,7 @@ window.CFG={
   emptyGroup:"Rien pour l'instant.",
   reorder:true,
   extras:{weekend:true,map:"paris"},
-  prices:true,pricePh:"Ex. 10 € (-26 ans)",
+  dates:true,prices:true,pricePh:"Ex. 10 € (-26 ans)",
 };
 CFG.decor=function(){
 /* Décor : étoiles, lumières qui montent, toits de Paris */
@@ -432,9 +433,9 @@ function allItems(){
   const out = [];
   C.groups.forEach(g => g.items.forEach(it => {
     const e = state.edits[it.n] || {};
-    out.push({ geo: state.geo[it.n] || it.geo || null, id:it.n, g: e.g || g.id, n: e.n || it.n, note: e.note != null ? e.note : (it.note || ""), tags: e.tags || it.tags || [], place: e.place != null ? e.place : (it.place || ""), price: e.price != null ? e.price : (it.price || ""), builtin:true });
+    out.push({ geo: state.geo[it.n] || it.geo || null, id:it.n, g: e.g || g.id, n: e.n || it.n, note: e.note != null ? e.note : (it.note || ""), tags: e.tags || it.tags || [], place: e.place != null ? e.place : (it.place || ""), price: e.price != null ? e.price : (it.price || ""), d: e.d != null ? e.d : (it.d || ""), f: e.f != null ? e.f : (it.f || ""), dm: e.dm, builtin:true });
   }));
-  state.custom.forEach(it => out.push({ geo: state.geo[it.id] || null, id:it.id, g:it.g, n:it.n, note:it.note || "", tags:it.tags || [], place:it.place || "", price:it.price || "", builtin:false }));
+  state.custom.forEach(it => out.push({ geo: state.geo[it.id] || null, id:it.id, g:it.g, n:it.n, note:it.note || "", tags:it.tags || [], place:it.place || "", price:it.price || "", d:it.d || "", f:it.f || "", dm:it.dm, u:it.u || "", k:it.k || "", builtin:false }));
   return out.filter(it => !state.deleted[it.id]);
 }
 
@@ -666,6 +667,7 @@ function renderGroup(g, its, d, gi, pi, peers){
     if (C.places && it.place) tg.appendChild(el("span", "tag place", "📍 " + it.place));
     it.tags.forEach(t => { const def = C.tagDefs[t]; if (def) tg.appendChild(el("span", "tag " + (def.cls || t), def.label)); });
     if (C.prices && it.price) tg.appendChild(el("span", "tag price", "💰 " + it.price));
+    if (C.dates && !isDone && window.__x && __x.when) { const w = __x.when(it); if (w) tg.appendChild(el("span", "tag when", "🗓 " + w)); }
     if (isDone && state.done[it.id] > 1) tg.appendChild(el("span", "tag when", "✓ fait le " + new Date(state.done[it.id]).toLocaleDateString("fr-FR", { day:"numeric", month:"short", year:"numeric" })));
     if (tg.children.length) li.appendChild(tg);
     if (window.__x && __x.itemExtra) __x.itemExtra(it, li, isDone);
@@ -811,6 +813,8 @@ function openItemModal(it, gid){
     function fillPlaces(){ refs.dl.innerHTML = ""; const set = new Set(allItems().filter(x => x.g === refs.g.value && x.place).map(x => x.place)); set.forEach(p => { const o = el("option"); o.value = p; refs.dl.appendChild(o); }); }
     syncNew();
     if (C.prices) { refs.pr = inp("text", cur.price, C.pricePh); refs.pr.maxLength = 60; field(f, "Prix estimé (facultatif)", refs.pr); }
+    if (C.dates) { const D = (it && window.__x && __x.dates && __x.dates(it)) || { d:"", f:"" }, w = el("div", "fld2"); refs.d0 = D.d || ""; refs.f0 = D.f || "";
+      refs.d = inp("date", refs.d0); refs.f = inp("date", refs.f0); field(w, "Du (facultatif)", refs.d); field(w, "Au (facultatif)", refs.f); f.appendChild(w); }
     refs.note = inp("textarea", cur.note, C.notePh); refs.note.rows = 3; refs.note.maxLength = 400; field(f, "Note (facultatif)", refs.note);
     const tw = el("div", "tagpick"); tw.setAttribute("role", "group"); tw.setAttribute("aria-label", "Étiquettes");
     refs.tags = new Set(cur.tags);
@@ -820,6 +824,7 @@ function openItemModal(it, gid){
     if (tw.children.length) { const w = el("div", "fld"); w.appendChild(el("span", "fl", "Étiquettes")); w.appendChild(tw); f.appendChild(w); }
   }, () => {
     const n = refs.n.value.trim(); if (!n) { refs.n.focus(); return "Donne un nom à " + C.itemWordArt + "."; }
+    if (refs.d && refs.d.value && refs.f.value && refs.f.value < refs.d.value) { refs.f.focus(); return "La date de fin est avant le début."; }
     let g = refs.g.value;
     if (g === "__new") {
       const t = refs.ng.value.trim(); if (!t) { refs.ng.focus(); return "Donne un nom " + C.groupWordDe + "."; }
@@ -828,6 +833,8 @@ function openItemModal(it, gid){
       else { g = uid("g"); state.customGroups.push({ id:g, t, flag: refs.nf ? refs.nf.value.trim() : "" }); if (C.status) state.status[g] = "prio"; }
     }
     const rec = { n, note: refs.note.value.trim(), tags: Array.from(refs.tags), place: refs.p ? refs.p.value.trim() : "", price: refs.pr ? refs.pr.value.trim() : "", g };
+    if (refs.d) { const ch = refs.d.value !== refs.d0 || refs.f.value !== refs.f0; /* dm = dates tapées à la main, elles passent avant celles de la veille */
+      if (ch || (it && it.dm)) Object.assign(rec, { d: refs.d.value, f: refs.f.value, dm:1 }); else if (it && (it.d || it.f)) Object.assign(rec, { d: it.d, f: it.f }); }
     if (!it) { const id = uid("u"); state.custom.push(Object.assign({ id }, rec)); justAdded = id; }
     else if (it.builtin) state.edits[it.id] = rec;
     else { const c = state.custom.find(x => x.id === it.id); Object.assign(c, rec); }
