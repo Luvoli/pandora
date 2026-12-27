@@ -456,6 +456,7 @@ async function avLoad(){
     const n = avState(data && data.state); if (n && JSON.stringify(n) !== JSON.stringify(AV)){ AV = n; LOC.set("avant", AV); A().render(); } } catch(e) {}
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && AV) avLoad(); });
+if (KIND === "paris") addEventListener("scroll", () => { const f = $("#filters"); if (f) f.classList.toggle("stuck", f.getBoundingClientRect().top <= 2); }, { passive:true });
 X.afterRender = () => { if (cfg().countdown) drawCd(); avant(); };
 document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest(".cd")){ e.preventDefault(); openTrips(); } });
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#xcd .cd")) openTrips(); });

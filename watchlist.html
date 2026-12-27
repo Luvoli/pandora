@@ -36,18 +36,17 @@ html{background:var(--paper)}body{background:transparent}
 #bg::before{content:"";position:absolute;inset:0;opacity:var(--grain);mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
 #bg::after{content:"";position:absolute;top:0;bottom:0;left:22px;right:22px;display:none;
   background:repeating-linear-gradient(180deg,var(--hole) 0 14px,transparent 14px 30px) left/14px 100% no-repeat,repeating-linear-gradient(180deg,var(--hole) 0 14px,transparent 14px 30px) right/14px 100% no-repeat}
-@media(min-width:1100px){#bg::after{display:block}}
+@media(min-width:1300px){#bg::after{display:block;left:10px;right:10px}}
 body{padding-bottom:110px;overflow-x:hidden}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
-.wrap{max-width:860px;margin:0 auto;padding:0 18px}
+.wrap{max-width:1680px;margin:0 auto;padding:0 var(--gx)}
 header{padding-top:22px}
 .homebar+header{padding-top:18px}
-.homebar{position:relative;z-index:6;margin:0 auto;padding:14px 18px 0;box-sizing:border-box}
-.homebar a{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:999px;font:600 13px/1 Inter,"DM Sans",system-ui,-apple-system,sans-serif;letter-spacing:0;text-decoration:none;transition:color .2s,border-color .2s,background .2s}
-.homebar{max-width:860px}
-.homebar a{color:var(--mut);border:1.5px solid rgba(239,232,220,.16);background:rgba(0,0,0,.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.homebar a:hover{color:var(--ink);border-color:var(--ink)}
+:root{--gx:clamp(18px,3.4vw,64px)}
+.homebar{position:relative;z-index:6;max-width:1680px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) var(--gx) 0;box-sizing:border-box}
+.homebar a{display:inline-flex;align-items:center;gap:6px;height:36px;width:104px;justify-content:center;padding:0;border-radius:999px;font:600 13.5px/1 Inter,"DM Sans",system-ui,-apple-system,sans-serif;letter-spacing:0;text-decoration:none;color:#e9e1d6;border:1.5px solid rgba(255,255,255,.24);background:rgba(0,0,0,.34);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:border-color .2s,background .2s}
+.homebar a:hover{border-color:#fff;background:rgba(0,0,0,.5)}
 body.out .homebar{display:none}
 .brand{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;border-bottom:3px solid var(--ink);padding-bottom:8px}
 h1{font:400 52px/0.85 var(--disp);letter-spacing:.01em;margin:0}
@@ -181,7 +180,25 @@ h1{font:400 52px/0.85 var(--disp);letter-spacing:.01em;margin:0}
 #wallBtn{display:inline-flex;align-items:center;gap:7px}#wallBtn[hidden]{display:none}#wallBtn svg{width:13px;height:13px}
 #ficheDlg{width:min(480px,100%)}.fi{display:flex;gap:16px}.fi img{width:128px;aspect-ratio:2/3;object-fit:cover;border-radius:10px;flex:none;align-self:flex-start}.fi>div{min-width:0}.fi h2{overflow-wrap:anywhere;margin:0 0 8px}.fi p{margin:0 0 5px;color:var(--mut);font-size:14px;line-height:1.4}.fi .who{margin-top:12px}.fi .who button{width:40px;height:40px;font-size:14px}.fa{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
 @media(min-width:620px){.mur{grid-template-columns:repeat(5,minmax(0,1fr));gap:0 14px}}
-@media(min-width:1000px){body:has(.mur) .wrap,body:has(.mur) .homebar{max-width:1120px}.mur{grid-template-columns:repeat(7,minmax(0,1fr))}}
+@media(min-width:1000px){.mur{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}}
+/* le ciné : à droite et toujours visible sur ordinateur, une seule bande à onglets sur téléphone */
+#cine:empty{display:none}
+.ctabs{display:flex;gap:4px 18px;overflow-x:auto;scrollbar-width:none;margin:12px 0 10px}.ctabs::-webkit-scrollbar{display:none}
+.ctabs button{flex:none;border:0;background:none;padding:9px 0 7px;font:400 21px/1 var(--disp);letter-spacing:.03em;color:var(--mut);border-bottom:3px solid transparent;white-space:nowrap}
+.ctabs button[aria-selected=true]{color:var(--ink);border-color:#f2c46d}.ctabs sup{font:600 10px var(--body);margin-left:3px;vertical-align:6px}
+.strip-h small{font:600 13px var(--body);color:var(--mut);margin-left:7px;letter-spacing:0}
+@media(min-width:1100px){
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) clamp(390px,33vw,560px);gap:clamp(28px,3vw,56px);align-items:start}
+  .cols>#cine{order:2;position:sticky;top:108px;max-height:calc(100vh - 122px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(239,232,220,.22) transparent;padding:0 10px 20px}
+  #cine .strip-h{padding:14px 0 8px}#cine .sec:first-child .strip-h{padding-top:12px}
+  #cine .sec:first-child .strip-h span{color:#f2c46d}
+  .cols>#list{border-top:0}
+}
+@media(min-width:1280px){
+  .bar .add,.bar .night{position:relative;left:auto;right:auto;bottom:auto;flex:none;height:38px;padding:0 16px 0 12px;font-size:19px;box-shadow:none}.bar .add{order:9}.bar .add span{font-size:22px}.bar .night svg{width:18px;height:18px}
+  body{padding-bottom:50px}
+}
+@media(min-width:1100px) and (max-width:1279px){.cols>#cine{padding-bottom:90px}}
 .seen-btn:active{background:var(--ink);color:var(--paper)}
 .row.seen .seen-btn{background:var(--ok);border-color:var(--ok);color:#fff}
 .seen-btn:disabled{border-style:dashed;border-color:var(--dim);opacity:.5}
@@ -529,7 +546,8 @@ dialog .sheet{overflow-x:hidden}
   <div class="banner"><b>Classement</b><span>Flèches ↑ ↓ pour monter / descendre, ou touche un numéro pour taper la place voulue.</span><button id="doneBtn">Terminé</button></div>
 </div></div>
 <main class="wrap">
-  <div class="list" id="list"></div>
+  <div class="cols"><aside id="cine" aria-label="Au cinéma et prochaines sorties"></aside>
+  <div class="list" id="list"></div></div>
   <div class="foot">
     <button data-recap="">Notre année</button>
     <button id="widBtn" hidden>Widget iPhone</button>
@@ -966,10 +984,10 @@ function monthLabel(iso){ if(iso.length===4) return iso+' · mois à préciser';
 function stripHtml(){
   const up=[...items.entries()].filter(([,o])=>UP(o.c)&&!o.v&&whoOk(o)&&(!o.d||fullD(o.d)>today())).sort((a,b)=>{ const x=!a[1].d?'9999':a[1].d.length===4?a[1].d+'-13':a[1].d, y=!b[1].d?'9999':b[1].d.length===4?b[1].d+'-13':b[1].d; return x<y?-1:x>y?1:0; });
   if(!up.length) return '';
-  return `<div class="strip-h"><span>Prochaines sorties</span><button data-goup>Tout voir ›</button></div><div class="stripw"><button class="sarr l" data-sarr="-1" aria-label="Défiler vers la gauche" hidden>‹</button><button class="sarr r" data-sarr="1" aria-label="Défiler vers la droite">›</button><div class="strip">`+up.map(([id,o])=>{
+  return `<div class="stripw"><button class="sarr l" data-sarr="-1" aria-label="Défiler vers la gauche" hidden>‹</button><button class="sarr r" data-sarr="1" aria-label="Défiler vers la droite">›</button><div class="strip${wide.matches?' sm':''}">`+up.map(([id,o])=>{
     let cd; if(!o.d) cd='date à venir'; else { const di=dinfo(o.d); cd=di.out?(di.rel==='aujourd’hui'?'aujourd’hui':'sorti'):di.rel.replace('dans ','dans ').replace(' jours',' j'); }
     const sub=o.d?(()=>{ const di=dinfo(o.d); return di.day+' '+di.mon; })():'';
-    return `<button class="sc" data-goup="${id}">${o.p?`<img src="https://image.tmdb.org/t/p/w185${esc(o.p)}" alt="" loading="lazy">`:`<span class="ph">${esc((o.t||'?').charAt(0))}</span>`}<span class="cd ${o.c}">${cd}</span><b>${esc(o.t)}</b><small>${[sub,o.c==='cine'?'ciné':'streaming'].filter(Boolean).join(' · ')}</small></button>`; }).join('')+`</div></div>`;
+    return `<button class="sc${wide.matches?' sm':''}" data-goup="${id}">${o.p?`<img src="https://image.tmdb.org/t/p/w185${esc(o.p)}" alt="" loading="lazy">`:`<span class="ph">${esc((o.t||'?').charAt(0))}</span>`}<span class="cd ${o.c}">${cd}</span><b>${esc(o.t)}</b><small>${[sub,o.c==='cine'?'ciné':'streaming'].filter(Boolean).join(' · ')}</small></button>`; }).join('')+`</div></div>`;
 }
 
 /* ---------- en salle : séances des films de la liste (relevées une fois par semaine, rangées dans lists « seances ») ---------- */
@@ -1002,7 +1020,7 @@ function recentHtml(){
   const rec=[...items.entries()].filter(([,o])=>UP(o.c)&&!o.v&&whoOk(o)&&o.d&&!approx(o.d)&&o.d<=t).sort((a,b)=>a[1].d<b[1].d?1:a[1].d>b[1].d?-1:0);
   if(!rec.length) return '';
   const lab=d=>{ const n=Math.round((new Date(t)-new Date(d))/864e5); return n===0?'aujourd’hui':n===1?'hier':'il y a '+n+' j'; };
-  return `<div class="strip-h small"><span>Sorties récentes</span></div><div class="stripw"><button class="sarr l" data-sarr="-1" aria-label="Défiler vers la gauche" hidden>‹</button><button class="sarr r" data-sarr="1" aria-label="Défiler vers la droite">›</button><div class="strip sm">`+rec.map(([id,o])=>{
+  return `<div class="stripw"><button class="sarr l" data-sarr="-1" aria-label="Défiler vers la gauche" hidden>‹</button><button class="sarr r" data-sarr="1" aria-label="Défiler vers la droite">›</button><div class="strip sm">`+rec.map(([id,o])=>{
     const where=o.c==='cine'?'au ciné':'en streaming';
     return `<button class="sc sm" data-goto="${id}">${o.p?`<img src="https://image.tmdb.org/t/p/w185${esc(o.p)}" alt="" loading="lazy">`:`<span class="ph">${esc((o.t||'?').charAt(0))}</span>`}<span class="cd new">${lab(o.d)}</span><b>${esc(o.t)}</b><small>${esc(where)}</small></button>`; }).join('')+`</div></div>`;
 }
@@ -1043,7 +1061,7 @@ function render(){
   const ghead=(k,label)=>{ const f=FOLDED.has(k); return `<div class="grp${f?' folded':''}" data-fold="${k}"><button class="fold" aria-expanded="${!f}" aria-label="${f?'Déplier':'Replier'} ${esc(label)}">▾</button><span class="gl">${esc(label)}</span><span class="gn">${gcnt[k]||0}</span></div>`; };
   if(isUp){ const uc={all:0,cine:0,stream:0}; items.forEach(o=>{ if(UP(o.c)&&o.v===(st.status==='seen')&&whoOk(o)){ uc.all++; uc[o.c]++; } });
     html+=`<div class="upf">${[['all','Tout'],['cine','Cinéma'],['stream','Streaming']].map(([k,l])=>`<button class="${st.upf===k?'on':''}" data-upf="${k}">${l}<sup>${uc[k]}</sup></button>`).join('')}</div>`; }
-  else if(st.cat==='all'&&st.status==='todo'&&!q) html+=stripHtml()+recentHtml()+extrasHtml();
+  else if(st.cat==='all'&&st.status==='todo'&&!q) {}
   else if(st.status==='seen'&&!q&&(st.cat==='all')) html+=recapBanner();
   rows.forEach(([id,o],i)=>{
     let gk=null;
@@ -1077,7 +1095,8 @@ function render(){
   });
   if(!rows.length) html += mode==='loading'?'<div class="empty">Chargement…</div>' : items.size===0?'<div class="empty">La liste est vide. Appuie sur « Ajouter ».</div>' : isUp?'<div class="empty">Aucune sortie à venir ici.</div>':'<div class="empty">Rien ici avec ces filtres.</div>';
   swapHtml($('#list'),html);
-  $('#list').querySelectorAll('.strip').forEach(sw=>{ const upd=()=>{ const w=sw.parentNode; w.querySelector('.sarr.l').hidden=sw.scrollLeft<4; w.querySelector('.sarr.r').hidden=sw.scrollLeft+sw.clientWidth>=sw.scrollWidth-4; };
+  swapHtml($('#cine'),cineHtml(st.cat==='all'&&st.status==='todo'&&!q));
+  document.querySelectorAll('.cols .strip').forEach(sw=>{ const upd=()=>{ const w=sw.parentNode; w.querySelector('.sarr.l').hidden=sw.scrollLeft<4; w.querySelector('.sarr.r').hidden=sw.scrollLeft+sw.clientWidth>=sw.scrollWidth-4; };
     sw.addEventListener('scroll',upd,{passive:true}); requestAnimationFrame(upd); });
   if(lastMoved){ const el=$('#list').querySelector(`.row[data-id="${lastMoved}"]`); if(el&&sorting){ const r=el.getBoundingClientRect(); if(r.top<170||r.bottom>innerHeight-20) el.scrollIntoView({block:'center'}); } lastMoved=null; }
 }
@@ -1087,19 +1106,20 @@ const tabScroll={};
 function goTab(cat,keep){ if(cat===st.cat&&!keep){ return; } tabScroll[st.cat]=scrollY; st.cat=cat; render(); if(!keep) scrollTo({top:tabScroll[cat]||0}); }
 $('#tabs').onclick=e=>{ const b=e.target.closest('.tab'); if(b) goTab(b.dataset.k); };
 $('#upTab').onclick=()=>goTab('up');
-$('#list').addEventListener('click',e=>{
+const onStrips=e=>{
   const fo=e.target.closest('[data-fold]'); if(fo){ const k=fo.dataset.fold; if(FOLDED.has(k)) FOLDED.delete(k); else FOLDED.add(k); const y=fo.getBoundingClientRect().top; render(); const n=$('#list').querySelector(`[data-fold="${k}"]`); if(n){ scrollBy(0,n.getBoundingClientRect().top-y); n.querySelector('.fold').focus({preventScroll:true}); } return; }
   const f=e.target.closest('[data-upf]'); if(f){ st.upf=f.dataset.upf; render(); return; }
   const a=e.target.closest('[data-sarr]'); if(a){ e.stopPropagation(); const sc=a.parentNode.querySelector('.strip'); sc.scrollBy({left:+a.dataset.sarr*Math.max(240,sc.clientWidth*.8),behavior:'smooth'}); return; }
   const sn=e.target.closest('[data-suno]'); if(sn){ e.stopPropagation(); noSuite(sn.dataset.suno); return; }
-  const xb=e.target.closest('[data-extra]'); if(xb){ e.stopPropagation(); const k=xb.dataset.extra; extra=extra===k?'':k; render(); $('#list').querySelector(`[data-extra="${k}"]`).focus({preventScroll:true}); return; }
+  const xb=e.target.closest('[data-extra]'); if(xb){ e.stopPropagation(); const k=xb.dataset.extra; extra=k; render(); $('#cine').querySelector(`[data-extra="${k}"]`).focus({preventScroll:true}); return; }
   const sa=e.target.closest('[data-suadd]'); if(sa){ e.stopPropagation(); addSuite(sa.dataset.suadd); return; }
   const su=e.target.closest('[data-suite]'); if(su){ e.stopPropagation(); openSuite(su.dataset.suite); return; }
   const ci=e.target.closest('[data-cine]'); if(ci){ e.stopPropagation(); openCine(ci.dataset.cine); return; }
   const go=e.target.closest('[data-goto]'); if(go){ e.stopPropagation(); const id=go.dataset.goto, o=items.get(id); if(!o) return; if(UP(o.c)) st.upf='all'; goTab(UP(o.c)?'up':o.c,true); scrollTo({top:0});
     requestAnimationFrame(()=>{ const r=$('#list').querySelector(`.row[data-id="${id}"]`); if(r){ r.classList.add('moved'); r.scrollIntoView({block:'center',behavior:'smooth'}); } }); return; }
   const g=e.target.closest('[data-goup]'); if(g){ e.stopPropagation(); st.upf='all'; goTab('up',true); scrollTo({top:0}); const id=g.dataset.goup; if(id){ lastMoved=null; requestAnimationFrame(()=>{ const r=$('#list').querySelector(`.row[data-id="${id}"]`); if(r){ r.classList.add('moved'); r.scrollIntoView({block:'center',behavior:'smooth'}); } }); } }
-},true);
+};
+['#cine','#list'].forEach(s=>$(s).addEventListener('click',onStrips,true));
 $('#who').onclick=e=>{ const b=e.target.closest('button'); if(b){ st.who=b.dataset.v; render(); } };
 $('#status').onclick=e=>{ const b=e.target.closest('button'); if(b){ st.status=b.dataset.v; render(); } };
 $('#q').oninput=e=>{ st.q=e.target.value; render(); };
@@ -1509,12 +1529,19 @@ async function checkSuites(){
     await saveSuites(); render();
   }finally{ suBusy=false; } }
 function suitesHtml(){ const L=suites(), t=today();
-  return `<p class="xh">Les suites des titres de votre liste, pas encore ajoutées.</p><div class="stripw"><button class="sarr l" data-sarr="-1" aria-label="Défiler vers la gauche" hidden>‹</button><button class="sarr r" data-sarr="1" aria-label="Défiler vers la droite">›</button><div class="strip sm">`+L.map(p=>{ const k=suKey(p), di=p.date?dinfo(p.date):null;
+  return `<div class="stripw"><button class="sarr l" data-sarr="-1" aria-label="Défiler vers la gauche" hidden>‹</button><button class="sarr r" data-sarr="1" aria-label="Défiler vers la droite">›</button><div class="strip sm">`+L.map(p=>{ const k=suKey(p), di=p.date?dinfo(p.date):null;
     return `<div class="scw"><button class="sc sm" data-suite="${esc(k)}">${p.poster?`<img src="https://image.tmdb.org/t/p/w185${esc(p.poster)}" alt="" loading="lazy">`:`<span class="ph">${esc((p.title||'?').charAt(0))}</span>`}<b>${esc(p.title)}</b><small${di&&p.date<=t?' class="dj">déjà sorti':'>'+(di?esc(di.day+' '+di.mon+(p.date.slice(0,4)!==t.slice(0,4)?' '+p.date.slice(0,4):'')):'sans date')}</small></button><button class="scx" data-suno="${esc(k)}" aria-label="Ne plus proposer ${esc(p.title)}">✕</button><button class="sca" data-suadd="${esc(k)}"${suAdding.has(k)?' disabled':''} aria-label="Ajouter ${esc(p.title)} à la liste">+ Ajouter</button></div>`; }).join('')+`</div></div>`; }
-/* « En salle » et « Suites annoncées » : repliées, on ouvre celle qu'on veut */
-let extra=''; const suAdding=new Set();
-function extrasHtml(){ const X=[['salle','En salle',enSalle().length,salleHtml],['suites','Suites annoncées',suites().length,suitesHtml]].filter(x=>x[2]); if(!X.length) return ''; const o=X.find(x=>x[0]===extra);
-  return `<div class="xb">${X.map(([k,l,n])=>`<button type="button" class="pill dark" data-extra="${k}" aria-expanded="${k===extra}">${l}<sup>${n}</sup><i aria-hidden="true">▾</i></button>`).join('')}</div>${o?o[3]():''}`; }
+/* « En salle » d'abord, toujours visible. Ordinateur : tout, dans la colonne de droite. Plus étroit : un onglet à la fois, pour arriver vite aux films */
+let extra=''; const suAdding=new Set(), wide=matchMedia('(min-width:1100px)'), roomy=matchMedia('(min-width:1280px)');
+wide.addEventListener('change',()=>render());
+const placeBtns=()=>{ const h=roomy.matches?$('.bar'):document.body; h.append($('#nightBtn'),$('#addBtn')); }; roomy.addEventListener('change',placeBtns); placeBtns();
+function cineHtml(top){ if(sorting||(!top&&!wide.matches)) return '';
+  const nUp=[...items.values()].filter(o=>UP(o.c)&&!o.v&&whoOk(o)&&(!o.d||fullD(o.d)>today())).length;
+  const X=[['salle','En salle',enSalle().length,salleHtml,'En salle en ce moment'],['up',wide.matches?'':'Bientôt',nUp,stripHtml,'Prochaines sorties'],['rec','Récents',1,recentHtml,'Sorties récentes'],['suites','Suites',suites().length,suitesHtml,'Suites annoncées']].filter(x=>x[2]).map(x=>[...x,x[3]()]).filter(x=>x[5]);
+  if(!X.length) return '';
+  if(wide.matches) return X.map(x=>`<section class="sec"><div class="strip-h${x[0]==='salle'?'':' small'}"><span>${x[4]}${x[0]==='rec'?'':`<small>${x[2]}</small>`}</span>${x[0]==='up'?'<button data-goup>Tout voir ›</button>':''}</div>${x[5]}</section>`).join('');
+  const o=X.find(x=>x[0]===extra)||X[0];
+  return `<div class="ctabs" role="tablist" aria-label="Au cinéma et prochaines sorties">${X.map(x=>`<button type="button" role="tab" data-extra="${x[0]}" aria-selected="${x===o}">${x[1]}${x[0]==='rec'?'':`<sup>${x[2]}</sup>`}</button>`).join('')}</div>${o[5]}`; }
 const suCtx=(p,o)=>({w:o.w,s:o.s,g:p.kind==='m'?o.g:'',inf:o.i,tvb:{anim:o.c==='aserie'||o.c==='anime'||(o.ge||[]).includes(16),jp:o.c==='anime'||o.lg==='ja'},addedId:p.b,keepPos:true});
 async function addSuite(k){ if(suAdding.has(k)||blocked()) return; const p=suites().find(x=>suKey(x)===k); if(!p) return; suAdding.add(k); render();
   try{ const id=await addSuggested(p,{ctx:suCtx(p,items.get(p.b))}); render(); toast('« '+p.title+' » est dans la liste','Annuler',async()=>{ await remove(id); render(); }); } finally{ suAdding.delete(k); render(); } }

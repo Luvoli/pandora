@@ -31,7 +31,7 @@ html{background:var(--sky1)}
 body{margin:0;color:var(--ink);font:400 16px/1.55 var(--body);overflow-x:hidden;background:var(--sky1)}
 #fx{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
   background:linear-gradient(180deg,var(--sky1) 0%,var(--sky2) 38%,var(--sky3) 72%,var(--sky4) 100%)}
-.wrap{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:34px 18px 60px;display:flex;flex-direction:column;gap:26px}
+.wrap{position:relative;z-index:1;max-width:1680px;margin:0 auto;padding:34px var(--gx) 60px;display:flex;flex-direction:column;gap:26px}
 h1,h2{font-family:var(--display);text-wrap:balance;margin:0}
 
 /* En-tête */
@@ -104,7 +104,7 @@ h2{font-size:1.75rem;font-weight:600;color:#fff4e4;line-height:1.1}
 .ghost.restore:hover{color:var(--gold2);border-color:var(--gold);background:rgba(242,196,109,.08)}
 
 ul.items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-li.item{position:relative;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:13px 10px 13px 16px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;align-items:start;
+li.item{position:relative;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:13px 10px 13px 16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:start;
   backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,border-color .25s,background .25s}
 li.item::before{content:"";position:absolute;left:-1px;top:14px;bottom:14px;width:3px;border-radius:3px;background:linear-gradient(180deg,var(--gold),var(--rose));opacity:0;transition:opacity .25s}
 li.item:hover{transform:translateY(-2px);border-color:rgba(242,196,109,.45);background:var(--glass2);box-shadow:0 12px 30px -10px rgba(0,0,0,.6),0 0 24px -6px rgba(242,196,109,.35)}
@@ -142,7 +142,7 @@ li.item:hover .tag{box-shadow:0 0 10px -2px currentColor}
 footer{color:var(--muted);font-size:.85rem;text-align:center}
 
 @media(max-width:640px){
-  header{flex-direction:column-reverse;align-items:flex-start;gap:14px}
+  .ring{display:none}
   .ring{width:108px;height:108px}
   .ring .mid b{font-size:1.9rem}
   .ring .mid span{font-size:.55rem}
@@ -250,7 +250,7 @@ section.group .addhere{margin-top:2px}
 #fx .plane::after{content:"";position:absolute;right:5px;top:0;width:64px;height:1px;background:linear-gradient(90deg,transparent,rgba(220,245,255,.35))}
 @keyframes fly{from{transform:translate(-10vw,0) rotate(var(--r))}to{transform:translate(110vw,var(--dy)) rotate(var(--r))}}
 @media(max-width:640px){
-  #fx .earth{right:-8vmin;top:3vh;width:46vmin;height:46vmin;opacity:.55}
+  #fx .earth{right:-7vmin;top:-7vmin;width:34vmin;height:34vmin;opacity:.7}
   #fx .skyline{height:18vh}
   #fx .refl{height:18vh}
   section.group{padding:14px 12px 12px}
@@ -378,15 +378,24 @@ body.noanim *{animation-delay:0s!important}
 body.noanim header .txt,body.noanim .ring{animation:none!important}
 @media(max-width:640px){.sheet{padding:18px 16px 14px;border-radius:18px}.acts .x.edit{opacity:.8}}
 .bar i{overflow:hidden}
-.homebar{position:relative;z-index:6;margin:0 auto;padding:14px 18px 0;box-sizing:border-box}
-.homebar a{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:999px;font:600 13px/1 Inter,"DM Sans",system-ui,-apple-system,sans-serif;letter-spacing:0;text-decoration:none;transition:color .2s,border-color .2s,background .2s}
-.homebar{max-width:860px}
-.homebar a{color:var(--muted);border:1.5px solid var(--line);background:rgba(0,0,0,.22);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.homebar a:hover{color:var(--accent2,#fff);border-color:var(--accent,#fff)}
+:root{--gx:clamp(18px,3.4vw,64px)}
+.homebar{position:relative;z-index:6;max-width:1680px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) var(--gx) 0;box-sizing:border-box}
+.homebar a{display:inline-flex;align-items:center;gap:6px;height:36px;width:104px;justify-content:center;padding:0;border-radius:999px;font:600 13.5px/1 Inter,"DM Sans",system-ui,-apple-system,sans-serif;letter-spacing:0;text-decoration:none;color:#e9e1d6;border:1.5px solid rgba(255,255,255,.24);background:rgba(0,0,0,.34);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:border-color .2s,background .2s}
+.homebar a:hover{border-color:#fff;background:rgba(0,0,0,.5)}
 .homebar+.wrap{padding-top:14px}
 .savebar{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
 .savebar button,.savebar a{background:none;border:0;color:var(--muted);font:500 .85rem var(--body);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:0}
 .savebar button:hover,.savebar a:hover{color:var(--ink)}
+@media(max-width:999px){.ring{display:none}#fx .earth{right:-7vmin;top:-7vmin;width:34vmin;height:34vmin;opacity:.7}}
+/* ordinateur : toute la largeur, les idées en colonnes */
+ul.items{align-items:stretch}
+@media(min-width:760px){ul.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}}
+@media(min-width:1000px){.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 20px}.wrap>*{grid-column:1/-1;min-width:0}.wrap>.progress{grid-column:1}.wrap>.searchrow{grid-column:2;align-self:center}
+  header{justify-content:flex-start;gap:56px}header .txt{flex:0 1 auto}section.group{padding:20px 22px 18px}
+  .wrap{grid-template-columns:31vw 31vw minmax(0,1fr)}.wrap>*{grid-column:1/3}.wrap>#list,.wrap>.removed,.wrap>.savebar,.wrap>footer{grid-column:1/-1}
+  #fx .earth{transition:opacity .4s}.loin #fx .earth{opacity:.22}
+  section.group{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px;align-items:start}section.group>*{grid-column:1/-1}section.group>details{grid-column:auto}
+}
 </style>
 <script src="vendor/supabase-2.119.0.js"></script>
 <script src="common.js"></script>
@@ -401,7 +410,7 @@ body.noanim header .txt,body.noanim .ring{animation:none!important}
    <div class="txt">
     <div class="kick">Nos voyages</div>
     <h1>Le monde <em>à deux</em></h1>
-    <p class="lede">Tout ce qu'on veut faire ailleurs, pays par pays. Cochez ce qui est fait, ajoutez vos envies, et rangez les pays : ★ en priorité ou ☾ un jour, peut-être, avec les flèches pour choisir l'ordre. Tout est enregistré pour vous deux.</p>
+    <p class="lede">Tout ce qu'on veut faire ailleurs, pays par pays : ★ en priorité, ou ☾ un jour, peut-être.</p>
     <div class="stats" id="stats"></div>
    </div>
    <div class="ring" aria-hidden="true">
@@ -614,7 +623,7 @@ CFG.decor=function(){
 };
 
 (function(){
-  function chk(){var fb=document.querySelector('.filterbar');if(fb)fb.classList.toggle('stuck',fb.getBoundingClientRect().top<=2);}
+  function chk(){document.body.classList.toggle('loin',scrollY>160);var fb=document.querySelector('.filterbar');if(fb)fb.classList.toggle('stuck',fb.getBoundingClientRect().top<=2);}
   document.addEventListener('scroll',chk,{passive:true,capture:true});addEventListener('resize',chk);setTimeout(chk,0);})();
 /* ===== Moteur commun : données, sauvegarde partagée, ajout / édition ===== */
 (function(){
