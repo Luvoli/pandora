@@ -16,7 +16,7 @@ const SS = {
 };
 
 /* ---------- État ---------- */
-const blank = () => ({ v:1, done:{}, removed:{}, removedGroups:{}, custom:[], customGroups:[], edits:{}, gedits:{}, order:[], status:{}, deleted:{}, iorder:{}, geo:{}, trips:[], chk:{} });
+const blank = () => ({ v:1, done:{}, removed:{}, removedGroups:{}, custom:[], customGroups:[], edits:{}, gedits:{}, order:[], status:{}, deleted:{}, iorder:{}, geo:{}, trips:[], chk:{}, jours:{}, jtit:{} });
 function normalize(s){ const b = blank(); s = s && typeof s === "object" ? s : {}; for (const k in b) if (s[k] == null || typeof s[k] !== typeof b[k] || Array.isArray(b[k]) !== Array.isArray(s[k])) s[k] = b[k]; return s; }
 let embedded = {};
 try { embedded = JSON.parse(document.getElementById("state").textContent || "{}"); } catch(e) {}
@@ -228,6 +228,35 @@ function render(){
   if (justId) { const n = document.querySelector('[data-id="' + CSS.escape(justId) + '"] input'); if (n) n.classList.add("just"); justId = null; }
   if (C.afterRender) C.afterRender();
 }
+/* ---------- Villes : les boutons viennent des fiches, donc chaque pays a les siens, même un pays ajouté demain ---------- */
+const VSEL = {}, villesDe = it => String(it.place || "").split(/\s*[,;+\/]\s*/).map(x => x.trim()).filter(Boolean);
+function villes(its){ const M = new Map(); its.forEach(it => villesDe(it).forEach(v => { const k = qn(v), x = M.get(k); if (x) x.c++; else M.set(k, { k, t:v, c:1 }); })); return [...M.values()].sort((a, b) => (a.k === "plusieurs villes") - (b.k === "plusieurs villes") || b.c - a.c || a.t.localeCompare(b.t, "fr")); }
+const ecrire = (v, L) => { const x = L.find(y => y.k === qn(v)); return x ? x.t : v; }; // « seoul » tapé vite redevient « Séoul »
+/* ---------- Jour par jour : le plan de départ est dans la base (seed.plan), vos changements dans state.jours et state.jtit ---------- */
+const PLIE = new Set(); // pays affichés sans les jours
+const plan = g => (g.seed && g.seed.plan) || [];
+const jourDe = (g, it) => { const n = state.jours[it.id]; if (n != null) return n; return plan(g).findIndex(d => d.L.includes(it.id)) + 1; };
+const nbJours = (g, its) => Math.max(plan(g).length, ...its.map(it => jourDe(g, it)), 0);
+const titreJour = (g, n) => { const t = (state.jtit[g.id] || {})[n]; return t != null ? t : (plan(g)[n - 1] || {}).t || ""; };
+const nomJour = (g, n) => (plan(g)[n - 1] || {}).j || "Jour " + n;
+const dateJour = (g, n) => { const t = todayTrip(g); if (!t || (plan(g)[0] || {}).j) return ""; const d = new Date(t.from + "T12:00:00"); d.setDate(d.getDate() + n - 1); return d <= new Date(t.to + "T23:00:00") ? d.toLocaleDateString("fr-FR", { weekday:"long", day:"numeric", month:"long" }) : ""; };
+const todayTrip = g => { const t = new Date(), i = t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0"); return state.trips.filter(x => x.g === g.id && x.to >= i).sort((a, b) => a.from.localeCompare(b.from))[0]; };
+const enTete = (g, n) => nomJour(g, n) + (titreJour(g, n) ? " · " + titreJour(g, n) : "");
+function mettreJour(g, it, n){ const a = state.jours[it.id]; state.jours[it.id] = n; commit(); flash(it.id); toast(n ? "« " + court(it.n) + " » : " + nomJour(g, n).toLowerCase() : "« " + court(it.n) + " » n'est plus dans le planning", () => { if (a == null) delete state.jours[it.id]; else state.jours[it.id] = a; commit(); }); }
+function choisirJour(b, g, its, it){ const n = nbJours(g, its), cur = jourDe(g, it), L = []; for (let i = 1; i <= n; i++) if (i !== cur) L.push([enTete(g, i), () => mettreJour(g, it, i)]); L.push(["+ Nouveau jour (jour " + (n + 1) + ")", () => mettreJour(g, it, n + 1)]); if (cur) L.push(["Enlever du planning", () => mettreJour(g, it, 0), "non"]); menu(b, L); }
+/* deux jours échangés : leurs idées et leurs titres changent de place, les noms (« Jour 3 », « Samedi ») restent */
+function echanger(g, its, a, b){ const ta = titreJour(g, a), tb = titreJour(g, b); its.forEach(it => { const n = jourDe(g, it); if (n === a) state.jours[it.id] = b; else if (n === b) state.jours[it.id] = a; }); state.jtit[g.id] = Object.assign({}, state.jtit[g.id], { [a]:tb, [b]:ta }); commit();
+  requestAnimationFrame(() => { const x = document.querySelector('section[data-g="' + CSS.escape(g.id) + '"] [data-j="' + b + '"]'); if (x) { x.classList.add("moved"); x.scrollIntoView({ block:"nearest", behavior:"smooth" }); } }); }
+function renommerJour(g, n){ const r = {}; openSheet(nomJour(g, n), f => { r.t = inp("text", titreJour(g, n), "Ex. Shibuya et Harajuku"); r.t.maxLength = 60; field(f, "Titre de la journée", r.t); }, () => { state.jtit[g.id] = Object.assign({}, state.jtit[g.id], { [n]:r.t.value.trim() }); commit(); }); }
+function barreVilles(g, its, avecJours){
+  const V = villes(its.filter(it => !!state.done[it.id] === (view === "done"))), S = VSEL[g.id] || (VSEL[g.id] = new Set()); [...S].forEach(k => { if (!V.some(v => v.k === k)) S.delete(k); });
+  if (V.length < 2 && !avecJours) return null;
+  const n = el("div", "villes"); n.setAttribute("role", "group"); n.setAttribute("aria-label", "Villes : " + g.t);
+  const mk = (k, t, c, on, fn, cls) => { const b = btn("chv" + (cls ? " " + cls : ""), t); b.dataset.v = k; b.setAttribute("aria-pressed", on ? "true" : "false"); if (c != null) b.appendChild(el("span", "vc", String(c))); b.addEventListener("click", () => { const x = n.scrollLeft; fn(); render(); const m = document.querySelector('section[data-g="' + CSS.escape(g.id) + '"] .villes'); if (m) { m.scrollLeft = x; const y = m.querySelector('[data-v="' + CSS.escape(k) + '"]'); if (y) y.focus({ preventScroll:true }); } }); n.appendChild(b); };
+  if (avecJours) mk("@jours", "Jour par jour", null, !PLIE.has(g.id), () => { if (PLIE.has(g.id)) PLIE.delete(g.id); else PLIE.add(g.id); }, "jpj");
+  if (V.length > 1) { mk("@tout", "Toutes les villes", null, !S.size, () => S.clear()); V.forEach(v => mk(v.k, v.t, v.c, S.has(v.k), () => { if (S.has(v.k)) S.delete(v.k); else S.add(v.k); })); }
+  return n;
+}
 /* volets repliables : en mémoire seulement, tout se rouvre au rechargement */
 const FOLDED = new Set();
 function renderGroup(g, its, d, gi, pi, peers){
@@ -256,12 +285,14 @@ function renderGroup(g, its, d, gi, pi, peers){
   s.appendChild(head);
   if (window.__x && __x.groupExtra) __x.groupExtra(g, s);
   if (C.groupBar) { const gb = el("div", "gbar"); const gi2 = el("i"); gi2.style.width = (its.length ? d / its.length * 100 : 0) + "%"; gb.appendChild(gi2); s.appendChild(gb); }
-  const ul = el("ul", "items");
   const list = view === "done" ? its.map((it, ii) => [it, ii]).sort((a, b) => (state.done[b[0].id] || 0) - (state.done[a[0].id] || 0)) : its.map((it, ii) => [it, ii]);
-  const shown = list.filter(([it]) => itemShown(it)).map(([it]) => it), illu = shown.some(it => UI.lieu(LIST_ID, it.id).i);
+  const J = C.jours && view === "todo" && !Q && nbJours(g, its.filter(it => !state.done[it.id])) > 0, parJour = J && !PLIE.has(g.id), bv = C.villes && !Q && its.length ? barreVilles(g, its, J) : null, VS = bv ? VSEL[g.id] : null; if (bv) s.appendChild(bv);
+  const visible = it => itemShown(it) && (!VS || !VS.size || villesDe(it).some(v => VS.has(qn(v))));
+  const tous = list.filter(([it]) => visible(it)).map(([it]) => it), illu = tous.some(it => UI.lieu(LIST_ID, it.id).i);
+  const N = parJour ? nbJours(g, its) : 0, uls = new Map(), ulDe = it => { const k = parJour ? jourDe(g, it) : -1; if (!uls.has(k)) uls.set(k, el("ul", "items")); return uls.get(k); };
   list.forEach(([it, ii]) => {
-    if (!itemShown(it)) return;
-    const isDone = !!state.done[it.id];
+    if (!visible(it)) return;
+    const isDone = !!state.done[it.id], shown = parJour ? tous.filter(x => jourDe(g, x) === jourDe(g, it)) : tous;
     const id = "c" + gi + "-" + ii;
     const li = el("li", "item" + (isDone ? " done" : "")), X = UI.lieu(LIST_ID, it.id), im = UI.vue(X.i, innerWidth * devicePixelRatio > 1400 || innerWidth > 699 ? 500 : 330); li.dataset.id = it.id;
     const cb = el("input"); cb.type = "checkbox"; cb.id = id; cb.checked = isDone;
@@ -282,6 +313,7 @@ function renderGroup(g, its, d, gi, pi, peers){
       ["Modifier", () => { if (!blocked()) openItemModal(it); }],
       !site(it) && ["Chercher le site officiel", () => window.open("https://www.google.com/search?q=" + encodeURIComponent(it.n + " " + (LIST_ID === "paris" ? "Paris" : g.t) + " site officiel"), "_blank", "noopener")],
       X.i && ["Crédit de la photo", () => window.open(UI.credit(X.i), "_blank", "noopener")],
+      C.jours && !isDone && [jourDe(g, it) ? "Changer de jour" : "Mettre dans un jour", () => { if (!blocked()) choisirJour(o3, g, its, it); }],
       rang && k > 0 && ["Mettre en premier", () => premier(g.id, its, it.id)],
       rang && k > 0 && ["Monter", () => moveItem(g.id, its, it.id, shown[k - 1].id)], rang && k < shown.length - 1 && ["Descendre", () => moveItem(g.id, its, it.id, shown[k + 1].id)],
       ["Retirer de la liste", () => { state.removed[it.id] = 1; commit(); toast("« " + court(it.n) + " » retiré", () => { delete state.removed[it.id]; commit(); }); }, "non"]]));
@@ -298,14 +330,19 @@ function renderGroup(g, its, d, gi, pi, peers){
     const u = !isDone && site(it); if (u) { const a = el("a", "site" + (it.tags.includes("resa") || X.b ? " resa" : ""), it.tags.includes("resa") || X.b ? "Réserver" : it.u ? "Voir le site" : "Site officiel"); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; a.setAttribute("aria-label", a.textContent + " : " + it.n); tg.appendChild(a); }
     if (tg.children.length) li.appendChild(tg);
     if (window.__x && __x.itemExtra) __x.itemExtra(it, li, isDone);
-    ul.appendChild(li);
+    ulDe(it).appendChild(li);
   });
-  if (ul.children.length) s.appendChild(ul);
+  if (parJour) for (let n = 1; n <= N + 1; n++) { const k = n > N ? 0 : n, ul = uls.get(k); if (!ul) continue; // un jour vide, ou caché par le filtre, ne prend pas de place
+    const w = el("div", "jourb" + (k ? "" : " libre")), h = el("div", "jourh"); w.dataset.j = k; h.appendChild(el("h3", null, k ? nomJour(g, k) : "Pas encore casé"));
+    const t = k ? titreJour(g, k) : "à ajouter à un jour si vous avez le temps", dt = k && dateJour(g, k); if (t) h.appendChild(el("span", "jt", t)); if (dt) h.appendChild(el("span", "jd", dt));
+    if (k) { const o = btn("plus3", "⋯", "Options : " + enTete(g, k)); o.addEventListener("click", () => menu(o, [["Renommer la journée", () => { if (!blocked()) renommerJour(g, k); }], k > 1 && ["Échanger avec " + nomJour(g, k - 1).toLowerCase(), () => { if (!blocked()) echanger(g, its, k, k - 1); }], k < N && ["Échanger avec " + nomJour(g, k + 1).toLowerCase(), () => { if (!blocked()) echanger(g, its, k, k + 1); }]])); h.appendChild(o); }
+    w.append(h, ul); s.appendChild(w); }
+  if (uls.size) { if (!parJour) s.appendChild(uls.get(-1)); }
   else if (view === "todo" && its.length && d === its.length) s.appendChild(el("p", "empty alldone", "Tout est fait ici."));
   else s.appendChild(el("p", "empty", its.length ? "Rien ici avec ce filtre." : C.emptyGroup));
   if (view === "todo" && !Q) {
     const add = btn("addhere", "Ajouter " + C.itemWordArt, "Ajouter dans " + g.t);
-    add.addEventListener("click", () => openItemModal(null, g.id));
+    add.addEventListener("click", () => openItemModal(null, g.id, "", VS && VS.size === 1 ? (villes(its).find(v => VS.has(v.k)) || {}).t : ""));
     s.appendChild(add);
   }
   return s;
@@ -328,7 +365,7 @@ addEventListener("scroll", () => fermerMenu(), { passive:true });
 document.addEventListener("keydown", e => { const m = document.querySelector(".menu3"); if (!m) return; if (e.key === "Escape") { e.preventDefault(); fermerMenu(true); return; }
   if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const B = [...m.querySelectorAll("button")], i = B.indexOf(document.activeElement); B[(i + (e.key === "ArrowDown" ? 1 : B.length - 1)) % B.length].focus(); } });
 function sortItems(gid, its){
-  const o = state.iorder[gid]; if (!o || !o.length) return its;
+  let o = state.iorder[gid]; if (!o || !o.length) { const g = C.jours && C.groups.find(x => x.id === gid); if (!g || !g.plan) return its; o = g.plan.flatMap(d => d.L); } // rien déplacé à la main : l'ordre du plan
   const pos = new Map(o.map((id, i) => [id, i])), base = new Map(its.map((it, i) => [it.id, i]));
   return its.slice().sort((a, b) => (pos.has(a.id) ? pos.get(a.id) : 1e6 + base.get(a.id)) - (pos.has(b.id) ? pos.get(b.id) : 1e6 + base.get(b.id)));
 }
@@ -433,9 +470,9 @@ function field(parent, label, input, cls){ const w = el("label", "fld" + (cls ? 
 function inp(type, val, ph){ const i = el(type === "textarea" ? "textarea" : "input"); if (type !== "textarea") i.type = type; i.value = val || ""; if (ph) i.placeholder = ph; return i; }
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-function openItemModal(it, gid, nom){
+function openItemModal(it, gid, nom, ville){
   const G = groups().filter(g => !state.removedGroups[g.id] || (it && g.id === it.g));
-  const cur = it ? { n:it.n, note:it.note, tags:it.tags.slice(), place:it.place, price:it.price, g:it.g } : { n:nom || "", note:"", tags:[], place:"", price:"", g: gid || ((C.groupFilter && gsel()[0]) || (G[0] && G[0].id)) };
+  const cur = it ? { n:it.n, note:it.note, tags:it.tags.slice(), place:it.place, price:it.price, g:it.g } : { n:nom || "", note:"", tags:[], place:ville || "", price:"", g: gid || ((C.groupFilter && gsel()[0]) || (G[0] && G[0].id)) };
   let refs = {};
   openSheet(it ? "Modifier" : C.addTitle, f => {
     refs.n = inp("text", cur.n, C.namePh); refs.n.required = true; refs.n.maxLength = 140; field(f, "Nom", refs.n);
@@ -452,9 +489,16 @@ function openItemModal(it, gid, nom){
     refs.g.addEventListener("change", syncNew);
     if (C.places) {
       refs.p = inp("text", cur.place, C.placePh); refs.p.maxLength = 60; refs.dl = el("datalist"); refs.dl.id = "placelist"; refs.p.setAttribute("list", "placelist");
-      const w = field(f, "Ville / lieu (facultatif)", refs.p); w.appendChild(refs.dl);
+      const w = field(f, C.villes ? "Ville" : "Ville / lieu (facultatif)", refs.p); w.appendChild(refs.dl);
+      if (C.villes) { refs.p.removeAttribute("list"); refs.pv = el("div", "tagpick vv"); refs.pv.setAttribute("role", "group"); refs.pv.setAttribute("aria-label", "Villes déjà utilisées"); f.appendChild(refs.pv); refs.p.addEventListener("input", syncV); }
+      if (C.jours) { refs.j = el("select"); refs.jw = field(f, "Jour du voyage (facultatif)", refs.j); }
     }
-    function fillPlaces(){ refs.dl.innerHTML = ""; const set = new Set(allItems().filter(x => x.g === refs.g.value && x.place).map(x => x.place)); set.forEach(p => { const o = el("option"); o.value = p; refs.dl.appendChild(o); }); }
+    function syncV(){ refs.pv.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", qn(refs.p.value) === qn(b.dataset.v) ? "true" : "false")); }
+    function fillPlaces(){ refs.dl.innerHTML = ""; const its = allItems().filter(x => x.g === refs.g.value); refs.V = villes(its);
+      if (!C.villes) refs.V.forEach(v => { const o = el("option"); o.value = v.t; refs.dl.appendChild(o); });
+      else { refs.pv.innerHTML = ""; [...refs.V.filter(v => v.k !== "plusieurs villes").slice(0, 14).map(v => v.t), "Plusieurs villes"].forEach(t => { const b = btn("tag", t); b.dataset.v = t; b.addEventListener("click", () => { refs.p.value = qn(refs.p.value) === qn(t) ? "" : t; syncV(); }); refs.pv.appendChild(b); }); syncV(); }
+      if (refs.j) { const G1 = G.find(x => x.id === refs.g.value) || { id:"", seed:{} }, live = its.filter(x => !state.removed[x.id]), n = nbJours(G1, live), v = it && it.g === G1.id ? jourDe(G1, it) : 0; refs.j.innerHTML = ""; const add = (k, t) => { const o = el("option", null, t); o.value = k; refs.j.appendChild(o); };
+        add(0, "Pas encore casé"); for (let i = 1; i <= n; i++) add(i, enTete(G1, i)); add(n + 1, n ? "Nouveau jour (jour " + (n + 1) + ")" : "Jour 1"); refs.j.value = v; refs.j0 = v; } }
     syncNew();
     if (C.prices) { refs.pr = inp("text", cur.price, C.pricePh); refs.pr.maxLength = 60; field(f, "Prix estimé (facultatif)", refs.pr); }
     if (C.dates) { const D = (it && window.__x && __x.dates && __x.dates(it)) || { d:"", f:"" }, w = el("div", "fld2"); refs.d0 = D.d || ""; refs.f0 = D.f || "";
@@ -472,6 +516,7 @@ function openItemModal(it, gid, nom){
     if (refs.d && refs.d.value && refs.f.value && refs.f.value < refs.d.value) { refs.f.focus(); return "La date de fin est avant le début."; }
     let u = refs.u.value.trim(); if (u && !/^[a-z][a-z0-9+.-]*:/i.test(u)) u = "https://" + u; u = u.replace(/^http:/i, "https:");
     if (u) try { const x = new URL(u); if (x.protocol !== "https:" || !x.hostname.includes(".")) throw 0; } catch (e) { refs.u.focus(); return "Ce lien n'est pas valable."; }
+    if (C.villes && !refs.p.value.trim()) { refs.p.focus(); refs.p.scrollIntoView({ block:"center" }); return "Il manque la ville."; }
     let g = refs.g.value;
     if (g === "__new") {
       const t = refs.ng.value.trim(); if (!t) { refs.ng.focus(); return "Donne un nom " + C.groupWordDe + "."; }
@@ -479,13 +524,15 @@ function openItemModal(it, gid, nom){
       if (ex) { g = ex.id; delete state.removedGroups[ex.id]; }
       else { g = uid("g"); state.customGroups.push({ id:g, t, flag: refs.nf ? refs.nf.value.trim() : "" }); if (C.status) state.status[g] = "prio"; }
     }
-    const rec = { n, note: refs.note.value.trim(), tags: Array.from(refs.tags), place: refs.p ? refs.p.value.trim() : "", price: refs.pr ? refs.pr.value.trim() : "", g };
+    const rec = { n, note: refs.note.value.trim(), tags: Array.from(refs.tags), place: refs.p ? refs.p.value.split(",").map(v => ecrire(v.trim(), refs.V || [])).filter(Boolean).join(", ") : "", price: refs.pr ? refs.pr.value.trim() : "", g };
     if (refs.d) { const ch = refs.d.value !== refs.d0 || refs.f.value !== refs.f0; /* dm = dates tapées à la main, elles passent avant celles de la veille */
       if (ch || (it && it.dm)) Object.assign(rec, { d: refs.d.value, f: refs.f.value, dm:1 }); else if (it && (it.d || it.f)) Object.assign(rec, { d: it.d, f: it.f }); }
     if (u !== refs.u0) rec.u = u; else if (it && it.u != null) rec.u = it.u;
+    const jour = id => { if (!refs.j) return; const n = +refs.j.value; if (n !== refs.j0 || (it && it.g !== g)) state.jours[id] = n; };
     if (!it) { const id = uid("u"); state.custom.push(Object.assign({ id }, rec)); justAdded = id; if (window.UI) UI.fait("a ajouté « " + court(n) + " »"); }
     else if (it.builtin) state.edits[it.id] = rec;
     else { const c = state.custom.find(x => x.id === it.id); Object.assign(c, rec); }
+    jour(it ? it.id : justAdded); const vs = VSEL[g]; if (vs && vs.size && !villesDe(rec).some(v => vs.has(qn(v)))) vs.clear(); // la fiche enregistrée reste toujours visible
     if (C.groupFilter && ui.g !== "all" && !gsel().includes(g)) { ui.g = "all"; saveUI(); }
     const f = C.filters.find(x => x.id === ui.f); if (f && !f.test(Object.assign({ id:"" }, rec), false)) { ui.f = "all"; saveUI(); }
     commit(); flash(it ? it.id : justAdded);
@@ -590,7 +637,7 @@ function start(){
 window.__app = { get state(){ return state; }, render, groups, allItems, publishNow, commit, toast, C, LIST_ID,
   get view(){ return view; },
   reveal(id){ const it = allItems().find(x => x.id === id); if (!it) return; Q = ""; const qi = document.getElementById("q"); if (qi) qi.value = ""; const qc = document.getElementById("qclr"); if (qc) qc.hidden = true;
-    view = state.done[id] ? "done" : "todo"; FOLDED.delete(it.g); if (C.groupFilter) ui.g = "all"; render();
+    view = state.done[id] ? "done" : "todo"; FOLDED.delete(it.g); if (VSEL[it.g]) VSEL[it.g].clear(); if (C.groupFilter) ui.g = "all"; render();
     requestAnimationFrame(() => { const n = document.querySelector('li.item[data-id="' + CSS.escape(id) + '"]'); if (n) { n.classList.add("moved"); n.scrollIntoView({ block:"center", behavior:"smooth" }); } }); } };
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
