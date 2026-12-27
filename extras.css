@@ -173,3 +173,29 @@
 .xchk .bl input{width:84px;height:40px;margin:0;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.05);color:inherit;font:600 16px var(--body);text-align:right;padding:0 8px;appearance:textfield;-moz-appearance:textfield}
 .bl input::-webkit-inner-spin-button,.bl input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .bl .real input{border-color:#8ff0b8;color:#8ff0b8}
+
+/* Avant que ça parte */
+#avant{gap:12px;min-width:0}
+.avh{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap}
+.avtabs{display:flex;gap:6px}
+.avtabs button{padding:7px 13px;border-radius:99px;border:1px solid var(--line);background:var(--glass2);font-size:.84rem}
+.avtabs button[aria-pressed="true"]{background:linear-gradient(135deg,var(--gold2),var(--gold) 55%,#e9a65a);border-color:transparent;color:#2a1730}
+.avtabs i{font-style:normal;opacity:.65;margin-left:2px}
+.avrow{list-style:none;display:flex;gap:12px;margin:0 -18px;padding:2px 18px 10px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:18px;scrollbar-width:thin;scrollbar-color:rgba(255,236,214,.25) transparent}
+.avc{flex:0 0 min(264px,76vw);scroll-snap-align:start;display:flex;flex-direction:column;gap:5px;padding:14px 16px;border-radius:16px;background:var(--glass);border:1px solid var(--line)}
+.avt{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.avd{font:700 .8rem var(--body);padding:4px 11px;border-radius:99px;background:rgba(255,255,255,.08);color:var(--ink)}
+.avd.warm{background:rgba(242,196,109,.16);color:var(--gold2)}
+.avd.hot{background:var(--rose);color:#2a1020}
+.avt .x{width:36px;height:36px;margin:-6px -10px -6px 0;padding:0}
+.avk{font:600 .74rem var(--body);color:var(--muted);margin-top:3px}
+.avc h3{margin:0;font:600 1.3rem/1.15 var(--display);color:#fff4e4;text-wrap:balance}
+.avs,.avl{margin:0;font-size:.86rem;line-height:1.4;color:var(--muted)}
+.avs{color:var(--ink);opacity:.88}
+.ava{display:flex;align-items:center;gap:14px;margin-top:auto;padding-top:8px}
+.ava button{border-radius:99px;padding:8px 14px;font-size:.84rem;border:1px solid var(--line);background:transparent}
+.ava .avadd{background:linear-gradient(135deg,var(--gold2),var(--gold) 55%,#e9a65a);border-color:transparent;color:#2a1730}
+.ava .avin{color:var(--gold2);border-color:rgba(242,196,109,.35)}
+.ava a{color:var(--ink);font-size:.84rem;font-weight:600;text-underline-offset:3px;padding:8px 0}
+.avmore{flex:none;display:flex;align-items:center}
+.avmore button{border:1px dashed var(--line);background:transparent;border-radius:16px;padding:22px 18px;max-width:150px}
