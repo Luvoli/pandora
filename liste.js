@@ -34,9 +34,9 @@ function allItems(){
   const out = [];
   C.groups.forEach(g => g.items.forEach(it => {
     const e = state.edits[it.n] || {};
-    out.push({ geo: state.geo[it.n] || it.geo || null, id:it.n, g: e.g || g.id, n: e.n || it.n, note: e.note != null ? e.note : (it.note || ""), tags: e.tags || it.tags || [], place: e.place != null ? e.place : (it.place || ""), price: e.price != null ? e.price : (it.price || ""), d: e.d != null ? e.d : (it.d || ""), f: e.f != null ? e.f : (it.f || ""), dm: e.dm, builtin:true });
+    out.push({ geo: state.geo[it.n] || it.geo || null, id:it.n, g: e.g || g.id, n: e.n || it.n, note: e.note != null ? e.note : (it.note || ""), tags: e.tags || it.tags || [], place: e.place != null ? e.place : (it.place || ""), price: e.price != null ? e.price : (it.price || ""), d: e.d != null ? e.d : (it.d || ""), f: e.f != null ? e.f : (it.f || ""), dm: e.dm, u: e.u != null ? e.u : it.u, builtin:true });
   }));
-  state.custom.forEach(it => out.push({ geo: state.geo[it.id] || null, id:it.id, g:it.g, n:it.n, note:it.note || "", tags:it.tags || [], place:it.place || "", price:it.price || "", d:it.d || "", f:it.f || "", dm:it.dm, u:it.u || "", k:it.k || "", builtin:false }));
+  state.custom.forEach(it => out.push({ geo: state.geo[it.id] || null, id:it.id, g:it.g, n:it.n, note:it.note || "", tags:it.tags || [], place:it.place || "", price:it.price || "", d:it.d || "", f:it.f || "", dm:it.dm, u:it.u || undefined, k:it.k || "", builtin:false }));
   return out.filter(it => !state.deleted[it.id]);
 }
 
@@ -125,6 +125,7 @@ async function connectDB(){
   if (data && Array.isArray(data.seed)) C.groups = data.seed;
   await names;
   if (error) { mode = "offline"; setBadge(); LOC.retry(); if (!lastSaved) toast("Impossible de charger la liste."); return; }
+  sb.from("lists").select("state").eq("id", "lieux").maybeSingle().then(r => { if (r.data && UI.lieux(r.data.state)) render(); }).catch(() => {}); // photos et sites officiels
   if (data && data.state) { state = normalize(data.state); lastSaved = canon(state); ver = data.updated_at || ""; rowSum = canon(data.summary || {}); }
   mode = "shared"; loaded = true; render(); setBadge(); keepCopy();
   if (!data || rowSum !== canon(SUM)) publishNow(); // crée la ligne ou met à jour la progression affichée sur l'accueil
@@ -192,7 +193,7 @@ function itemShown(it){
 }
 function render(){
   const G = groups(), items = allItems();
-  if (C.groupFilter && ui.g !== "all" && ui.g !== "prio" && !G.some(g => g.id === ui.g && !state.removedGroups[g.id])) ui.g = "all";
+  if (C.groupFilter && ui.g !== "all" && ui.g !== "prio") ui.g = gsel().filter(k => G.some(g => g.id === k && !state.removedGroups[g.id])).join(",") || "all";
   renderFilters(G);
   const root = $("#list");
   let total = 0, ok = 0, zone = null, gi = 0; GHIT = new Set();
@@ -204,7 +205,7 @@ function render(){
     total += its.length; ok += d;
     if (Q) { if (qn(g.t).includes(qn(Q))) GHIT.add(g.id); if (!GHIT.has(g.id) && !its.some(searchHit)) return; }
     else {
-    if (C.groupFilter && ui.g !== "all" && (ui.g === "prio" ? g.status !== "prio" : ui.g !== g.id)) return;
+    if (C.groupFilter && ui.g !== "all" && (ui.g === "prio" ? g.status !== "prio" : !gsel().includes(g.id))) return;
     if (view === "done" && !its.some(it => state.done[it.id] && itemShown(it))) return;
     }
     if (C.status && zone !== g.status) {
@@ -257,12 +258,12 @@ function renderGroup(g, its, d, gi, pi, peers){
   if (C.groupBar) { const gb = el("div", "gbar"); const gi2 = el("i"); gi2.style.width = (its.length ? d / its.length * 100 : 0) + "%"; gb.appendChild(gi2); s.appendChild(gb); }
   const ul = el("ul", "items");
   const list = view === "done" ? its.map((it, ii) => [it, ii]).sort((a, b) => (state.done[b[0].id] || 0) - (state.done[a[0].id] || 0)) : its.map((it, ii) => [it, ii]);
-  const shown = list.filter(([it]) => itemShown(it)).map(([it]) => it);
+  const shown = list.filter(([it]) => itemShown(it)).map(([it]) => it), illu = shown.some(it => UI.lieu(LIST_ID, it.id).i);
   list.forEach(([it, ii]) => {
     if (!itemShown(it)) return;
     const isDone = !!state.done[it.id];
     const id = "c" + gi + "-" + ii;
-    const li = el("li", "item" + (isDone ? " done" : "")); li.dataset.id = it.id;
+    const li = el("li", "item" + (isDone ? " done" : "")), X = UI.lieu(LIST_ID, it.id), im = UI.vue(X.i, innerWidth * devicePixelRatio > 1400 || innerWidth > 699 ? 500 : 330); li.dataset.id = it.id;
     const cb = el("input"); cb.type = "checkbox"; cb.id = id; cb.checked = isDone;
     cb.addEventListener("change", () => {
       const nowDone = cb.checked, prev = state.done[it.id];
@@ -279,11 +280,13 @@ function renderGroup(g, its, d, gi, pi, peers){
     const o3 = btn("plus3", "⋯", "Options : " + it.n), k = shown.indexOf(it), rang = view === "todo" && !Q && shown.length > 1;
     o3.addEventListener("click", () => menu(o3, [
       ["Modifier", () => { if (!blocked()) openItemModal(it); }],
-      it.u && /^https:/.test(it.u) && ["Voir le site", () => window.open(it.u, "_blank", "noopener")],
+      !site(it) && ["Chercher le site officiel", () => window.open("https://www.google.com/search?q=" + encodeURIComponent(it.n + " " + (LIST_ID === "paris" ? "Paris" : g.t) + " site officiel"), "_blank", "noopener")],
+      X.i && ["Crédit de la photo", () => window.open(UI.credit(X.i), "_blank", "noopener")],
       rang && k > 0 && ["Mettre en premier", () => premier(g.id, its, it.id)],
       rang && k > 0 && ["Monter", () => moveItem(g.id, its, it.id, shown[k - 1].id)], rang && k < shown.length - 1 && ["Descendre", () => moveItem(g.id, its, it.id, shown[k + 1].id)],
       ["Retirer de la liste", () => { state.removed[it.id] = 1; commit(); toast("« " + court(it.n) + " » retiré", () => { delete state.removed[it.id]; commit(); }); }, "non"]]));
     acts.append(o3);
+    if (im || illu) { const v = el("div", "phx"); li.classList.add("avec"); if (im) { const i = el("img"); i.alt = ""; i.loading = "lazy"; i.decoding = "async"; i.referrerPolicy = "no-referrer"; i.title = "Photo : " + (X.by || "Wikimedia Commons"); i.onerror = () => { v.classList.add("sans"); v.innerHTML = UI.ico(LIST_ID); }; i.src = im; v.append(i); } else { v.classList.add("sans"); v.innerHTML = UI.ico(LIST_ID); } li.append(v); }
     li.append(cb, lab, acts);
     if (it.note) li.appendChild(el("div", "note", it.note));
     const tg = el("div", "tags");
@@ -292,6 +295,7 @@ function renderGroup(g, its, d, gi, pi, peers){
     if (C.prices && it.price) tg.appendChild(el("span", "tag price", it.price));
     if (C.dates && !isDone && window.__x && __x.when) { const w = __x.when(it); if (w) tg.appendChild(el("span", "tag when", w)); }
     if (isDone && state.done[it.id] > 1) tg.appendChild(el("span", "tag when", "fait le " + new Date(state.done[it.id]).toLocaleDateString("fr-FR", { day:"numeric", month:"short", year:"numeric" })));
+    const u = !isDone && site(it); if (u) { const a = el("a", "site" + (it.tags.includes("resa") || X.b ? " resa" : ""), it.tags.includes("resa") || X.b ? "Réserver" : it.u ? "Voir le site" : "Site officiel"); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; a.setAttribute("aria-label", a.textContent + " : " + it.n); tg.appendChild(a); }
     if (tg.children.length) li.appendChild(tg);
     if (window.__x && __x.itemExtra) __x.itemExtra(it, li, isDone);
     ul.appendChild(li);
@@ -306,6 +310,8 @@ function renderGroup(g, its, d, gi, pi, peers){
   }
   return s;
 }
+/* site officiel : le lien de la fiche d'abord, sinon celui de la ligne « lieux » */
+const site = it => { const u = it.u != null ? it.u : UI.lieu(LIST_ID, it.id).u; return /^https:\/\//.test(u || "") ? u : ""; };
 const court = s => s.length > 34 ? s.slice(0, 32).trim() + "…" : s;
 function premier(gid, its, id){ state.iorder[gid] = [id, ...its.map(x => x.id).filter(x => x !== id)]; commit(); flash(id); }
 /* petit menu « ⋯ », le même pour une idée et pour une catégorie */
@@ -349,6 +355,7 @@ function move(id, peers, dir){
   document.addEventListener("keydown", e => { if (e.key === "Escape" && e.target && e.target.id === "q") { e.target.value = ""; go(); } });
   document.addEventListener("click", e => { if (e.target && e.target.id === "qclr") { const i = q(); i.value = ""; go(); i.focus(); } });
 })();
+const gsel = () => ui.g === "all" || ui.g === "prio" || !ui.g ? [] : ui.g.split(",");
 function renderFilters(G){
   const box = $("#filters"); box.innerHTML = "";
   const seg = el("div", "seg"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "À faire ou fait");
@@ -367,8 +374,8 @@ function renderFilters(G){
   });
   if (C.groupFilter) {
     const gb = $("#gfilters"); gb.innerHTML = "";
-    const x0 = gb.scrollLeft; const mk = (val, label, flag, n) => { const b = btn("", ""); if (flag) b.appendChild(flagNode(flag, "emo")); b.appendChild(el("span", "gl", label)); if (n != null) b.appendChild(el("span", "vc", String(n))); b.dataset.g = val; b.setAttribute("aria-pressed", ui.g === val ? "true" : "false");
-      b.addEventListener("click", () => { ui.g = (ui.g === val && val !== "all") ? "all" : val; saveUI(); render(); const L = $("#list").getBoundingClientRect().top + scrollY - 150; if (scrollY > L) scrollTo({ top: Math.max(0, L) }); }); gb.appendChild(b); };
+    const x0 = gb.scrollLeft; const mk = (val, label, flag, n) => { const b = btn("", ""); if (flag) b.appendChild(flagNode(flag, "emo")); b.appendChild(el("span", "gl", label)); if (n != null) b.appendChild(el("span", "vc", String(n))); b.dataset.g = val; const seul = val === "all" || val === "prio"; b.setAttribute("aria-pressed", (seul ? ui.g === val : gsel().includes(val)) ? "true" : "false");
+      b.addEventListener("click", () => { const S = gsel(); ui.g = seul ? (ui.g === val ? "all" : val) : (S.includes(val) ? S.filter(k => k !== val) : [...S, val]).join(",") || "all"; saveUI(); /* plusieurs à la fois */ render(); const L = $("#list").getBoundingClientRect().top + scrollY - 150; if (scrollY > L) scrollTo({ top: Math.max(0, L) }); }); gb.appendChild(b); };
     mk("all", C.allGroups);
     if (C.status) mk("prio", "En priorité");
     const nb = {}; live.forEach(it => { if (!!state.done[it.id] === (view === "done")) nb[it.g] = (nb[it.g] || 0) + 1; }); G.filter(g => !state.removedGroups[g.id]).forEach(g => mk(g.id, g.t, g.flag, nb[g.id] || 0));
@@ -428,7 +435,7 @@ const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(
 
 function openItemModal(it, gid, nom){
   const G = groups().filter(g => !state.removedGroups[g.id] || (it && g.id === it.g));
-  const cur = it ? { n:it.n, note:it.note, tags:it.tags.slice(), place:it.place, price:it.price, g:it.g } : { n:nom || "", note:"", tags:[], place:"", price:"", g: gid || (C.groupFilter && ui.g !== "all" && ui.g !== "prio" ? ui.g : (G[0] && G[0].id)) };
+  const cur = it ? { n:it.n, note:it.note, tags:it.tags.slice(), place:it.place, price:it.price, g:it.g } : { n:nom || "", note:"", tags:[], place:"", price:"", g: gid || ((C.groupFilter && gsel()[0]) || (G[0] && G[0].id)) };
   let refs = {};
   openSheet(it ? "Modifier" : C.addTitle, f => {
     refs.n = inp("text", cur.n, C.namePh); refs.n.required = true; refs.n.maxLength = 140; field(f, "Nom", refs.n);
@@ -452,6 +459,7 @@ function openItemModal(it, gid, nom){
     if (C.prices) { refs.pr = inp("text", cur.price, C.pricePh); refs.pr.maxLength = 60; field(f, "Prix estimé (facultatif)", refs.pr); }
     if (C.dates) { const D = (it && window.__x && __x.dates && __x.dates(it)) || { d:"", f:"" }, w = el("div", "fld2"); refs.d0 = D.d || ""; refs.f0 = D.f || "";
       refs.d = inp("date", refs.d0); refs.f = inp("date", refs.f0); field(w, "Du (facultatif)", refs.d); field(w, "Au (facultatif)", refs.f); f.appendChild(w); }
+    refs.u0 = it ? site(it) : ""; refs.u = inp("url", refs.u0, "https://"); refs.u.maxLength = 400; refs.u.inputMode = "url"; field(f, "Site ou billetterie (facultatif)", refs.u);
     refs.note = inp("textarea", cur.note, C.notePh); refs.note.rows = 3; refs.note.maxLength = 400; field(f, "Note (facultatif)", refs.note);
     const tw = el("div", "tagpick"); tw.setAttribute("role", "group"); tw.setAttribute("aria-label", "Étiquettes");
     refs.tags = new Set(cur.tags);
@@ -462,6 +470,8 @@ function openItemModal(it, gid, nom){
   }, () => {
     const n = refs.n.value.trim(); if (!n) { refs.n.focus(); return "Donne un nom à " + C.itemWordArt + "."; }
     if (refs.d && refs.d.value && refs.f.value && refs.f.value < refs.d.value) { refs.f.focus(); return "La date de fin est avant le début."; }
+    let u = refs.u.value.trim(); if (u && !/^[a-z][a-z0-9+.-]*:/i.test(u)) u = "https://" + u; u = u.replace(/^http:/i, "https:");
+    if (u) try { const x = new URL(u); if (x.protocol !== "https:" || !x.hostname.includes(".")) throw 0; } catch (e) { refs.u.focus(); return "Ce lien n'est pas valable."; }
     let g = refs.g.value;
     if (g === "__new") {
       const t = refs.ng.value.trim(); if (!t) { refs.ng.focus(); return "Donne un nom " + C.groupWordDe + "."; }
@@ -472,10 +482,11 @@ function openItemModal(it, gid, nom){
     const rec = { n, note: refs.note.value.trim(), tags: Array.from(refs.tags), place: refs.p ? refs.p.value.trim() : "", price: refs.pr ? refs.pr.value.trim() : "", g };
     if (refs.d) { const ch = refs.d.value !== refs.d0 || refs.f.value !== refs.f0; /* dm = dates tapées à la main, elles passent avant celles de la veille */
       if (ch || (it && it.dm)) Object.assign(rec, { d: refs.d.value, f: refs.f.value, dm:1 }); else if (it && (it.d || it.f)) Object.assign(rec, { d: it.d, f: it.f }); }
+    if (u !== refs.u0) rec.u = u; else if (it && it.u != null) rec.u = it.u;
     if (!it) { const id = uid("u"); state.custom.push(Object.assign({ id }, rec)); justAdded = id; if (window.UI) UI.fait("a ajouté « " + court(n) + " »"); }
     else if (it.builtin) state.edits[it.id] = rec;
     else { const c = state.custom.find(x => x.id === it.id); Object.assign(c, rec); }
-    if (C.groupFilter && ui.g !== "all" && ui.g !== g) { ui.g = "all"; saveUI(); }
+    if (C.groupFilter && ui.g !== "all" && !gsel().includes(g)) { ui.g = "all"; saveUI(); }
     const f = C.filters.find(x => x.id === ui.f); if (f && !f.test(Object.assign({ id:"" }, rec), false)) { ui.f = "all"; saveUI(); }
     commit(); flash(it ? it.id : justAdded);
     toast(it ? "Modifié." : "Ajouté !");
@@ -495,7 +506,7 @@ function flagCode(f){
 }
 function flagNode(f, cls){
   const s = el("span", cls); const c = flagCode(f);
-  if (c) { const i = document.createElement("img"); i.src = "../vendor/flags/1x1/" + c + ".svg"; i.alt = ""; i.decoding = "async"; s.appendChild(i); s.classList.add("img"); }
+  if (c) { const i = document.createElement("img"); i.src = "vendor/flags/1x1/" + c + ".svg"; i.alt = ""; i.decoding = "async"; s.appendChild(i); s.classList.add("img"); }
   else s.textContent = f || "";
   return s;
 }
@@ -521,7 +532,7 @@ function flagField(parent, initial, nameInput){
     [["gb-eng","Angleterre","england"],["gb-sct","Écosse","scotland"],["gb-wls","Pays de Galles","wales"]].forEach(([c,n,en]) => { const tag = c.replace("-", ""); items.push({ c, f:"\u{1F3F4}" + Array.from(tag).map(ch => String.fromCodePoint(0xE0000 + ch.charCodeAt(0))).join("") + "\u{E007F}", n, k:norm(n + " " + en) }); });
     items.sort((a, b) => a.n.localeCompare(b.n, "fr"));
     items.forEach(it => { const o = btn("fopt", ""); o.setAttribute("role", "option"); o.dataset.k = it.k; o.dataset.f = it.f;
-      const i = document.createElement("img"); i.src = "../vendor/flags/1x1/" + it.c + ".svg"; i.alt = ""; i.loading = "lazy"; o.appendChild(i); o.appendChild(el("span", null, it.n)); list.appendChild(o); }); };
+      const i = document.createElement("img"); i.src = "vendor/flags/1x1/" + it.c + ".svg"; i.alt = ""; i.loading = "lazy"; o.appendChild(i); o.appendChild(el("span", null, it.n)); list.appendChild(o); }); };
   const filter = () => { const t = norm(q.value); list.querySelectorAll(".fopt").forEach(o => o.hidden = !!t && !o.dataset.k.includes(t)); };
   const open = v => { if (v) build(); pop.hidden = !v; trig.setAttribute("aria-expanded", v ? "true" : "false"); if (v) { q.value = ""; filter(); setTimeout(() => q.focus(), 30); const cur = list.querySelector('.fopt[data-f="' + CSS.escape(fi.value) + '"]'); list.querySelectorAll(".fopt.on").forEach(o => o.classList.remove("on")); if (cur) { cur.classList.add("on"); cur.scrollIntoView({ block:"center" }); } } };
   trig.addEventListener("click", () => open(pop.hidden));

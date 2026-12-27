@@ -27,7 +27,7 @@ window.UI = (() => {
     if (/Mac|iPhone|iPad/.test(navigator.platform)) h.querySelector('kbd').textContent = '⌘ K';
     initiales(); presence();
   }
-  function demonter(){ monte = false; ['#sh', '#tb', '#pop', '#chd'].forEach(s => { const e = $(s); if (e) e.remove(); }); document.body.classList.remove('in'); eux = []; if (chan && sb()) { sb().removeChannel(chan); chan = null; } }
+  function demonter(){ monte = false; LX = null; ['#sh', '#tb', '#pop', '#chd', '#choix'].forEach(s => { const e = $(s); if (e) e.remove(); }); document.body.classList.remove('in'); eux = []; if (chan && sb()) { sb().removeChannel(chan); chan = null; } }
   const moi = () => (window.NAMES && NAMES.me) || '', autre = () => ({ w:'s', s:'w' }[moi()] || '');
   function initiales(){ document.querySelectorAll('#sh .duo2 i').forEach(i => { const k = i.dataset.k, n = (window.NAMES && NAMES[k]) || ''; i.textContent = (n || k).charAt(0).toUpperCase(); const la = k === moi() || eux.some(x => x.k === k); i.className = la ? 'on' + (k !== moi() ? ' eux' : '') : ''; }); }
   document.addEventListener('names', () => { initiales(); if (monte) presence(); });
@@ -51,6 +51,25 @@ window.UI = (() => {
     d.innerHTML = `<p class="on">${esc(NAMES[moi()] || 'Toi')}<small>toi</small></p>${a ? `<p class="${o ? 'on' : ''}">${esc(NAMES[a] || '')}<small>${o ? 'sur ' + (o.p === 'index' ? 'l’accueil' : P[o.p][0]) : 'pas sur le site'}</small></p>` : ''}${o && o.p !== ici ? `<a class="bt fort" href="${url(o.p)}">Rejoindre</a>` : ''}`;
     document.body.append(d); }
   document.addEventListener('click', e => { const p = $('#pop'); if (p && !p.contains(e.target)) p.remove(); });
+
+  /* ---------- lieux : photo libre (Wikimedia Commons) et site officiel, dans la ligne « lieux » réservée aux membres ---------- */
+  let LX = null; const lieu = (p, id) => (((LX || (LX = (window.LOC && LOC.get('lieux')) || {}))[p]) || {})[id] || {};
+  const lieux = v => { if (!v || JSON.stringify(v) === JSON.stringify(LX)) return false; LX = v; LOC.set('lieux', v); return true; };
+  const vue = (i, w) => /^(thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/[\w%.,~+-]+(\/960px-[\w%.,~+-]+)?$/.test(i || '') ? 'https://upload.wikimedia.org/wikipedia/commons/' + i.replace('/960px-', '/' + w + 'px-') : '';
+  const credit = i => 'https://commons.wikimedia.org/wiki/File:' + i.replace(/^thumb\//, '').split('/')[2];
+
+  /* ---------- petit choix multiple : une liste à cocher sous un bouton ---------- */
+  function cocher(b, L, sel, fait){ const O = $('#choix'); if (O) { O.remove(); if (O._b === b) return; }
+    const d = document.createElement('div'); d.id = 'choix'; d._b = b; d.setAttribute('role', 'group'); d.setAttribute('aria-label', b.getAttribute('aria-label') || b.textContent); b.setAttribute('aria-expanded', 'true');
+    const dessin = () => { d.innerHTML = L().map(([v, t, n]) => `<button type="button" role="checkbox" aria-checked="${sel().includes(v)}" data-c="${esc(v)}"><i></i><span>${esc(t)}</span>${n == null ? '' : `<small>${n}</small>`}</button>`).join('') + (sel().length ? '<button type="button" class="tout" data-tout>Tout enlever</button>' : ''); };
+    const fin = () => { d.remove(); b.setAttribute('aria-expanded', 'false'); removeEventListener('pointerdown', dehors, true); removeEventListener('keydown', clavier, true); removeEventListener('scroll', place, true); removeEventListener('resize', place); };
+    const dehors = e => { if (!d.contains(e.target) && !b.contains(e.target)) fin(); }, clavier = e => { if (e.key === 'Escape') { e.preventDefault(); fin(); b.focus(); } else if (/^Arrow(Up|Down)$/.test(e.key) && d.contains(document.activeElement)) { e.preventDefault(); const K = [...d.querySelectorAll('button')], i = K.indexOf(document.activeElement); K[(i + (e.key === 'ArrowDown' ? 1 : K.length - 1)) % K.length].focus(); } };
+    const place = () => { if (!b.isConnected || !d.isConnected) return fin(); const r = b.getBoundingClientRect(), w = d.offsetWidth, bas = innerHeight - r.bottom - 16, haut = r.top - 16, dessus = bas < 220 && haut > bas; d.style.left = Math.max(10, Math.min(r.left, innerWidth - w - 10)) + 'px'; d.style.maxHeight = Math.max(160, dessus ? haut : bas) + 'px'; d.style.top = dessus ? 'auto' : r.bottom + 6 + 'px'; d.style.bottom = dessus ? innerHeight - r.top + 6 + 'px' : 'auto'; };
+    d.onclick = e => { const c = e.target.closest('button'); if (!c) return; const v = c.dataset.c, S = sel(); fait(v == null ? [] : S.includes(v) ? S.filter(x => x !== v) : [...S, v]); dessin(); const n = v != null && [...d.querySelectorAll('[data-c]')].find(x => x.dataset.c === v); (n || d.querySelector('button')).focus({ preventScroll:true }); };
+    d._fin = fin; dessin(); (b.closest('dialog') || document.body).append(d); place(); addEventListener('pointerdown', dehors, true); addEventListener('keydown', clavier, true); addEventListener('scroll', place, true); addEventListener('resize', place); }
+
+  /* une fenêtre s'ouvre : le clavier part de la fenêtre elle-même, pas du premier bouton (qui se retrouvait entouré sans raison) */
+  { const D = HTMLDialogElement.prototype, o = D.showModal; D.showModal = function(){ this.tabIndex = -1; o.call(this); this.focus({ preventScroll:true }); }; }
 
   /* ---------- d'une page à l'autre : ce qu'il faut ouvrir en arrivant (gardé dans l'onglet, jamais dans l'adresse) ---------- */
   const aller = (p, o) => { try { sessionStorage.setItem('pandora:go', JSON.stringify({ p, at:Date.now(), ...o })); } catch (e) {} if (p === ici) { fermer(); if (!emit('go', prendre())) location.reload(); } else location.href = url(p); };
@@ -111,5 +130,5 @@ window.UI = (() => {
   addEventListener('load', () => { if (monte) presence(); });
   /* fondu entre deux pages : si le navigateur y renonce, ce n'est pas une erreur */
   ['pageswap', 'pagereveal'].forEach(n => addEventListener(n, e => { const v = e.viewTransition; if (v) ['ready', 'finished', 'updateCallbackDone'].forEach(k => v[k] && v[k].catch(() => {})); }));
-  return { ico, monter, demonter, chercher, aller, pret, on, fait, dire, la:() => eux.length > 0, moi, autre, esc, nrm, ici };
+  return { ico, monter, demonter, chercher, aller, pret, on, fait, dire, la:() => eux.length > 0, moi, autre, esc, nrm, ici, lieu, lieux, vue, credit, cocher };
 })();

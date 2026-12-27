@@ -41,8 +41,8 @@ function pinIcon(done){ return L.divIcon({ className:"", html:`<span class="pin$
 function popupHtml(it){
   const done = !!S().done[it.id], free = (it.tags || []).includes("free");
   return `<div class="pp"><b>${esc(it.n)}</b><small>${esc(gTitle(it.g))}</small>${it.note ? `<p>${esc(it.note.length > 150 ? it.note.slice(0, 148) + "…" : it.note)}</p>` : ""}
-    ${(free || it.price) ? `<p>${free ? "🎟️ Gratuit pour vous" : ""}${free && it.price ? " · " : ""}${it.price ? "💰 " + esc(it.price) : ""}</p>` : ""}
-    <div class="pa"><button type="button" class="${done ? "" : "y"}" data-p="done" data-id="${esc(it.id)}">${done ? "↩ Remettre à faire" : "✓ C'est fait"}</button><button type="button" data-p="list" data-id="${esc(it.id)}">Voir dans la liste</button><button type="button" data-p="move" data-id="${esc(it.id)}">Déplacer</button></div></div>`;
+    ${(free || it.price) ? `<p>${free ? "Gratuit pour vous" : ""}${free && it.price ? " · " : ""}${it.price ? "" + esc(it.price) : ""}</p>` : ""}
+    <div class="pa"><button type="button" class="${done ? "" : "y"}" data-p="done" data-id="${esc(it.id)}">${done ? "Remettre à faire" : "C'est fait"}</button><button type="button" data-p="list" data-id="${esc(it.id)}">Voir dans la liste</button><button type="button" data-p="move" data-id="${esc(it.id)}">Déplacer</button></div></div>`;
 }
 const markers = new Map();
 function drawPins(fit){
@@ -60,7 +60,7 @@ function drawPins(fit){
 async function openMap(focusId){
   const o = overlay("xMap", "xmap"), sh = sheetOf(o);
   if (!sh.dataset.ready){
-    sh.innerHTML = `<div class="xhead"><h2>La <em>carte</em></h2><div class="mtools"><button type="button" data-p="done">Afficher ce qui est fait</button><button type="button" data-p="me">📍 Autour de moi</button></div><button type="button" class="xx" data-x="close" aria-label="Fermer">×</button></div><div id="xmapc"></div><div class="mfoot" id="xmapFoot"></div>`;
+    sh.innerHTML = `<div class="xhead"><h2>La <em>carte</em></h2><div class="mtools"><button type="button" data-p="done">Afficher ce qui est fait</button><button type="button" data-p="me">Autour de moi</button></div><button type="button" class="xx" data-x="close" aria-label="Fermer">×</button></div><div id="xmapc"></div><div class="mfoot" id="xmapFoot"></div>`;
     sh.dataset.ready = 1;
     sh.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
       if (b.dataset.x === "close"){ closeOv(o); return; }
@@ -73,7 +73,7 @@ async function openMap(focusId){
     // boutons des bulles (le contenu des bulles vit hors de la feuille dans le DOM de Leaflet, mais à l'intérieur de #xmapc)
     sh.addEventListener("click", e => { const b = e.target.closest(".pp button"); if (!b) return; e.stopPropagation(); const id = b.dataset.id, st = S();
       if (b.dataset.p === "done"){ const was = st.done[id]; if (was) delete st.done[id]; else st.done[id] = Date.now(); A().commit(); mapObj.closePopup(); drawPins();
-        A().toast(was ? "Remis à faire" : "Fait ✓", () => { if (was) st.done[id] = was; else delete st.done[id]; A().commit(); drawPins(); }); }
+        if (!was && window.UI) { const x = live().find(y => y.id === id); if (x) UI.fait("a coché « " + x.n.slice(0, 40) + " »"); } A().toast(was ? "Remis à faire" : "Fait", () => { if (was) st.done[id] = was; else delete st.done[id]; A().commit(); drawPins(); }); }
       else if (b.dataset.p === "list"){ closeOv(o); A().reveal(id); }
       else if (b.dataset.p === "move"){ const mk = markers.get(id); if (!mk) return; mapObj.closePopup(); mk.dragging.enable(); mk.getElement().style.filter = "drop-shadow(0 0 8px #f2c46d)";
         A().toast("Fais glisser le point au bon endroit");
@@ -86,7 +86,7 @@ async function openMap(focusId){
     mapObj = L.map("xmapc", { zoomControl:true, attributionControl:true }).setView(PARIS, 12);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom:19, className:"xdark", attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(mapObj);
     mLayer = L.layerGroup().addTo(mapObj);
-    mapObj.on("click", e => { if (!placing) return; S().geo[placing] = [+e.latlng.lat.toFixed(5), +e.latlng.lng.toFixed(5)]; const id = placing; placing = null; o.classList.remove("placing"); A().commit(); drawPins(); A().toast("Placé sur la carte ✓"); const mk = markers.get(id); if (mk) mk.openPopup(); });
+    mapObj.on("click", e => { if (!placing) return; S().geo[placing] = [+e.latlng.lat.toFixed(5), +e.latlng.lng.toFixed(5)]; const id = placing; placing = null; o.classList.remove("placing"); A().commit(); drawPins(); A().toast("Placé sur la carte"); const mk = markers.get(id); if (mk) mk.openPopup(); });
     drawPins(true);
   } else { mapObj.invalidateSize(); drawPins(!focusId); }
   setTimeout(() => mapObj.invalidateSize(), 60);
@@ -95,14 +95,14 @@ async function openMap(focusId){
 }
 function locate(b){
   if (!navigator.geolocation){ A().toast("La localisation n'est pas disponible ici"); return; }
-  b.textContent = "📍 Localisation…";
+  b.textContent = "Localisation…";
   navigator.geolocation.getCurrentPosition(p => {
-    b.textContent = "📍 Autour de moi"; const me = [p.coords.latitude, p.coords.longitude];
+    b.textContent = "Autour de moi"; const me = [p.coords.latitude, p.coords.longitude];
     if (meMk) meMk.remove(); meMk = L.marker(me, { icon:L.divIcon({ className:"", html:'<span class="pin me"></span>', iconSize:[16,16], iconAnchor:[8,8] }), zIndexOffset:1000 }).addTo(mapObj).bindPopup("Vous êtes ici");
     const st = S(), near = live().filter(it => it.geo && !st.done[it.id]).map(it => [it, dist(me, it.geo)]).sort((a, c) => a[1] - c[1]).slice(0, 5);
     if (near.length) mapObj.fitBounds(L.latLngBounds([me, ...near.map(x => x[0].geo)]).pad(.2)); else mapObj.setView(me, 14);
     const f = $("#xmapFoot"); if (f && near.length) f.innerHTML = `<span><b>Le plus près :</b></span>` + near.map(([it, d]) => `<button type="button" data-near="${esc(it.id)}">${esc(it.n.length > 26 ? it.n.slice(0, 24) + "…" : it.n)} · ${d < 1 ? Math.round(d * 1000) + " m" : d.toFixed(1).replace(".", ",") + " km"}</button>`).join("");
-  }, () => { b.textContent = "📍 Autour de moi"; A().toast("Localisation refusée ou indisponible"); }, { enableHighAccuracy:true, timeout:10000, maximumAge:60000 });
+  }, () => { b.textContent = "Autour de moi"; A().toast("Localisation refusée ou indisponible"); }, { enableHighAccuracy:true, timeout:10000, maximumAge:60000 });
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-near]"); if (!b || !mapObj) return; const mk = markers.get(b.dataset.near); if (mk){ mapObj.setView(mk.getLatLng(), 16); mk.openPopup(); } });
 X.openMap = openMap;
@@ -142,12 +142,12 @@ function wDraw(){
   const ch = (k, opts) => `<div class="xch" data-k="${k}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" class="${WF[k] === v ? "on" : ""}">${l}</button>`).join("")}</div>`;
   const n = wPool().length;
   sh.innerHTML = head("Ce week-end, <em>on fait quoi&nbsp;?</em>", "Dites-moi vos envies, je tire une sortie au hasard dans votre liste.") +
-    `<button type="button" class="xlucky" data-w="lucky"><span class="ic">🍀</span><span><b>Surprends-nous</b><small>N'importe quelle activité pas encore faite.</small></span></button>
-    <div class="xgrp"><span>Budget</span>${ch("budget", [["all","Peu importe"],["free","🎟️ Gratuit pour nous"]])}</div>
-    <div class="xgrp"><span>Météo</span>${ch("meteo", [["all","Peu importe"],["sun","☀️ Il fait beau"],["rain","☔ Il pleut"]])}${wLine()}</div>
-    <div class="xgrp"><span>Où</span>${ch("where", [["all","Peu importe"],["in","🗼 Dans Paris"],["out","🚆 Escapade"]])}</div>
+    `<button type="button" class="xlucky" data-w="lucky"><span><b>Surprends-nous</b><small>N'importe quelle activité pas encore faite.</small></span></button>
+    <div class="xgrp"><span>Budget</span>${ch("budget", [["all","Peu importe"],["free","Gratuit pour nous"]])}</div>
+    <div class="xgrp"><span>Météo</span>${ch("meteo", [["all","Peu importe"],["sun","Il fait beau"],["rain","Il pleut"]])}${wLine()}</div>
+    <div class="xgrp"><span>Où</span>${ch("where", [["all","Peu importe"],["in","Dans Paris"],["out","Escapade"]])}</div>
     <div class="xgrp"><span>Envie de · plusieurs possibles</span><div class="xch" data-k="g">${gs.map(g => `<button type="button" data-v="${esc(g.id)}" class="${WF.g.has(g.id) ? "on" : ""}">${esc(g.t)}<sup>${gc[g.id] || 0}</sup></button>`).join("")}</div></div>
-    <div class="xfoot"><div class="xcount"><b>${plural(n, "sortie", "sorties")}</b>possible${n > 1 ? "s" : ""}</div><button type="button" class="xgo" data-w="go" ${n ? "" : "disabled"}>🎲 Tirer au sort</button></div>`;
+    <div class="xfoot"><div class="xcount"><b>${plural(n, "sortie", "sorties")}</b>possible${n > 1 ? "s" : ""}</div><button type="button" class="bt fort" data-w="go" ${n ? "" : "disabled"}>Tirer au sort</button></div>`;
 }
 function wRoll(free){
   wFree = free; const pool = wPool(free); if (!pool.length) return;
@@ -159,11 +159,11 @@ function wRoll(free){
   sh.innerHTML = head(free ? "Le hasard a <em>choisi</em>" : "Ce week-end, <em>ce sera…</em>") +
     `<div class="wres" id="wRes"><div class="wreel"><div class="ln"></div><div class="wstrip" id="wStrip">${reel.map(x => `<div>${esc(x.n)}</div>`).join("")}<div>${esc(it.n)}</div><div>${esc((others[0] || it).n)}</div></div></div>
      <div class="wcard"><span class="wg">${esc(gTitle(it.g))}</span><h3>${esc(it.n)}</h3>${it.note ? `<p>${esc(it.note)}</p>` : ""}
-       <div class="wtags">${free_ ? `<span class="free">🎟️ Gratuit pour vous</span>` : ""}${it.price ? `<span>💰 ${esc(it.price)}</span>` : ""}${it.geo ? `<span>📍 ${dist(PARIS, it.geo) < 6.5 ? "Dans Paris" : "À " + Math.round(dist(PARIS, it.geo)) + " km de Paris"}</span>` : ""}</div>
-       <div class="wacts"><button type="button" class="xghost" data-w="again">↻ Relancer</button>${it.geo && KIND === "paris" ? `<button type="button" class="xghost" data-w="map">🗺 Sur la carte</button>` : ""}<button type="button" class="xgo" data-w="ok">C'est noté&nbsp;!</button></div>
-       <p style="margin-top:14px"><button type="button" class="xlink" data-w="back">← Changer les envies</button></p></div></div>`;
+       <div class="wtags">${free_ ? `<span class="free">Gratuit pour vous</span>` : ""}${it.price ? `<span>${esc(it.price)}</span>` : ""}${it.geo ? `<span>${dist(PARIS, it.geo) < 6.5 ? "Dans Paris" : "À " + Math.round(dist(PARIS, it.geo)) + " km de Paris"}</span>` : ""}</div>
+       <div class="wacts"><button type="button" class="bt" data-w="again">Relancer</button>${it.geo && KIND === "paris" ? `<button type="button" class="bt" data-w="map">Sur la carte</button>` : ""}<button type="button" class="bt fort" data-w="ok">C'est noté&nbsp;!</button></div>
+       <p class="wret"><button type="button" class="bt nu" data-w="back">Changer les envies</button></p></div></div>`;
   const strip = $("#wStrip"), res = $("#wRes"), H = 50, land = () => { res.classList.add("landed"); if (navigator.vibrate) try { navigator.vibrate(15); } catch(e) {}
-    const r = res.querySelector(".wreel"); ["✨","🎉","⭐","💛","✨","🎊"].forEach((c, i) => { const s = document.createElement("span"); s.className = "wspark"; s.textContent = c; const a = i / 6 * Math.PI * 2; s.style.setProperty("--dx", Math.cos(a) * 140 + "px"); s.style.setProperty("--dy", Math.sin(a) * 70 + "px"); r.appendChild(s); setTimeout(() => s.remove(), 1100); }); };
+    const r = res.querySelector(".wreel"); for (let i = 0; i < 12; i++) { const s = document.createElement("span"); s.className = "wspark"; const a = i / 12 * Math.PI * 2; s.style.setProperty("--dx", Math.cos(a) * 140 + "px"); s.style.setProperty("--dy", Math.sin(a) * 70 + "px"); r.appendChild(s); setTimeout(() => s.remove(), 1100); } };
   if (matchMedia("(prefers-reduced-motion: reduce)").matches || !strip.animate){ strip.style.transform = `translateY(${-N * H}px)`; land(); return; }
   strip.animate([{ transform:"translateY(0)", filter:"blur(0)" }, { offset:.15, filter:"blur(2px)" }, { offset:.75, filter:"blur(1px)" }, { transform:`translateY(${-N * H}px)`, filter:"blur(0)" }], { duration:2400, easing:"cubic-bezier(.12,.6,.1,1)", fill:"forwards" }).onfinish = land;
 }
@@ -174,24 +174,16 @@ function openWeekend(){ const o = overlay("xWk"), sh = sheetOf(o); wDraw(); open
     if (b.dataset.x === "close"){ closeOv(o); return; }
     const w = b.dataset.w;
     if (w === "lucky") wRoll(true); else if (w === "go") wRoll(false); else if (w === "again") wRoll(wFree); else if (w === "back") wDraw();
-    else if (w === "ok"){ closeOv(o); A().reveal(wPick); A().toast("Bonne sortie ✨"); }
+    else if (w === "ok"){ closeOv(o); A().reveal(wPick); A().toast("Bonne sortie !"); }
     else if (w === "map"){ closeOv(o); openMap(wPick); }
   }); }
 }
 
 /* ---------- Boutons dans la barre d'outils ---------- */
 X.init = () => {
-  const tb = document.querySelector(".toolbar"); if (!tb || tb.dataset.x) return; tb.dataset.x = 1;
-  const hd = document.querySelector(".wrap > header"); if (hd) hd.after(tb);
-  tb.classList.add("xrow");
-  const sp = tb.querySelector(".sp"), bar = tb, add = h => sp ? sp.insertAdjacentHTML("beforebegin", h) : tb.insertAdjacentHTML("beforeend", h);
-  const cfg = (window.CFG && CFG.extras) || {};
-  if (cfg.weekend) add(`<button type="button" class="xbtn gold" data-open="weekend">🎲 Ce week-end ?</button>`);
-  if (cfg.map === "paris") add(`<button type="button" class="xbtn" data-open="map">🗺 La carte</button>`);
-  if (X.initMore) X.initMore(add, cfg, tb);
-  bar.addEventListener("click", e => { const b = e.target.closest("[data-open]"); if (!b) return; const k = b.dataset.open;
+  if (X.initMore) X.initMore((window.CFG && CFG.extras) || {});
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-open]"); if (!b) return; const k = b.dataset.open;
     if (k === "weekend") openWeekend(); else if (k === "map") openMap(); else if (X.openMore) X.openMore(k); });
-  const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "extras.css"; document.head.appendChild(css);
 };
 })();
 /* ===== Le monde à deux : carte du monde, compte à rebours, checklists ===== */
@@ -224,7 +216,7 @@ function cdHtml(){
   if (!n) return "";
   const g = liveGroups().find(x => x.id === n.g) || { t:"?", flag:"" }, d = days(t, n.from), len = days(n.from, n.to) + 1;
   const big = d > 0 ? `<span class="cdn" data-n="${d}">${d}</span><span class="cdu">jour${d > 1 ? "s" : ""}</span>` : `<span class="cdn">J${days(n.from, t) + 1}</span><span class="cdu">sur ${len}</span>`;
-  const lab = d > 1 ? "avant de partir" : d === 1 ? "c'est demain !" : d === 0 ? "c'est aujourd'hui ! Bon voyage ✈️" : "vous y êtes, profitez !";
+  const lab = d > 1 ? "avant de partir" : d === 1 ? "c'est demain !" : d === 0 ? "c'est aujourd'hui ! Bon voyage" : "vous y êtes, profitez !";
   return `<div class="cd" data-open="trip" role="button" tabindex="0"><span class="cdf">${esc(g.flag)}</span><div class="cdt"><small>Prochain voyage</small><b>${esc(g.t)}</b><em>du ${frDate(n.from)} au ${frDate(n.to, true)}</em></div><div class="cdc">${big}<small>${lab}</small></div></div>`;
 }
 function drawCd(){ const c = $("#xcd"); if (c){ c.innerHTML = cdHtml(); c.hidden = !c.innerHTML; } }
@@ -236,14 +228,14 @@ function openTrips(){
       return `<div class="tr${past ? " past" : ""}"><span>${esc(g.flag)}</span><b>${esc(g.t)}</b><small>${frDate(x.from)} → ${frDate(x.to, true)}${past ? " · passé" : ""}</small><button type="button" data-del="${esc(x.id)}" aria-label="Supprimer">×</button></div>`; }).join("")}</div>` : "") +
     `<div class="trf"><label><span>Pays</span><select id="trG">${G.map(g => `<option value="${esc(g.id)}">${esc((g.flag ? g.flag + " " : "") + g.t)}</option>`).join("")}</select></label>
      <label><span>Départ</span><input type="date" id="trF" min="${t}"></label><label><span>Retour</span><input type="date" id="trT" min="${t}"></label></div>
-     <div class="sacts"><span class="sp" id="trMsg"></span><button type="button" class="xghost" data-x="close">Fermer</button><button type="button" class="xgo" data-x="add">Ajouter</button></div>`;
+     <div class="sacts"><span class="sp" id="trMsg"></span><button type="button" class="bt" data-x="close">Fermer</button><button type="button" class="bt fort" data-x="add">Ajouter</button></div>`;
   sh.onclick = e => { const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.x === "close"){ close(o); return; }
     if (b.dataset.del){ const i = trips().findIndex(x => x.id === b.dataset.del); if (i >= 0){ trips().splice(i, 1); A().commit(); drawCd(); openTrips(); } return; }
     if (b.dataset.x === "add"){ const g = $("#trG").value, f = $("#trF").value, to = $("#trT").value || f;
       if (!g || !f){ $("#trMsg").textContent = "Choisis au moins la date de départ."; return; }
       if (to < f){ $("#trMsg").textContent = "Le retour est avant le départ."; return; }
-      trips().push({ id:Date.now().toString(36), g, from:f, to }); A().commit(); drawCd(); openTrips(); A().toast("Voyage ajouté ✈️"); } };
+      trips().push({ id:Date.now().toString(36), g, from:f, to }); A().commit(); drawCd(); openTrips(); A().toast("Voyage ajouté"); if (window.UI) UI.fait("a ajouté un voyage"); } };
   sh.querySelector("#trF").addEventListener("change", e => { const r = sh.querySelector("#trT"); r.min = e.target.value; if (!r.value || r.value < e.target.value) r.value = e.target.value; });
   open(o);
 }
@@ -265,7 +257,7 @@ X.groupExtra = (g, sec) => {
   const at = C && C.at, age = at ? days(at, todayIso()) : null, stale = age == null || age > 60;
   const d = document.createElement("details"); d.className = "xchk"; if (OPENCHK.has(g.id)) d.open = true;
   d.addEventListener("toggle", () => { d.open ? OPENCHK.add(g.id) : OPENCHK.delete(g.id); });
-  d.innerHTML = `<summary><span>🧳 Avant de partir</span><em class="${stale ? "old" : ""}">${at ? (stale ? "⚠️ à revérifier · " : "") + "vérifié le " + frDate(at, true) : "pas encore vérifié pour ce pays"}</em><small>${n}/${items.length}</small></summary>
+  d.innerHTML = `<summary><span>Avant de partir</span><em class="${stale ? "old" : ""}">${at ? (stale ? "à revérifier · " : "") + "vérifié le " + frDate(at, true) : "pas encore vérifié pour ce pays"}</em><small>${n}/${items.length}</small></summary>
     <div class="xchkb">
       <p class="xwarn">${at ? `<b>Infos vérifiées le ${frDate(at, true)}.</b> Les règles d'entrée peuvent changer à tout moment : revérifiez sur les sites officiels avant de réserver et avant de partir.` : `<b>Ces infos n'ont pas encore été vérifiées pour ${esc(g.t)}.</b> Voici la liste générale ; demande à Claude de la vérifier et de la compléter pour ce pays.`}</p>
       <ul>${items.map(x => `<li class="${x.warn ? "w" : ""}${done[x.id] ? " ok" : ""}"><label><input type="checkbox" data-ck="${esc(x.id)}" ${done[x.id] ? "checked" : ""}><span>${esc(x.t)}${x.sub ? `<small>${esc(x.sub)}</small>` : ""}</span></label>${x.u ? `<a href="${esc(x.u)}" target="_blank" rel="noopener">site officiel ↗</a>` : ""}</li>`).join("")}</ul>
@@ -298,7 +290,7 @@ function budgetExtra(g, sec){
   const R = X.budget(B, mine, len), at = B && B.at, stale = at && days(at, todayIso()) > 60, none = R.miss === BUD.length;
   const el = document.createElement("details"); el.className = "xchk xbud"; if (OPENBUD.has(g.id)) el.open = true;
   el.addEventListener("toggle", () => { el.open ? OPENBUD.add(g.id) : OPENBUD.delete(g.id); });
-  el.innerHTML = `<summary><span>💶 Budget à deux</span><em class="${at && !stale ? "" : "old"}">${at ? (stale ? "⚠️ à revérifier · " : "") + "prix du " + frDate(at, true) : "pas encore de prix"}</em><small>${none ? "" : "≈ " + eur(R.mid)}</small></summary>
+  el.innerHTML = `<summary><span>Budget à deux</span><em class="${at && !stale ? "" : "old"}">${at ? (stale ? "à revérifier · " : "") + "prix du " + frDate(at, true) : "pas encore de prix"}</em><small>${none ? "" : "≈ " + eur(R.mid)}</small></summary>
     <div class="xchkb">
       ${none ? `<p class="xwarn">Aucun prix n'a encore été cherché pour ${esc(g.t)}. Note les tiens ici, ou demande à Claude de les chercher.</p>` :
       `<div class="btot"><b>≈ ${eur(R.mid)}</b><span>${R.lo === R.hi ? "prix réels, pour vous deux" : `entre ${eur(R.lo)} et ${eur(R.hi)} pour vous deux`}<br>soit ≈ ${eur(r10(R.mid / 2))} chacun${R.miss ? " · incomplet" : ""}</span></div>`}
@@ -341,8 +333,8 @@ function wDraw(){
       return { color:k ? "#1a1430" : "rgba(255,255,255,.12)", weight:k ? 1 : .5, fillColor:k ? COL[k] : "#2b2550", fillOpacity:k ? .85 : .55 }; },
     onEachFeature:(f, l) => { const a2 = f.properties.a2, s = m[a2], nm = f.properties.n || "";
       l.on("mouseover", () => l.setStyle({ weight:2, color:"#fff" })); l.on("mouseout", () => wLayer.resetStyle(l));
-      l.bindPopup(() => s ? `<div class="pp"><b>${esc(emojiOf(a2))} ${esc(s.g.map(g => g.t).join(" · "))}</b><small>${s.d ? "déjà visité" : s.prio ? "★ priorité" : "un jour, peut-être"}</small><p>${s.d} / ${s.n} envie${s.n > 1 ? "s" : ""} faite${s.d > 1 ? "s" : ""}</p><div class="pa"><button type="button" class="y" data-wg="${esc(s.g[0].id)}">Voir dans la liste</button></div></div>`
-        : `<div class="pp"><b>${esc(emojiOf(a2))} ${esc(nm)}</b><small>pas encore sur la liste</small>${a2 ? `<input class="ppin" maxlength="160" placeholder="Une première envie (facultatif)"><div class="pa"><button type="button" class="y" data-wadd="${esc(a2)}" data-wn="${esc(nm)}" data-ws="prio">★ En priorité</button><button type="button" data-wadd="${esc(a2)}" data-wn="${esc(nm)}" data-ws="maybe">☾ Un jour, peut-être</button></div>` : ""}</div>`); } }).addTo(wMap);
+      l.bindPopup(() => s ? `<div class="pp"><b>${esc(emojiOf(a2))} ${esc(s.g.map(g => g.t).join(" · "))}</b><small>${s.d ? "déjà visité" : s.prio ? "en priorité" : "un jour, peut-être"}</small><p>${s.d} / ${s.n} envie${s.n > 1 ? "s" : ""} faite${s.d > 1 ? "s" : ""}</p><div class="pa"><button type="button" class="y" data-wg="${esc(s.g[0].id)}">Voir dans la liste</button></div></div>`
+        : `<div class="pp"><b>${esc(emojiOf(a2))} ${esc(nm)}</b><small>pas encore sur la liste</small>${a2 ? `<input class="ppin" maxlength="160" placeholder="Une première envie (facultatif)"><div class="pa"><button type="button" class="y" data-wadd="${esc(a2)}" data-wn="${esc(nm)}" data-ws="prio">En priorité</button><button type="button" data-wadd="${esc(a2)}" data-wn="${esc(nm)}" data-ws="maybe">Un jour, peut-être</button></div>` : ""}</div>`); } }).addTo(wMap);
   const st = Object.values(m), been = st.filter(s => s.d).length, f = $("#xwFoot");
   if (f) f.innerHTML = `<span class="mleg"><i style="background:${COL.been}"></i>déjà visité</span><span class="mleg"><i style="background:${COL.prio}"></i>priorité</span><span class="mleg"><i style="background:${COL.maybe}"></i>un jour, peut-être</span><span class="wst"><b>${st.length}</b> pays sur la liste · <b>${been}</b> visité${been > 1 ? "s" : ""}</span>`;
 }
@@ -356,7 +348,7 @@ async function openWorld(){
       if (b.dataset.wadd){ const st = S(), id = "g" + Date.now().toString(36), pr = b.dataset.ws === "prio", inp = b.closest(".pp").querySelector(".ppin"), first = inp ? inp.value.trim().slice(0, 160) : "";
         st.customGroups.push({ id, t:b.dataset.wn, flag:emojiOf(b.dataset.wadd) }); st.status[id] = pr ? "prio" : "maybe";
         if (first) st.custom.push({ id:"c" + Date.now().toString(36), g:id, n:first, note:"", tags:[], place:"", price:"" });
-        A().commit(); wMap.closePopup(); wDraw(); A().toast(b.dataset.wn + (pr ? " ajouté en priorité ★" : " ajouté à « un jour, peut-être » ☾")); }
+        A().commit(); wMap.closePopup(); wDraw(); A().toast(b.dataset.wn + (pr ? " ajouté en priorité" : " ajouté à « un jour, peut-être »")); }
     }, true); }
   open(o);
   try { await worldData(); } catch(e){ $("#xmapc").textContent = "Impossible de charger la carte."; return; }
@@ -368,10 +360,9 @@ async function openWorld(){
 }
 
 /* ---------- branchement ---------- */
-X.initMore = (add, c, tb) => {
+X.initMore = c => {
   if (KIND === "paris"){ AV = avState(LOC.get("avant")); avLoad(); }
-  if (c.world) add(`<button type="button" class="xbtn gold" data-open="world">🌍 Carte du monde</button>`);
-  if (c.countdown){ add(`<button type="button" class="xbtn" data-open="trip">✈️ Nos voyages</button>`); const d = document.createElement("div"); d.id = "xcd"; tb.after(d); setTimeout(drawCd, 0); }
+  if (c.countdown){ const d = document.createElement("div"); d.id = "xcd"; $("#haut").append(d); setTimeout(drawCd, 0); }
 };
 X.openMore = k => { if (k === "world") openWorld(); else if (k === "trip") openTrips(); };
 /* ---------- « Avant que ça parte » : en haut, ce qu'on a choisi et qui a une date ;
@@ -408,13 +399,13 @@ function avant(){
   const M = liveItems().filter(it => !st.done[it.id]).map(it => ({ it, w:X.dates(it) })).filter(x => x.w && !(x.w.f && x.w.f < t)).sort((a, b) => key(a.w) < key(b.w) ? -1 : key(a.w) > key(b.w) ? 1 : 0);
   const L = AV ? AV.L.filter(e => !AV.no[e.id] && !(e.f && e.f < t) && !avMine(e)) : [];
   let box = $("#avant"); if (!L.length && !M.length){ if (box) box.remove(); return; }
-  if (!box){ const tb = document.querySelector(".toolbar"); if (!tb) return; box = document.createElement("section"); box.id = "avant"; box.setAttribute("aria-label", "Avant que ça parte"); tb.before(box); box.addEventListener("click", avClick); }
+  if (!box){ box = document.createElement("section"); box.id = "avant"; box.setAttribute("aria-label", "Avant que ça parte"); $("#haut").append(box); box.addEventListener("click", avClick); }
   const mine = ({ it, w }) => { const e = w.e, k = AVK[e ? e.k : it.k]; return `<li class="avc" data-item="${esc(it.id)}"><div class="avt">${avPill(w, t)}</div>
-      <div class="avk">${k ? k[0] + " " + k[1] : esc((A().groups().find(g => g.id === it.g) || {}).t)}</div><h3>${esc(it.n)}</h3>${it.note ? `<p class="avs avn">${esc(it.note)}</p>` : ""}<p class="avl">🗓 ${avWhen(w, t)}${it.price ? " · " + esc(it.price) : ""}</p>
+      <div class="avk">${k ? k[1] : esc((A().groups().find(g => g.id === it.g) || {}).t)}</div><h3>${esc(it.n)}</h3>${it.note ? `<p class="avs avn">${esc(it.note)}</p>` : ""}<p class="avl">${avWhen(w, t)}${it.price ? " · " + esc(it.price) : ""}</p>
       <div class="ava"><button type="button" data-av="see">Voir la fiche</button>${avLink(e ? e.u : it.u)}</div></li>`; };
   const card = e => { const k = AVK[e.k] || AVK.even; return `<li class="avc sm" data-id="${esc(e.id)}"><div class="avt">${avPill(e, t)}<button type="button" class="x" data-av="no" aria-label="Ne plus proposer ${esc(e.n)}">×</button></div>
-      <div class="avk">${k[0]} ${k[1]}</div><h3>${esc(e.n)}</h3>${e.s ? `<p class="avs">${esc(e.s)}</p>` : ""}<p class="avl">📍 ${esc(e.l)}</p><p class="avl">🗓 ${avWhen(e, t)}${e.p ? " · " + esc(e.p) : ""}</p>
-      <div class="ava"><button type="button" class="avadd" data-av="add">+ Ajouter</button>${avLink(e.u)}</div></li>`; };
+      <div class="avk">${k[1]}</div><h3>${esc(e.n)}</h3>${e.s ? `<p class="avs">${esc(e.s)}</p>` : ""}<p class="avl">${esc(e.l)}</p><p class="avl">${avWhen(e, t)}${e.p ? " · " + esc(e.p) : ""}</p>
+      <div class="ava"><button type="button" class="avadd" data-av="add">Ajouter</button>${avLink(e.u)}</div></li>`; };
   let h = M.length ? `<h2>Avant que ça parte</h2><ul class="avrow" data-r="m">${M.map(mine).join("")}</ul>` : "", tab = "";
   if (L.length){
     h += `<div class="avh"><button type="button" class="avann" data-av="open" aria-expanded="${avOpen}">Annoncés à Paris <i>${L.length}</i><span aria-hidden="true">▾</span></button>`;
@@ -456,8 +447,6 @@ async function avLoad(){
     const n = avState(data && data.state); if (n && JSON.stringify(n) !== JSON.stringify(AV)){ AV = n; LOC.set("avant", AV); A().render(); } } catch(e) {}
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && AV) avLoad(); });
-if (KIND === "paris") addEventListener("scroll", () => { const f = $("#filters"); if (f) f.classList.toggle("stuck", f.getBoundingClientRect().top <= 2); }, { passive:true });
 X.afterRender = () => { if (cfg().countdown) drawCd(); avant(); };
 document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest(".cd")){ e.preventDefault(); openTrips(); } });
-document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#xcd .cd")) openTrips(); });
 })();

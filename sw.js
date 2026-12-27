@@ -1,7 +1,7 @@
 /* Garde les pages, les polices et les affiches sur l'appareil. Les données (Supabase) ne passent jamais par ici. */
 const PAGES = 'pandora-pages', POLICES = 'pandora-polices', AFFICHES = 'pandora-affiches', BASE = new URL('./', self.location).pathname;
-const SHELL = ['index.html', 'watchlist.html', 'paris.html', 'monde.html', 'table.html', 'common.js', 'names.js', 'local.js', 'extras.js', 'extras.css', 'vendor/supabase-2.119.0.js', 'manifest.webmanifest'];
-const key = f => new URL(f, self.location).href;
+const SHELL = ['index.html', 'watchlist.html', 'paris.html', 'monde.html', 'table.html', 'ui.css', 'ui.js', 'liste.css', 'liste.js', 'common.js', 'names.js', 'local.js', 'extras.js', 'extras.css', 'vendor/supabase-2.119.0.js', 'manifest.webmanifest'];
+const key = f => new URL(f, self.location).href, CLES = new Set(SHELL.map(key));
 
 /* tout est téléchargé avant d'être rangé : jamais un mélange de deux versions */
 async function load() {
@@ -17,8 +17,10 @@ async function check() {
   await new Promise(ok => setTimeout(ok, 2500)); // laisse d'abord la page se charger
   try { if (await load()) (await self.clients.matchAll({ type: 'window' })).forEach(c => c.postMessage('maj')); } catch (e) { last = 0; }
 }
-self.addEventListener('install', e => e.waitUntil(load().then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+let dire = false; // une version plus ancienne est peut-être affichée : ses pages proposent « Actualiser »
+self.addEventListener('install', e => e.waitUntil((async () => { const avant = await caches.has(PAGES); dire = await load() && avant; await self.skipWaiting(); })()));
+self.addEventListener('activate', e => e.waitUntil((async () => { await caches.delete('pandora-v2'); await self.clients.claim();
+  if (dire) (await self.clients.matchAll({ type: 'window' })).forEach(c => c.postMessage('maj')); })()));
 
 /* notifications : seulement vers les pages du site */
 self.addEventListener('push', e => { let d = {}; try { d = e.data.json(); } catch (x) {}
@@ -46,15 +48,14 @@ async function first(e, name, req, refresh, max) {
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url); if (r.method !== 'GET') return;
   if (u.origin === self.location.origin) {
-    if (!u.pathname.startsWith(BASE)) return;
-    const f = u.pathname.slice(BASE.length) || 'index.html'; if (f === 'sw.js') return;
-    if (SHELL.includes(f)) {
+    const k = u.pathname === BASE ? key('index.html') : u.origin + u.pathname; if (k === key('sw.js')) return;
+    if (CLES.has(k)) {
       if (r.mode === 'navigate') e.waitUntil(check());
-      e.respondWith(caches.open(PAGES).then(c => c.match(key(f))).then(hit => hit || fetch(r)));
-    } else if (r.mode !== 'navigate') e.respondWith(first(e, PAGES, r, true));
+      e.respondWith(caches.open(PAGES).then(c => c.match(k)).then(hit => hit || fetch(r)));
+    } else if (r.mode !== 'navigate' && u.pathname.startsWith(BASE)) e.respondWith(first(e, PAGES, r, true));
   }
   else if (u.hostname === 'fonts.googleapis.com') e.respondWith(first(e, POLICES, cors(r), true));
   else if (u.hostname === 'fonts.gstatic.com') e.respondWith(first(e, POLICES, cors(r), false));
   /* « reload » : une affiche déjà vue sans cors est inutilisable dans le cache du navigateur ; en dernier recours, la demande d'origine */
-  else if (u.hostname === 'image.tmdb.org') e.respondWith(first(e, AFFICHES, new Request(r.url, { mode: 'cors', credentials: 'omit', cache: 'reload' }), false, 900).catch(() => fetch(r)));
+  else if (u.hostname === 'image.tmdb.org' || u.hostname === 'upload.wikimedia.org') e.respondWith(first(e, AFFICHES, new Request(r.url, { mode: 'cors', credentials: 'omit', cache: 'reload' }), false, 900).catch(() => fetch(r)));
 });

@@ -9,7 +9,7 @@ window.LOC = (() => {
     try { Object.keys(localStorage).filter(k => k.startsWith(P)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
     try { if (window.caches) ['pandora-affiches', 'pandora-photos'].forEach(n => caches.delete(n).catch(() => {})); } catch (e) {}
     /* déconnecté = plus de notifications sur cet appareil */
-    try { if (window.PushManager) navigator.serviceWorker.getRegistration().then(r => r && r.pushManager.getSubscription()).then(s => s && s.unsubscribe()).catch(() => {}); } catch (e) {}
+    try { if (window.PushManager) navigator.serviceWorker.getRegistration('./').then(r => r && r.pushManager.getSubscription()).then(s => s && s.unsubscribe()).catch(() => {}); } catch (e) {}
   };
   if (!uid()) { wipe();
     /* pas connecté : retour à l'accueil avant d'avoir montré quoi que ce soit */
@@ -23,10 +23,9 @@ window.LOC = (() => {
   const redo = () => { if (document.visibilityState !== 'visible') return; const L = [...bad]; bad.clear(); L.forEach(i => { if (i.isConnected) { i._n = 1; again(i); } }); };
   addEventListener('online', redo); document.addEventListener('visibilitychange', redo);
   let reg = false, back = false;
-  const pill = () => { if (document.getElementById('majPill')) return;
-    const b = document.createElement('button'); b.id = 'majPill'; b.type = 'button'; b.textContent = 'Nouvelle version · Actualiser';
-    b.style.cssText = 'position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9999;border:0;border-radius:999px;padding:11px 18px;font:600 14px/1 system-ui,sans-serif;background:#efe8dc;color:#141210;box-shadow:0 6px 24px rgba(0,0,0,.45);cursor:pointer';
-    b.onclick = () => location.reload(); document.body.appendChild(b); };
+  /* nouvelle version : un bouton dans la barre du haut, jamais par-dessus la page */
+  const pill = () => { if (document.getElementById('majPill')) return; const h = document.querySelector('#sh .in .cher'); if (!h) return;
+    const b = document.createElement('button'); b.id = 'majPill'; b.type = 'button'; b.title = 'Une nouvelle version est prête'; b.textContent = 'Actualiser'; b.onclick = () => location.reload(); h.before(b); };
   return {
     uid, wipe,
     get: k => { const v = raw(k); return v ? v.d : null; },
