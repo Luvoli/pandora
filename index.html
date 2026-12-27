@@ -22,6 +22,7 @@
 <script src="names.js"></script>
 <script src="local.js"></script>
 <script src="ui.js"></script>
+<script src="balle3d.js" defer></script>
 <style>
 #sky{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:radial-gradient(80% 55% at 50% -12%,rgba(64,120,255,.24),transparent 62%),radial-gradient(60% 45% at 8% 105%,rgba(31,209,193,.16),transparent 65%),radial-gradient(55% 40% at 95% 100%,rgba(140,80,255,.16),transparent 65%),var(--ground)}
 #sky .spore{position:absolute;bottom:-20px;border-radius:50%;background:radial-gradient(circle,#e9fffb 0%,var(--c) 35%,transparent 70%);opacity:0;animation:drift var(--d) linear var(--dl) infinite}
@@ -77,7 +78,9 @@ body.in #sky::after{content:"";position:absolute;left:0;right:0;bottom:0;height:
 #boiteDlg{width:min(940px,100%)}#boiteDlg .sheet{background:#0b1a2a;position:relative}
 .bx{position:absolute;z-index:3;top:12px;right:12px;width:44px;height:44px;border:0;border-radius:var(--r);background:none;font-size:27px;line-height:1;color:var(--mut)}.bx:hover{background:var(--pan2);color:var(--ink)}
 .poke{height:clamp(86px,20.500dvh,190px);margin:-4px 0 6px;display:flex;justify-content:center;cursor:pointer}.poke svg{display:block;height:100%;width:auto;overflow:visible;pointer-events:none}
-/* la balle change selon la chance : Poké, Super, Hyper, Master */
+/* la balle : en 3D (balle3d.js, classe td) ; le dessin ci-dessous sert de secours quand l'appareil ne sait pas faire de 3D */
+.poke{--pb:20px;position:relative}.poke .b3d{display:none;position:absolute;left:calc(var(--pb)*-1);top:-16%;width:calc(100% + 2*var(--pb));height:128%;pointer-events:none}.poke.td .b3d{display:block}.poke.td svg{display:none}@media(min-width:600px){.poke{--pb:26px}}
+/* elle change selon la chance : Poké, Super, Hyper, Master */
 .poke .dome{fill:url(#pR)}.poke .int{fill:#8a1022}.poke .mot{display:none}.poke[data-b=super] .super,.poke[data-b=hyper] .hyper,.poke[data-b=master] .master{display:inline}.poke[data-b=super] .dome{fill:url(#pS)}.poke[data-b=super] .int{fill:#123a78}.poke[data-b=hyper] .dome{fill:url(#pH)}.poke[data-b=hyper] .int{fill:#4a4014}.poke[data-b=master] .dome{fill:url(#pM)}.poke[data-b=master] .int{fill:#421468}.poke.ouvert[data-b=master] .et{animation-iteration-count:3}#bxT.rare{color:#ffd27a}
 .poke .omb{fill:#000;opacity:.38;transform-origin:120px 141px}.poke .creux,.poke .rais,.poke .halo,.poke .ecl,.poke .et{opacity:0}
 .poke .haut{transform-origin:72px 90px;transition:transform .17s ease-in}.poke .rais{transform-origin:120px 90px;transform:scale(.3)}.poke .halo{transform-origin:120px 88px;transform:scale(.2)}.poke .ecl{transform-origin:120px 86px}.poke .tour{transform-origin:120px 90px}.poke .btn{transition:transform .17s}
@@ -101,7 +104,7 @@ body.in #sky::after{content:"";position:absolute;left:0;right:0;bottom:0;height:
 .lot.vide{display:grid;place-items:center;text-align:center;padding:30px 20px;color:var(--mut)}
 .bpied{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 @media(min-width:700px) and (max-height:760px){#boiteDlg .sheet{max-height:95dvh;padding-top:14px;padding-bottom:16px}.poke{height:clamp(66px,14dvh,108px)}.btete h2{font-size:25px}.lots{margin:11px 0 10px}.lot .v{height:clamp(92px,17dvh,130px)}}
-@media(max-width:699px){@keyframes nait{from{opacity:0;transform:translateY(calc(-60% - var(--i)*100%)) scale(.08)}30%{opacity:1}}#boiteDlg .sheet{max-height:95dvh;padding-top:16px}.poke{height:clamp(74px,14dvh,122px)}.btete{gap:9px}.btete h2{font-size:25px}.lots{gap:10px;margin:14px 0}.lot{display:grid;grid-template-columns:96px minmax(0,1fr);grid-template-rows:1fr auto}.lot .v{grid-row:1/3;height:auto;min-height:112px;position:relative}.lot .v img{position:absolute;inset:0}.lot .v>svg{width:46px}.lot .c{padding:11px 13px 2px}.lot b{font-size:17.5px}.lot .a{padding:0 6px 6px}.lot .a button{min-height:40px}.bpied .bt{flex:1 1 auto}}
+@media(max-width:699px){@keyframes nait{from{opacity:0;transform:translateY(calc(-60% - var(--i)*100%)) scale(.08)}30%{opacity:1}}#boiteDlg .sheet{max-height:95dvh;padding-top:14px}.poke{height:clamp(74px,14dvh,122px)}.btete{gap:9px}.btete h2{font-size:25px}.lots{gap:8px;margin:10px 0}.lot{display:grid;grid-template-columns:96px minmax(0,1fr);grid-template-rows:1fr auto}.lot .v{grid-row:1/3;height:auto;min-height:112px;position:relative}.lot .v img{position:absolute;inset:0}.lot .v>svg{width:46px}.lot .c{padding:11px 13px 2px}.lot b{font-size:17.5px}.lot b,.lot .c span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.lot .a{padding:0 6px 6px}.lot .a button{min-height:40px}.bpied .bt{flex:1 1 auto}}
 /* proposition de l'autre */
 #soir{border-radius:var(--R);background:linear-gradient(120deg,#0f3a49,#2a2a66);padding:20px 22px;display:grid;gap:14px}#soir h2{text-wrap:balance}#soir ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px}#soir li button{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 16px 6px 8px;border:0;border-radius:13px;background:rgba(4,12,22,.5);text-align:left}#soir li button:hover{background:rgba(4,12,22,.75)}#soir li .v{width:40px;height:46px;border-radius:8px;overflow:hidden;display:grid;place-items:center;background:rgba(255,255,255,.1)}#soir li .flou{display:none}#soir li img{width:100%;height:100%;object-fit:cover}#soir li svg{width:22px}#soir li small{display:block;color:#b9d6dc;font-size:13.5px}#soir li b{font-weight:650}#soir .actes{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#soir .bt:not(.fort){background:rgba(4,12,22,.5)}
 
@@ -193,7 +196,7 @@ body.boot #porte{visibility:hidden}
     </nav>
     <section class="bande" id="ajouts" hidden aria-labelledby="ajT"><header><h2 id="ajT">Derniers ajouts</h2></header><div class="file"></div></section>
   </main>
-  <footer class="wrap pied"><button type="button" id="nfBtn">Notifications</button><a class="essai" href="balles.html">Voir les balles (page d’essai)</a><button type="button" id="logout">Se déconnecter</button><p id="who"></p></footer>
+  <footer class="wrap pied"><button type="button" id="nfBtn">Notifications</button><button type="button" id="logout">Se déconnecter</button><p id="who"></p></footer>
 </div>
 <dialog id="boiteDlg" aria-labelledby="bxT"><div class="sheet"><button type="button" class="bx" data-x aria-label="Fermer">×</button><div class="poke" id="poke" aria-hidden="true"><svg viewBox="0 0 240 150"><defs>
 <radialGradient id="pR" cx="36%" cy="22%" r="86%"><stop offset="0" stop-color="#ff7a6e"/><stop offset=".34" stop-color="#ee3b3b"/><stop offset=".76" stop-color="#c81f2e"/><stop offset="1" stop-color="#8a1022"/></radialGradient>
@@ -246,7 +249,7 @@ function tsRender(){ if (!window.turnstile || tsId !== null || !$('#ts')) return
   tsId = window.turnstile.render('#ts', { sitekey:TS_KEY, language:'fr', appearance:'interaction-only', callback:t => { tsToken = t; }, 'expired-callback':() => { tsToken = ''; }, 'error-callback':() => { tsToken = ''; } }); }
 function tsReset(){ tsToken = ''; if (window.turnstile && tsId !== null) window.turnstile.reset(tsId); }
 /* page demandée avant connexion : gardée dans l'onglet (jamais dans l'adresse) */
-const nextPage = () => { try { const n = sessionStorage.getItem('pandora:next') || ''; return /^(watchlist|paris|monde|table|balles)\.html$/.test(n) ? n : ''; } catch (e) { return ''; } };
+const nextPage = () => { try { const n = sessionStorage.getItem('pandora:next') || ''; return /^(watchlist|paris|monde|table)\.html$/.test(n) ? n : ''; } catch (e) { return ''; } };
 if (location.search) history.replaceState(null, '', location.pathname);
 
 /* ---------- données : la copie de l'appareil d'abord, puis la base, puis en direct ---------- */
@@ -367,20 +370,25 @@ function lots(anim){ $('#lots').innerHTML = LOTS.map((x, i) => x.vide ? `<div cl
   $('#bTout').disabled = LOTS.every(x => x.g || x.vide); $('#bProp').disabled = LOTS.every(x => x.vide);
   photos(LOTS.map(x => x.ph)).then(ok => { if (ok && $('#boiteDlg').open) LOTS.forEach((x, i) => { const v = x.ph && $('#lots [data-i="' + i + '"] .v'); if (v) v.innerHTML = vig(x); }); }).catch(() => {}); }
 /* la Poké Ball : lancée à l'ouverture, elle remue (bouton rouge) puis s'ouvre ; un tirage suivant la referme et la fait remuer une fois. La toucher l'ouvre tout de suite. */
-const pk = () => $('#poke'), pkEtat = (...k) => { const c = pk(); c.classList.remove('lance', 'remue', 'ouvert'); if (k.length) { void c.offsetWidth; c.classList.add(...k); } };
+const pk = () => $('#poke'), pkEtat = (...k) => { const c = pk(), av = c.classList.contains('ouvert'); c.classList.remove('lance', 'remue', 'ouvert'); if (k.length) { void c.offsetWidth; c.classList.add(...k); }
+  if (!c.classList.contains('td')) return; if (!B3.pret()) { c.classList.remove('td'); return; }
+  if (k[0] === 'lance') B3.lance(); else if (k[0] === 'remue') B3.remue(+c.style.getPropertyValue('--nr') || 1); else if (k[0] === 'ouvert') B3.ouvre(balle === 'master' ? 3 : 1); else if (av && $('#boiteDlg').open) B3.ferme(); else B3.repos(); };
+/* préparée en arrière-plan dès l'arrivée ; impossible sur cet appareil : le dessin prend le relais */
+let B3 = null; const troisD = () => { if (!B3 && window.Balle3D) B3 = Balle3D(pk()) || { pret:() => false }; return !!B3 && B3.pret(); };
+const lancer = (n = 0) => { if (!$('#boiteDlg').open) return; if (!troisD() && B3 && B3.encours && B3.encours() && n < 20) setTimeout(() => lancer(n + 1), 75); else tirer(true); }; // boîte ouverte avant la fin de la préparation : on attend un instant
 /* la chance de tomber sur une autre balle, à chaque lancer */
 const BALLES = [['master', 'Une Master Ball !', .02], ['hyper', 'Une Hyper Ball !', .12], ['super', 'Une Super Ball !', .3]];
 let balle = ''; const titreB = v => { const b = v && BALLES.find(x => x[0] === balle), h = $('#bxT'); h.textContent = b ? b[1] : 'Qu’est-ce qui en sort ?'; h.classList.toggle('rare', !!b); };
 function sortir(){ clearTimeout(roule); roule = 0; pkEtat('ouvert'); titreB(true); lots(true); if (navigator.vibrate) try { navigator.vibrate(balle === 'master' ? [30, 50, 30, 50, 60] : 12); } catch (e) {} }
 function tirer(lance){ const old = LOTS; LOTS = parts().map(k => { const o = old.find(x => x.k === k); return o && o.g ? o : pige(k, o && o.id); }); clearTimeout(roule); $('#lots').innerHTML = LOTS.map(() => '<div class="lot" style="visibility:hidden"><div class="v"></div><div class="c"><small>·</small><b>·<br>·</b><span>·</span></div><div class="a"><button type="button" tabindex="-1">·</button></div></div>').join('');
   $('#bTout').disabled = $('#bProp').disabled = true;
-  if (lance === true) { const h = Math.random(); balle = (BALLES.find(x => h < x[2]) || [''])[0]; pk().dataset.b = balle; titreB(false); }
+  if (lance === true) { const h = Math.random(); balle = (BALLES.find(x => h < x[2]) || [''])[0]; pk().dataset.b = balle; titreB(false); pk().classList.toggle('td', troisD()); if (B3 && B3.type) { B3.repos(); B3.type(balle); } }
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) { roule = 1; sortir(); return; }
   const remue = n => { const c = pk(); c.style.setProperty('--nr', n); pkEtat('remue'); roule = setTimeout(sortir, n * 500 - 60); };
   if (lance === true) { pkEtat('lance'); roule = setTimeout(() => remue(2), 800); } else { pkEtat(); roule = setTimeout(() => remue(1), 170); } }
-function ouvrir(){ const d = $('#boiteDlg'); if (d.open) return; LOTS = []; $('#bProp').textContent = 'Proposer à ' + (NAMES[UI.autre()] || 'l’autre'); mix = LOC.get('boite') || {}; dMix(); d.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.o === ou)); d.showModal(); clearTimeout(uT); tirer(true); }
+function ouvrir(){ const d = $('#boiteDlg'); if (d.open) return; LOTS = []; $('#bProp').textContent = 'Proposer à ' + (NAMES[UI.autre()] || 'l’autre'); mix = LOC.get('boite') || {}; dMix(); d.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.o === ou)); d.showModal(); clearTimeout(uT); $('#bTout').disabled = $('#bProp').disabled = true; $('#lots').innerHTML = ''; titreB(false); lancer(); }
 $('#boiteBtn').onclick = ouvrir;
-$('#boiteDlg').addEventListener('close', () => { clearTimeout(roule); roule = 0; pkEtat(); uRun(); });
+$('#boiteDlg').addEventListener('close', () => { if ($('#boiteDlg').open) return; clearTimeout(roule); roule = 0; pkEtat(); uRun(); });
 $('#boiteDlg').addEventListener('click', async e => { const d = $('#boiteDlg'), b = e.target.closest('button'); if (roule && e.target.closest('#poke')) { sortir(); return; } if (e.target === d || (b && b.hasAttribute('data-x'))) { d.close(); return; } if (!b) return;
   if (b.dataset.o) { if (ou === b.dataset.o) return; ou = b.dataset.o; LOTS = []; d.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.o === ou)); dMix(); tirer(); return; }
   if (b.dataset.m) { const k = b.dataset.m, on = choisi(k); if (on && parts().length < 2) { toast('Garde au moins une case.'); return; } mix = { ...mix, [ou]:on ? [...(mix[ou] || []), k] : (mix[ou] || []).filter(x => x !== k) }; LOC.set('boite', mix); dMix();
@@ -421,7 +429,7 @@ function show(session, ev){
   const on = !!session; document.body.classList.remove('boot'); $('#porte').hidden = on; $('#auth').hidden = on; $('#chez').hidden = !on;
   if (!on) { dedans = false; clearTimeout(uT); UN = []; LOTS = []; for (const k in PH) delete PH[k]; D.items = new Map(); D.paris = D.monde = D.table = D.seances = D.soiree = null; document.querySelectorAll('dialog[open]').forEach(d => d.close()); ['#une .uv', '#une .ud', '#agenda .ag', '#salle .file', '#ajouts .file', '#soir', '#lots', '#who'].forEach(s => { $(s).innerHTML = ''; $(s)._h = ''; }); if (chan) { sb.removeChannel(chan); chan = null; } NAMES.s = NAMES.w = NAMES.me = ''; UI.demonter(); document.title = 'Pandora'; tsRender(); return; }
   const nx = nextPage(); if (nx) { try { sessionStorage.removeItem('pandora:next'); } catch (e) {} location.replace(nx); return; }
-  $('#who').textContent = 'Connecté : ' + (session.user.email || ''); dedans = true; UI.monter(); if (ev === 'quick') return; if (ev === 'TOKEN_REFRESHED' || ev === 'USER_UPDATED') return; charge(); loadNames(sb).then(soiree); setTimeout(nfNeuf,4000); }
+  $('#who').textContent = 'Connecté : ' + (session.user.email || ''); dedans = true; UI.monter(); setTimeout(troisD, 250); if (ev === 'quick') return; if (ev === 'TOKEN_REFRESHED' || ev === 'USER_UPDATED') return; charge(); loadNames(sb).then(soiree); setTimeout(nfNeuf,4000); }
 if (!sb) { document.body.insertAdjacentHTML('beforeend', '<p style="text-align:center">Impossible de charger le service (connexion internet ?).</p>'); document.body.classList.remove('boot'); return; }
 /* déjà connecté sur cet appareil : l'accueil s'affiche tout de suite, la session est vérifiée juste après */
 if (LOC.uid()) { let em = ''; try { em = JSON.parse(localStorage.getItem('sb-tyzbletpcxdcrzseffyn-auth-token')).user.email || ''; } catch (e) {} show({ user:{ email:em } }, 'quick'); quickNames(); copie(); dessine(); }

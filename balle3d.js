@@ -1,5 +1,5 @@
 /* Les balles en vraie 3D (WebGL) : même matière et mêmes motifs que dans les jeux, sans aucune image.
-   const b = Balle3D(boite) ; b.type('' | 'super' | 'hyper' | 'master') ; b.repos() ; b.lance() ; b.remue(n) ; b.ouvre() ; b.ferme() */
+   const b = Balle3D(boite) ; b.type('' | 'super' | 'hyper' | 'master') ; b.repos() ; b.lance() ; b.remue(n secousses) ; b.ouvre(n gerbes d'étoiles) ; b.ferme() */
 window.Balle3D = (() => {
 "use strict";
 const VS = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
@@ -62,28 +62,33 @@ const borne = x => Math.max(0, Math.min(1, x)), lisse = x => { x = borne(x); ret
 const suite = (P, t) => { for (let i = 1; i < P.length; i++) if (t <= P[i][0]) return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * lisse((t - P[i - 1][0]) / (P[i][0] - P[i - 1][0])); return P[P.length - 1][1]; };
 return function Balle3D(boite, o = {}){
   const cv = document.createElement("canvas"); cv.className = "b3d"; cv.setAttribute("aria-hidden", "true"); boite.append(cv);
-  const gl = cv.getContext("webgl", { alpha:true, premultipliedAlpha:true, antialias:false, powerPreference:"low-power" }); if (!gl) { cv.remove(); return null; }
-  let U = {}, perdu = false; const HAUT = o.haut || 3.7;
-  const monte = () => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); } gl.linkProgram(p); gl.useProgram(p);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const a = gl.getAttribLocation(p, "a"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); U = {}; ["res", "R", "pos", "ang", "led", "lum", "typ", "haut", "eto"].forEach(k => U[k] = gl.getUniformLocation(p, k)); };
-  try { monte(); } catch (e) { console.warn(e); cv.remove(); return null; }
+  const gl = cv.getContext("webgl", { alpha:true, premultipliedAlpha:true, antialias:false, powerPreference:"low-power", failIfMajorPerformanceCaveat:true }); if (!gl) { cv.remove(); return null; }
+  let U = {}, perdu = false, pret = false, rate = false, mou = 0, ech = 1; const HAUT = o.haut || 3.7;
+  /* la préparation se fait en arrière-plan quand le navigateur sait le faire ; d'ici là pret() répond non */
+  const monte = () => { const p = gl.createProgram(), H = [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].map(([t, s]) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); return h; }); gl.linkProgram(p); const x = gl.getExtension("KHR_parallel_shader_compile");
+    const fin = () => { if (gl.isContextLost()) return; if (x && !gl.getProgramParameter(p, x.COMPLETION_STATUS_KHR)) { setTimeout(fin, 60); return; }
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.warn("balle 3D", H.map(h => gl.getShaderInfoLog(h)).join("")); rate = true; return; }
+      gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const a = gl.getAttribLocation(p, "a"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); U = {}; ["res", "R", "pos", "ang", "led", "lum", "typ", "haut", "eto"].forEach(k => U[k] = gl.getUniformLocation(p, k)); pret = true; dessine(true); };
+    fin(); };
   const s = { x:0, y:0, R:X(0), ang:0, led:0, lum:0, typ:0, eto:0 }; let raf = 0, sc = null;
-  const dessine = () => { if (perdu) return; const d = Math.min(3, (window.devicePixelRatio || 1) * 2), r = cv.getBoundingClientRect(); let w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); if (!w || !h) return; const k = Math.min(1, Math.sqrt(1.1e6 / (w * h))); w = Math.round(w * k); h = Math.round(h * k); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const dessine = mini => { if (!pret) return; const d = Math.min(3, (window.devicePixelRatio || 1) * 2); let w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); if (!w || !h) { if (mini !== true) return; w = h = 2; } const k = ech * Math.min(1, Math.sqrt(1.1e6 / (w * h))); w = Math.round(w * k); h = Math.round(h * k); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h); gl.uniform2f(U.res, w, h); gl.uniformMatrix3fv(U.R, false, s.R); gl.uniform3f(U.pos, s.x, s.y, 0); gl.uniform1f(U.ang, s.ang); gl.uniform1f(U.led, s.led); gl.uniform1f(U.lum, s.lum); gl.uniform1f(U.typ, s.typ); gl.uniform1f(U.haut, HAUT); gl.uniform1f(U.eto, s.eto); gl.drawArrays(gl.TRIANGLES, 0, 3); };
-  cv.addEventListener("webglcontextlost", e => { e.preventDefault(); perdu = true; }); cv.addEventListener("webglcontextrestored", () => { perdu = false; monte(); dessine(); });
+  cv.addEventListener("webglcontextlost", e => { e.preventDefault(); perdu = true; pret = false; }); cv.addEventListener("webglcontextrestored", () => { perdu = false; monte(); });
   /* une seule animation à la fois : f(0..1) règle l'état ; rien ne tourne au repos */
-  const joue = (ms, f) => new Promise(ok => { cancelAnimationFrame(raf); if (sc) sc(false); sc = ok; if (doux.matches) ms = 1; let t0 = 0; const pas = t => { t0 = t0 || t; const k = borne((t - t0) / ms); f(k); dessine(); if (k < 1) raf = requestAnimationFrame(pas); else { sc = null; ok(true); } }; raf = requestAnimationFrame(pas); });
+  const joue = (ms, f) => new Promise(ok => { cancelAnimationFrame(raf); if (sc) sc(false); sc = ok; if (doux.matches) ms = 1; let t0 = 0, av = 0, lent = 0; const pas = t => { t0 = t0 || t; if (av && t - av > 42 && ++lent > 5) { ech = Math.max(.5, ech * .8); lent = 0; } if (av && t - av > 160 && ++mou > 3) { rate = true; pret = false; } av = t; // appareil lent : image un peu moins fine ; vraiment trop lent : on renonce, le dessin prend le relais
+     const k = borne((t - t0) / ms); f(k); dessine(); if (k < 1) raf = requestAnimationFrame(pas); else { sc = null; ok(true); } }; raf = requestAnimationFrame(pas); });
   const arrete = () => { cancelAnimationFrame(raf); if (sc) { sc(false); sc = null; } };
   const pose = () => { s.x = s.y = s.ang = s.led = s.lum = s.eto = 0; s.R = X(0); };
   const bond = (t, a, b, h) => { const k = (t - a) / (b - a); return 4 * h * k * (1 - k); };
   const F = {
-    lance:k => { pose(); const D = Math.min(HAUT * .5 * cv.clientWidth / cv.clientHeight + 1.2, 9), p = borne(k / .64), q = Math.PI * 2 * (1 - borne(k / .84)) ** 1.6; s.x = -D * (1 - p); s.y = k < .64 ? .9 * (1 - p) * (1 - p) + bond(p, 0, 1, 1.15) : k < .84 ? bond(k, .64, .84, .34) : bond(Math.min(k, .96), .84, .96, .07); s.R = fois(Z(q * 2), X(q)); },
+    lance:k => { pose(); const D = Math.min(HAUT * .5 * cv.clientWidth / cv.clientHeight + 1.2, 9), p = borne(k / .64), q = Math.PI * 2 * (1 - borne(k / .84)) ** 1.6; s.x = -D * (1 - p); s.y = k < .64 ? .3 * (1 - p) * (1 - p) + bond(p, 0, 1, .98) : k < .84 ? bond(k, .64, .84, .34) : bond(Math.min(k, .96), .84, .96, .07); s.R = fois(Z(q * 2), X(q)); },
     remue:(k, n = 1) => { s.ang = s.lum = s.y = s.eto = 0; const t = k >= 1 ? 1 : (k * n) % 1, a = suite([[0, 0], [.17, .44], [.4, -.38], [.6, .13], [.76, 0], [1, 0]], t); s.R = Z(a); s.x = -a; s.led = t > .07 && t < .6 && k < 1 ? 1 : 0; },
-    ouvre:k => { s.x = s.y = s.led = 0; const t = borne(k / .34), c = 1.7; s.R = Y(-.62 * lisse(k / .42)); s.ang = Math.min(1.72, 1.42 * (1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2)); s.lum = suite([[0, .2], [.14, 1.9], [.7, .85], [1, .8]], k); s.eto = k < 1 ? borne((k - .06) / .94) : 0; } };
+    ouvre:(k, n, x, y) => { const m = k * n, t = borne(m / .34), c = 1.7, q = 1 - lisse(m / .16); s.led = 0; s.x = x * q; s.y = y * q; s.R = Y(-.62 * lisse(m / .42)); s.ang = Math.min(1.72, 1.42 * (1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2)); s.lum = suite([[0, .2], [.14, 1.9], [.7, .85], [1, .8]], m); s.eto = k < 1 ? borne((m % 1 - .06) / .94) : 0; } };
+  monte(); // finit par un premier dessin tout petit, même caché : la carte graphique est prête avant le premier lancer
   const api = { cv, s, dessine,
-    type:t => { s.typ = TYPES[t] || 0; dessine(); }, repos:() => { arrete(); pose(); dessine(); }, montre:(rx, ry) => { arrete(); pose(); s.R = fois(X(rx), Y(ry)); dessine(); },
-    lance:(ms = 780) => joue(ms, F.lance), remue:(n = 1, ms = 500) => joue(ms * n, k => F.remue(k, n)), ouvre:(ms = 950) => joue(ms, F.ouvre), ferme:(ms = 170) => { const a = s.ang, l = s.lum; s.eto = 0; return joue(ms, k => { s.ang = a * (1 - k * k); s.lum = l * (1 - k); s.R = Y(-.62 * (a ? s.ang / a : 0)); }); },
-    fige:(nom, k, n) => { arrete(); pose(); F[nom](k, n); dessine(); } };
+    type:t => { s.typ = TYPES[t] || 0; dessine(); }, repos:() => { arrete(); pose(); dessine(); },
+    lance:(ms = 780) => joue(ms, F.lance), remue:(n = 1, ms = 500) => joue(ms * n, k => F.remue(k, n)), ouvre:(n = 1, ms = 950) => { const x = s.x, y = s.y; return joue(ms * n, k => F.ouvre(k, n, x, y)); }, ferme:(ms = 170) => { const a = s.ang, l = s.lum; s.eto = 0; return joue(ms, k => { s.ang = a * (1 - k * k); s.lum = l * (1 - k); s.R = Y(-.62 * (a ? s.ang / a : 0)); }); },
+    pret:() => pret && !perdu, encours:() => !pret && !perdu && !rate };
   if (window.ResizeObserver) new ResizeObserver(() => { if (!raf || !sc) dessine(); }).observe(cv);
   return api; };
 })();

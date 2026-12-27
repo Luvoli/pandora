@@ -1,6 +1,6 @@
 /* Garde les pages, les polices et les affiches sur l'appareil. Les données (Supabase) ne passent jamais par ici. */
 const PAGES = 'pandora-pages', POLICES = 'pandora-polices', AFFICHES = 'pandora-affiches', BASE = new URL('./', self.location).pathname;
-const SHELL = ['index.html', 'watchlist.html', 'paris.html', 'monde.html', 'table.html', 'scene.js', 'ui.css', 'ui.js', 'liste.css', 'liste.js', 'common.js', 'names.js', 'local.js', 'extras.js', 'extras.css', 'vendor/supabase-2.119.0.js', 'manifest.webmanifest'];
+const SHELL = ['index.html', 'watchlist.html', 'paris.html', 'monde.html', 'table.html', 'scene.js', 'balle3d.js', 'ui.css', 'ui.js', 'liste.css', 'liste.js', 'common.js', 'names.js', 'local.js', 'extras.js', 'extras.css', 'vendor/supabase-2.119.0.js', 'manifest.webmanifest'];
 const key = f => new URL(f, self.location).href, CLES = new Set(SHELL.map(key));
 
 /* tout est téléchargé avant d'être rangé : jamais un mélange de deux versions */
