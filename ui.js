@@ -94,7 +94,7 @@ window.UI = (() => {
     fiches(C.p).forEach(x => m('paris', x)); fiches(C.m).forEach(x => m('monde', x));
     ((C.t && C.t.state && C.t.state.items) || []).forEach(x => x && x.n && m('table', { id:x.id, t:x.n, s:[x.k === 'r' ? 'Resto' : 'Recette', x.c, x.q].filter(Boolean).join(' · '), n:(x.ing || []).join(' '), v:!!x.d }));
     IDX = A; }
-  const RAC = [['index', 'boite', 'Ouvrir la boîte', 'Une soirée tirée au sort'], ['watchlist', 'nuit', 'Tirer un film', 'Ce soir, on regarde quoi ?'], ['paris', 'week', 'Tirer une sortie', 'Ce week-end à Paris'], ['table', 'r', 'Tirer un resto', 'On va où ?'], ['table', 'c', 'Tirer une recette', 'On cuisine quoi ?']];
+  const RAC = [['index', 'boite', 'Lancer la Poké Ball', 'Une soirée tirée au sort'], ['watchlist', 'nuit', 'Tirer un film', 'Ce soir, on regarde quoi ?'], ['paris', 'week', 'Tirer une sortie', 'Ce week-end à Paris'], ['table', 'r', 'Tirer un resto', 'On va où ?'], ['table', 'c', 'Tirer une recette', 'On cuisine quoi ?']];
   const FAIT = { watchlist:'vu', paris:'fait', monde:'fait', table:'testé' };
   function resultats(){
     const d = $('#chd'); if (!d) return; const brut = d.querySelector('input').value.trim(), q = nrm(brut), R = d.querySelector('.res'), L = [];
