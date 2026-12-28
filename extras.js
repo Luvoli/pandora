@@ -13,7 +13,7 @@ function overlay(id, cls){ let o = document.getElementById(id); if (!o){ o = doc
   o.addEventListener("click", e => { if (e.target === o) closeOv(o); }); document.body.appendChild(o); } return o; }
 function openOv(o){ o.hidden = false; document.documentElement.style.overflow = "hidden"; }
 function closeOv(o){ o.hidden = true; if (![...document.querySelectorAll(".xov")].some(x => !x.hidden)) document.documentElement.style.overflow = ""; if (o._onclose) o._onclose(); }
-document.addEventListener("keydown", e => { if (e.key !== "Escape") return; const lb = $(".xlb"); if (lb){ lb.remove(); return; } const open = [...document.querySelectorAll(".xov")].filter(x => !x.hidden).pop(); if (open) closeOv(open); });
+document.addEventListener("keydown", e => { if (e.key !== "Escape") return; if (window.Voeu && Voeu.ouvert()){ Voeu.ferme(); const w = $("#xWk"); if (w) closeOv(w); return; } const lb = $(".xlb"); if (lb){ lb.remove(); return; } const open = [...document.querySelectorAll(".xov")].filter(x => !x.hidden).pop(); if (open) closeOv(open); });
 const head = (title, sub) => `<div class="xhead"><h2>${title}</h2><button type="button" class="xx" data-x="close" aria-label="Fermer">×</button></div>${sub ? `<p class="xsub">${sub}</p>` : ""}`;
 const sheetOf = o => o.querySelector(".xsheet");
 
@@ -130,7 +130,7 @@ async function wForecast(){
     if (!days.length) return;
     days.forEach(x => x.k = x.mm >= 2 ? "rain" : x.c <= 2 && x.mm < .5 ? "sun" : "mid");
     wMeteo = days; if (days.every(x => x.k === days[0].k) && days[0].k !== "mid" && WF.meteo === "all") WF.meteo = days[0].k;
-    const o = $("#xWk"); if (o && !$("#wRes")) { const sh = sheetOf(o), y = sh.scrollTop; wDraw(); sh.scrollTop = y; }
+    const o = $("#xWk"); if (o && !Voeu.ouvert()) { const sh = sheetOf(o), y = sh.scrollTop; wDraw(); sh.scrollTop = y; }
   } catch(e) { wAsked = 0; }
 }
 const wLine = () => wMeteo ? `<small class="wmet">${wMeteo.map(x => `${x.wd ? "Samedi" : "Dimanche"} ${x.k === "rain" ? "☔" : x.k === "sun" ? "☀️" : "⛅"} ${x.t}°`).join(" · ")}</small>` : "";
@@ -149,38 +149,36 @@ function wDraw(){
     <div class="xgrp"><span>Envie de · plusieurs possibles</span><div class="xch" data-k="g">${gs.map(g => `<button type="button" data-v="${esc(g.id)}" class="${WF.g.has(g.id) ? "on" : ""}">${esc(g.t)}<sup>${gc[g.id] || 0}</sup></button>`).join("")}</div></div>
     <div class="xfoot"><div class="xcount"><b>${plural(n, "sortie", "sorties")}</b>possible${n > 1 ? "s" : ""}</div><button type="button" class="bt fort" data-w="go" ${n ? "" : "disabled"}>Tirer au sort</button></div>`;
 }
-function wRoll(free){
-  wFree = free; const pool = wPool(free); if (!pool.length) return;
-  let cand = pool.filter(it => !wSeen.has(it.id)); if (!cand.length){ wSeen.clear(); cand = pool.filter(it => it.id !== wPick); if (!cand.length) cand = pool; }
-  const it = cand[Math.floor(Math.random() * cand.length)]; wSeen.add(it.id); wPick = it.id;
-  const o = overlay("xWk"), sh = sheetOf(o), others = pool.filter(x => x.id !== it.id), N = Math.min(22, Math.max(8, others.length * 2)), reel = [];
-  for (let i = 0; i < N; i++) reel.push(others.length ? others[Math.floor(Math.random() * others.length)] : it);
-  const free_ = (it.tags || []).includes("free");
-  sh.innerHTML = head(free ? "Le hasard a <em>choisi</em>" : "Ce week-end, <em>ce sera…</em>") +
-    `<div class="wres" id="wRes"><div class="wreel"><div class="ln"></div><div class="wstrip" id="wStrip">${reel.map(x => `<div>${esc(x.n)}</div>`).join("")}<div>${esc(it.n)}</div><div>${esc((others[0] || it).n)}</div></div></div>
-     <div class="wcard"><span class="wg">${esc(gTitle(it.g))}</span><h3>${esc(it.n)}</h3>${it.note ? `<p>${esc(it.note)}</p>` : ""}
-       <div class="wtags">${free_ ? `<span class="free">Gratuit pour vous</span>` : ""}${it.price ? `<span>${esc(it.price)}</span>` : ""}${it.geo ? `<span>${dist(PARIS, it.geo) < 6.5 ? "Dans Paris" : "À " + Math.round(dist(PARIS, it.geo)) + " km de Paris"}</span>` : ""}</div>
-       <div class="wacts"><button type="button" class="bt" data-w="again">Relancer</button>${it.geo && KIND === "paris" ? `<button type="button" class="bt" data-w="map">Sur la carte</button>` : ""}<button type="button" class="bt fort" data-w="ok">C'est noté&nbsp;!</button></div>
-       <p class="wret"><button type="button" class="bt nu" data-w="back">Changer les envies</button></p></div></div>`;
-  const strip = $("#wStrip"), res = $("#wRes"), H = 50, land = () => { res.classList.add("landed"); if (navigator.vibrate) try { navigator.vibrate(15); } catch(e) {}
-    const r = res.querySelector(".wreel"); for (let i = 0; i < 12; i++) { const s = document.createElement("span"); s.className = "wspark"; const a = i / 12 * Math.PI * 2; s.style.setProperty("--dx", Math.cos(a) * 140 + "px"); s.style.setProperty("--dy", Math.sin(a) * 70 + "px"); r.appendChild(s); setTimeout(() => s.remove(), 1100); } };
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !strip.animate){ strip.style.transform = `translateY(${-N * H}px)`; land(); return; }
-  strip.animate([{ transform:"translateY(0)", filter:"blur(0)" }, { offset:.15, filter:"blur(2px)" }, { offset:.75, filter:"blur(1px)" }, { transform:`translateY(${-N * H}px)`, filter:"blur(0)" }], { duration:2400, easing:"cubic-bezier(.12,.6,.1,1)", fill:"forwards" }).onfinish = land;
+/* la couleur de l'étoile : or = grande sortie (château, parc, loin de Paris), bleu = balade ou boutique, violet = une visite à Paris */
+const wRang = it => { const g = gTitle(it.g); return /château|excursion|parcs? d|attraction|loisir/i.test(g) || (it.geo && dist(PARIS, it.geo) > 12) ? 5 : /balade|boutique/i.test(g) ? 3 : 4; };
+/* silhouettes détourées : ligne privée « photo:decoupes », gardée sur l'appareil, effacée à la déconnexion */
+let wDec = null, wDecP = null; const DEC = "photo/decoupes@2";
+const decoupes = () => wDecP || (wDecP = (async () => { let c = null; const u = new URL(DEC, location.href).href; try { c = await caches.open("pandora-photos"); const h = await c.match(u); if (h) return wDec = await h.json(); } catch(e) {}
+  try { const { data } = await sb.from("lists").select("state").eq("id", "photo:decoupes").maybeSingle(), j = data && data.state; if (j && j.m){ wDec = j; if (c) c.put(u, new Response(JSON.stringify(j))).catch(() => {}); } } catch(e) { wDecP = null; } return wDec; })());
+const wFiche = it => { const X_ = UI.lieu("paris", it.id), d = wDec && wDec.m[it.id], ok = d && /^data:image\/(webp|png);base64,[A-Za-z0-9+/=]+$/.test(d.a), i = (ok && d.i) || X_.i || "", w = innerWidth < 760 ? [960, 500] : ok ? [d.w > 960 ? d.w : 960, d.w > 960 ? 960 : 500] : [1280, 960];
+  return { id:it.id, n:it.n, g:gTitle(it.g), note:it.note || "", rang:wRang(it), src:i ? w.map(z => UI.vue(i, z)) : null, masque:ok ? d.a : null, boite:ok ? d.b : null, forme:ok ? d.f : null, sol:ok && !!d.s, by:(ok && d.by) || X_.by || "",
+    tags:[...((it.tags || []).includes("free") ? [["Gratuit pour vous", "free"]] : []), ...(it.price ? [[it.price]] : []), ...(it.geo ? [[dist(PARIS, it.geo) < 6.5 ? "Dans Paris" : "À " + Math.round(dist(PARIS, it.geo)) + " km de Paris"]] : [])] }; };
+let wFile = []; // les deux prochaines sorties, déjà choisies pour que leur photo soit prête
+function wChoix(pool){ let cand = pool.filter(it => !wSeen.has(it.id) && !wFile.includes(it.id)); if (!cand.length){ wSeen.clear(); cand = pool.filter(it => it.id !== wPick && !wFile.includes(it.id)); if (!cand.length) cand = pool; } return cand[Math.floor(Math.random() * cand.length)]; }
+function wSuite(pool){ wFile = wFile.filter(id => id !== wPick && pool.some(x => x.id === id)); while (wFile.length < 2 && pool.length > wFile.length + 1) wFile.push(wChoix(pool).id); return wFile.map(id => wFiche(pool.find(x => x.id === id))); }
+function wRoll(free, suite){
+  wFree = free; const pool = wPool(free); if (!pool.length) return; const it = pool.find(x => x.id === wFile.find(id => pool.some(y => y.id === id))) || wChoix(pool); wSeen.add(it.id); wPick = it.id;
+  Voeu.tire(wFiche(it), { complet:!suite, suivants:wSuite(pool), actions:[["encore", "Retirer au sort", ""], ["note", "C'est noté !", "fort"], ["envies", "Changer les envies", "nu"], ["carte", "Sur la carte", "nu", !!it.geo && KIND === "paris"]],
+    choisi:v => { const o = $("#xWk"); if (v === "encore") wRoll(wFree, true); else { if (v !== "envies") closeOv(o); Voeu.ferme(); if (v === "note"){ A().reveal(wPick); A().toast("Bonne sortie !"); } else if (v === "carte") openMap(wPick); } } });
 }
-function openWeekend(){ const o = overlay("xWk"), sh = sheetOf(o); wDraw(); openOv(o); if (KIND === "paris") wForecast();
+function openWeekend(){ const o = overlay("xWk"), sh = sheetOf(o); wDraw(); openOv(o); Voeu.prepare(); decoupes().then(() => { const L = wPool(true); if (L.length) Voeu.avance(wSuite(L)); }); if (KIND === "paris") wForecast();
   if (!sh.dataset.ready){ sh.dataset.ready = 1; sh.addEventListener("click", e => {
     const c = e.target.closest(".xch button"); if (c){ const k = c.parentElement.dataset.k, v = c.dataset.v; if (k === "g"){ WF.g.has(v) ? WF.g.delete(v) : WF.g.add(v); } else WF[k] = v; const y = sh.scrollTop; wDraw(); sh.scrollTop = y; return; }
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.x === "close"){ closeOv(o); return; }
     const w = b.dataset.w;
-    if (w === "lucky") wRoll(true); else if (w === "go") wRoll(false); else if (w === "again") wRoll(wFree); else if (w === "back") wDraw();
-    else if (w === "ok"){ closeOv(o); A().reveal(wPick); A().toast("Bonne sortie !"); }
-    else if (w === "map"){ closeOv(o); openMap(wPick); }
+    if (w === "lucky") wRoll(true); else if (w === "go") wRoll(false);
   }); }
 }
 
 /* ---------- Boutons dans la barre d'outils ---------- */
 X.init = () => {
+  if (KIND === "paris") setTimeout(() => (window.requestIdleCallback || setTimeout)(() => { Voeu.prepare(); decoupes(); }), 1800); // tout est prêt avant le premier tirage
   if (X.initMore) X.initMore((window.CFG && CFG.extras) || {});
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-open]"); if (!b) return; const k = b.dataset.open;
     if (k === "weekend") openWeekend(); else if (k === "map") openMap(); else if (X.openMore) X.openMore(k); });

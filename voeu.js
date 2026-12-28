@@ -178,9 +178,9 @@ const DECORS = ["puits", "bancs", "bande"], im = {};
 
 function monte(){
   if (V) return V; const d = document.createElement("div"); d.id = "voeu"; d.hidden = true; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", "Tirage au sort");
-  d.innerHTML = `<canvas class="scene"></canvas><div class="art" aria-hidden="true"></div><section class="dit" aria-live="polite"></section><div class="act"></div><p class="cred"></p><div class="ess"></div>
+  d.innerHTML = `<canvas class="scene"></canvas><div class="art" aria-hidden="true"></div><section class="dit" aria-live="polite"></section><div class="act"></div><p class="cred"></p>
     <div class="coin"><button type="button" class="vb passer" data-v="passer">Passer<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 5 7 7-7 7M13 5l7 7-7 7"/></svg></button><button type="button" class="vb son" aria-pressed="false"></button><button type="button" class="vb croix" data-v="croix" aria-label="Fermer">×</button></div>`;
-  document.body.appendChild(d); const $ = s => d.querySelector(s); V = { d, art:$(".art"), dit:$(".dit"), act:$(".act"), cred:$(".cred"), ess:$(".ess"), son:$(".son"), passer:$(".passer"), croix:$(".croix"), G:null };
+  document.body.appendChild(d); const $ = s => d.querySelector(s); V = { d, art:$(".art"), dit:$(".dit"), act:$(".act"), cred:$(".cred"), son:$(".son"), passer:$(".passer"), croix:$(".croix"), G:null };
   try { V.G = toile($(".scene")); } catch (e) { V.G = null; console.warn("invocation sans 3D", e); }
   /* tout est préparé avant le premier tirage : programmes, nuages, sons */
   let essais = 0; const chauffe = () => { if (!V.G || V.chaud) return; if (!V.G.fait() && essais++ < 200) { setTimeout(chauffe, 50); return; } if (!V.G.bon()) { V.G = null; d.classList.add("plat"); return; }
@@ -234,7 +234,7 @@ function texte(x){ const et = Array.from({ length:x.rang }, (_, i) => `<i style=
     <div class="suite">${x.note ? `<p>${esc(x.note)}</p>` : ""}${x.tags && x.tags.length ? `<div class="tg">${x.tags.map(t => `<span${t[1] ? ' class="' + esc(t[1]) + '"' : ""}>${esc(t[0])}</span>`).join("")}</div>` : ""}</div>`;
   V.cred.textContent = x.by ? "Photo : " + x.by + (x.masque ? ", détourée" : "") : ""; for (const [v, , , oui] of O.actions || []) { const b = V.act.querySelector(`[data-v="${v}"]`); if (b) b.classList.toggle("sans", oui === false); } }
 /* les boutons ne bougent jamais de place d'un tirage à l'autre */
-function boutons(){ const k = JSON.stringify([(O.actions || []).map(a => a.slice(0, 3)), O.essai]); if (V.bt === k) return; V.bt = k; V.act.innerHTML = (O.actions || []).map(([v, l, f]) => `<button type="button" class="bt${f ? " " + f : ""}" data-v="${v}">${l}</button>`).join(""); V.ess.innerHTML = O.essai ? `<span>Essai :</span>${O.essai.map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join("")}` : ""; }
+function boutons(){ const k = JSON.stringify((O.actions || []).map(a => a.slice(0, 3))); if (V.bt === k) return; V.bt = k; V.act.innerHTML = (O.actions || []).map(([v, l, f]) => `<button type="button" class="bt${f ? " " + f : ""}" data-v="${v}">${l}</button>`).join(""); }
 
 /* ---------- poussières, cristaux, étincelles ---------- */
 const grille = (x, y, vx, vy, d, s, c, ty = 0, o = {}) => { if (grains.length < 330) grains.push({ x, y, vx, vy, v:0, d, s, c, ty, ...o }); };

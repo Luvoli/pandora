@@ -42,7 +42,7 @@
 #voeu .coin{position:absolute;right:max(14px,env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;gap:6px}
 #voeu .vb{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:44px;height:44px;padding:0 10px;border:0;border-radius:12px;background:#262c55;color:#fff;font:650 16px/1 var(--f)}#voeu .vb:hover{background:#3b4585}#voeu .vb[hidden]{display:none}
 #voeu .vb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#voeu .croix{font-size:27px;padding:0 0 3px}#voeu .passer{padding:0 10px 0 15px;margin-right:10px}
-#voeu .ess{position:absolute;left:max(14px,env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;gap:4px;font:600 13px/1 var(--f);color:#fff;text-shadow:0 1px 4px #0b0d1c}#voeu .ess button{min-height:44px;padding:0 11px;border:0;border-radius:10px;background:#262c55;color:#fff;font:inherit;text-shadow:none}
+
 
 /* téléphone tenu droit : la sortie en haut, le texte au milieu, les boutons en bas */
 @media(max-width:759px) and (orientation:portrait){
@@ -50,7 +50,7 @@
   #voeu h2{font-size:clamp(27px,8vw,38px);margin:2px 0 6px}#voeu .suite{margin-top:12px}#voeu .suite p{-webkit-line-clamp:4;font-size:15.500px;line-height:1.400;margin-bottom:10px}
   #voeu .act{left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr}#voeu .act .bt{padding:0 8px}
   #voeu .cred{left:20px;right:20px;max-width:none;bottom:calc(1px + env(safe-area-inset-bottom));font-size:10.500px;text-align:center}
-  #voeu .ess span{display:none}#voeu .ess button{padding:0 9px}#voeu .passer{margin-right:2px;padding:0 6px 0 11px}}
+  #voeu .passer{margin-right:2px;padding:0 6px 0 11px}}
 @media(max-width:759px) and (orientation:portrait) and (max-height:740px){#voeu .suite p{-webkit-line-clamp:2}#voeu .emb{width:42px}#voeu h2{font-size:27px}}
 @media(max-height:520px){#voeu .dit{width:min(43vw,430px);bottom:68px}#voeu .act{bottom:14px}#voeu h2{font-size:27px}#voeu .suite{margin-top:8px}#voeu .suite p{-webkit-line-clamp:2;margin-bottom:8px;font-size:14px}#voeu .tg{flex-wrap:nowrap;overflow:hidden}#voeu .tg span{white-space:nowrap}#voeu .act .bt{min-height:42px;padding:0 12px;font-size:14px}#voeu .emb{width:44px}#voeu .cred{max-width:26vw}}
 @media(max-height:660px) and (min-height:521px) and (min-width:760px){#voeu .suite p{-webkit-line-clamp:3}}

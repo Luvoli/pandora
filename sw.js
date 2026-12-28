@@ -1,6 +1,6 @@
 /* Garde les pages, la police et les affiches sur l'appareil. Les données (Supabase) ne passent jamais par ici. */
 const PAGES = 'pandora-pages', AFFICHES = 'pandora-affiches', BASE = new URL('./', self.location).pathname;
-const SHELL = ['index.html', 'watchlist.html', 'paris.html', 'monde.html', 'table.html', 'index.js', 'watchlist.js', 'paris.js', 'monde.js', 'table.js', 'scene.js', 'balle3d.js', 'mj.js', 'ui.css', 'ui.js', 'liste.css', 'liste.js', 'common.js', 'names.js', 'local.js', 'extras.js', 'extras.css', 'vendor/supabase-2.119.0.js', 'vendor/fonts/bricolage.woff2', 'vendor/fonts/bricolage-ext.woff2', 'manifest.webmanifest'];
+const SHELL = ['index.html', 'watchlist.html', 'paris.html', 'monde.html', 'table.html', 'index.js', 'watchlist.js', 'paris.js', 'monde.js', 'table.js', 'scene.js', 'balle3d.js', 'mj.js', 'ui.css', 'ui.js', 'liste.css', 'liste.js', 'common.js', 'names.js', 'local.js', 'extras.js', 'extras.css', 'voeu.js', 'voeu.css', 'voeu-puits.webp', 'voeu-bancs.webp', 'voeu-bande.webp', 'vendor/supabase-2.119.0.js', 'vendor/fonts/bricolage.woff2', 'vendor/fonts/bricolage-ext.woff2', 'manifest.webmanifest'];
 const key = f => new URL(f, self.location).href, CLES = new Set(SHELL.map(key));
 
 /* tout est téléchargé avant d'être rangé : jamais un mélange de deux versions */
@@ -20,6 +20,7 @@ async function check() {
 let dire = false; // une version plus ancienne est peut-être affichée : ses pages proposent « Actualiser »
 self.addEventListener('install', e => e.waitUntil((async () => { const avant = await caches.has(PAGES); dire = await load() && avant; await self.skipWaiting(); })()));
 self.addEventListener('activate', e => e.waitUntil((async () => { await caches.delete('pandora-polices'); await self.clients.claim();
+  for (const [nom, reste] of [[PAGES, /\/essai|\/voeu\.\w+\?/], ['pandora-photos', /decoupes@1$/]]) if (await caches.has(nom)) { const c = await caches.open(nom); for (const r of await c.keys()) if (reste.test(r.url)) await c.delete(r); } // restes des pages d'essai
   if (dire) (await self.clients.matchAll({ type: 'window' })).forEach(c => c.postMessage('maj')); })()));
 
 /* notifications : seulement vers les pages du site */
