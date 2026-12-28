@@ -1,61 +1,57 @@
-/* L'invocation de « Ce week-end ? » (voeu.js) : ciel, ombre, éclat, puis le nom et les boutons */
-#voeu{position:fixed;inset:0;z-index:85;overflow:hidden;background:#070a1f;color:#fff;user-select:none;-webkit-user-select:none;animation:vEntre .3s both}
-#voeu[hidden]{display:none}#voeu.part{opacity:0;transition:opacity .22s}
+/* L'invocation de « Ce week-end ? » (voeu.js) : une seule toile pour l'image, le nom et les boutons par-dessus */
+#voeu{position:fixed;inset:0;z-index:85;overflow:hidden;background:#23263a;color:#fff;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#voeu[hidden]{display:none}#voeu.ouvre{background:#fff;animation:vEntre .24s both}#voeu.part{opacity:0;transition:opacity .22s}
 @keyframes vEntre{from{opacity:0}}
-#voeu canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
-#voeu.plat{background:radial-gradient(circle at 60% 45%,#2b3f8f,#0a0f2e 60%,#060817)}
-#voeu .blanc{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 48%,#fff,color-mix(in srgb,#fff 72%,var(--tt,#fff)))}
+#voeu canvas.scene{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#voeu.plat .scene{display:none}#voeu.plat{background:radial-gradient(circle at 62% 45%,color-mix(in srgb,var(--tt,#5b6cff) 46%,#20243c),#20243c 62%,#171a2c)}
 
-/* --- la sortie : ombre noire, puis lumière --- */
-#voeu .art{position:absolute;opacity:0;will-change:transform}
-#voeu .vph{position:absolute;inset:0;background-repeat:no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
-#voeu .art.decoupe{filter:drop-shadow(0 0 1px rgba(255,255,255,.35))}
-#voeu .cadre .vph{--e:clamp(20px,3.200vw,42px);-webkit-mask-image:radial-gradient(circle var(--e) at 0 0,transparent calc(100% - 1px),#000),radial-gradient(circle var(--e) at 100% 0,transparent calc(100% - 1px),#000),radial-gradient(circle var(--e) at 0 100%,transparent calc(100% - 1px),#000),radial-gradient(circle var(--e) at 100% 100%,transparent calc(100% - 1px),#000);mask-image:radial-gradient(circle var(--e) at 0 0,transparent calc(100% - 1px),#000),radial-gradient(circle var(--e) at 100% 0,transparent calc(100% - 1px),#000),radial-gradient(circle var(--e) at 0 100%,transparent calc(100% - 1px),#000),radial-gradient(circle var(--e) at 100% 100%,transparent calc(100% - 1px),#000);-webkit-mask-size:51% 51%;mask-size:51% 51%;-webkit-mask-position:0 0,100% 0,0 100%,100% 100%;mask-position:0 0,100% 0,0 100%,100% 100%;background:linear-gradient(150deg,#fff6dc,var(--tt) 35%,#8d6a3a 62%,#fff2cf)}
-#voeu .cadre .vph i{position:absolute;inset:4px;--e:clamp(20px,3.200vw,42px);background:center/cover no-repeat;-webkit-mask:inherit;mask:inherit}
-#voeu .seul .vph svg{width:100%;height:100%;overflow:visible}
-#voeu.arrive .art{opacity:1;animation:vFlotte 7s 2.200s ease-in-out infinite}
-#voeu.arrive .vph{animation:vEclat 1.500s linear both}
-@keyframes vFlotte{50%{transform:translateY(-7px)}}
-@keyframes vEclat{0%,73%{filter:brightness(0)}79%{filter:brightness(2.700) saturate(.55)}100%{filter:none}}
-#voeu.arrive .feu{animation:vChoc .34s 1.100s both}
-#voeu.arrive .fond{animation:vChoc .34s 1.100s both}
-@keyframes vChoc{0%{transform:none}14%{transform:scale(1.018) translate(-5px,4px)}34%{transform:scale(1.014) translate(5px,-4px)}60%{transform:scale(1.006) translate(-2px,2px)}100%{transform:none}}
+/* secours : appareil sans 3D, ou « réduire les animations » */
+#voeu .art{position:absolute;pointer-events:none}#voeu .art canvas{width:100%;height:100%;display:block}
+#voeu.plat .tombe canvas{animation:vTombe .3s cubic-bezier(.1,.7,.2,1) both;filter:brightness(0)}#voeu.plat.la .tombe canvas{filter:none;transition:filter .35s}
+@keyframes vTombe{from{transform:scale(2.6);opacity:0}}
 
-/* --- le nom, les étoiles, puis les détails --- */
-#voeu .dit{position:absolute;left:max(4.500vw,env(safe-area-inset-left));top:50%;transform:translateY(-46%);width:min(31vw,470px);visibility:hidden}
-#voeu.arrive .dit{visibility:visible}
+/* --- le nom, les étoiles, puis les détails : posés au-dessus des boutons, qui ne bougent jamais --- */
+#voeu .dit{position:absolute;left:max(4.500vw,env(safe-area-inset-left));bottom:calc(max(7vh,28px) + 74px);width:min(31vw,470px);visibility:hidden}
+#voeu.la .dit{visibility:visible}
 #voeu .nom{display:flex;align-items:flex-start;gap:clamp(10px,1.100vw,18px)}
-#voeu .emb{position:relative;flex:none;width:clamp(46px,4.600vw,74px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;border:1.500px solid color-mix(in srgb,var(--tt) 70%,#fff);background:radial-gradient(circle,color-mix(in srgb,var(--tt) 48%,transparent),rgba(8,12,40,.72) 72%);box-shadow:0 0 22px -2px var(--tt),inset 0 0 0 4px rgba(8,12,40,.55),inset 0 0 0 5px color-mix(in srgb,var(--tt) 45%,transparent)}
+#voeu .emb{position:relative;flex:none;width:clamp(46px,4.600vw,74px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;border:1.500px solid color-mix(in srgb,var(--tt) 70%,#fff);background:radial-gradient(circle,color-mix(in srgb,var(--tt) 48%,#171a30),#141729 74%);box-shadow:0 0 22px -2px var(--tt),inset 0 0 0 4px rgba(8,12,40,.55),inset 0 0 0 5px color-mix(in srgb,var(--tt) 45%,transparent)}
 #voeu .emb svg{width:50%;height:50%;fill:#fff}
 #voeu .nom>div{min-width:0;flex:1}
-#voeu .nom small{display:block;font:600 clamp(13px,1vw,16px)/1.250 var(--f);color:color-mix(in srgb,var(--tt) 55%,#fff);text-shadow:0 1px 6px #050820}
-#voeu h2{margin:3px 0 7px;font:800 clamp(28px,3.200vw,52px)/1.020 var(--f);font-stretch:84%;letter-spacing:-.012em;color:#fff;text-wrap:balance;overflow-wrap:break-word;text-shadow:0 0 2px #060a26,0 2px 12px rgba(5,8,32,.85)}
-#voeu .ets{display:flex;gap:3px}#voeu .ets i{width:clamp(20px,1.900vw,28px);aspect-ratio:1}#voeu .ets svg{display:block;width:100%;height:100%;fill:#ffd23f;filter:drop-shadow(0 0 5px rgba(255,190,40,.8))}
-#voeu .suite{margin-top:16px}#voeu .suite p{margin:0 0 12px;font:500 clamp(14.500px,1.050vw,16.500px)/1.450 var(--f);color:#e4e7ff;text-shadow:0 1px 6px #050820;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
-#voeu .tg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}#voeu .tg span{padding:6px 10px;border-radius:8px;background:rgba(14,20,62,.86);box-shadow:inset 0 0 0 1px rgba(190,205,255,.22);font:600 13.500px/1.200 var(--f);color:#fff}#voeu .tg .free{background:#17493a;color:#b6f5cf;box-shadow:none}
-#voeu .act{display:flex;flex-wrap:wrap;gap:8px}#voeu .act .bt{background:#2b3575;color:#fff}#voeu .act .bt.fort{background:#f5c772;color:#2a1730}#voeu .act .bt.nu{background:none;color:#cdd4ff;padding:0 8px}
-#voeu .suite .cred{margin:12px 0 0;font-size:12px;line-height:1.300;color:#aab3e6;-webkit-line-clamp:1}
-#voeu .ess{display:flex;align-items:center;gap:4px;margin-top:12px;font:600 13px/1 var(--f);color:#aab3e6}#voeu .ess button{min-height:36px;padding:0 11px;border:0;border-radius:9px;background:rgba(43,53,117,.6);color:#fff;font:inherit}
-#voeu.arrive .emb{animation:vPose .6s 1.200s both}
-#voeu.arrive .nom small,#voeu.arrive h2{animation:vNom .62s 1.300s cubic-bezier(.2,.8,.2,1) both}
-#voeu.arrive .ets i{animation:vEtoile .36s calc(1.900s + var(--i)*.15s) cubic-bezier(.3,.7,.3,1) both}
-#voeu.arrive .suite{animation:vNom .5s 2.150s cubic-bezier(.2,.8,.2,1) both}
+#voeu .nom small{display:block;font:600 clamp(13px,1vw,16px)/1.250 var(--f);color:color-mix(in srgb,var(--tt) 45%,#fff);text-shadow:0 1px 6px #0b0d1c}
+#voeu h2{margin:3px 0 7px;font:800 clamp(28px,3.200vw,52px)/1.020 var(--f);font-stretch:84%;letter-spacing:-.012em;color:#fff;text-wrap:balance;overflow-wrap:break-word;text-shadow:0 0 2px #0b0d1c,0 2px 12px rgba(8,10,28,.85)}
+#voeu .ets{display:flex;gap:3px}#voeu .ets i{width:clamp(20px,1.900vw,28px);aspect-ratio:1}#voeu .ets svg{display:block;width:100%;height:100%;fill:#ffd23f}
+#voeu .suite{margin-top:16px}#voeu .suite p{margin:0 0 12px;font:500 clamp(14.500px,1.050vw,16.500px)/1.450 var(--f);color:#e9ebff;text-shadow:0 1px 6px #0b0d1c;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+#voeu .tg{display:flex;flex-wrap:wrap;gap:6px}#voeu .tg span{padding:6px 10px;border-radius:8px;background:#1b2040;box-shadow:inset 0 0 0 1px rgba(190,205,255,.24);font:600 13.500px/1.200 var(--f);color:#fff}#voeu .tg .free{background:#17493a;color:#b6f5cf;box-shadow:none}
+#voeu.la .nom small,#voeu.la h2{animation:vNom .34s .10s cubic-bezier(.2,.8,.2,1) both}
+#voeu.la .emb{animation:vPose .38s .22s cubic-bezier(.2,.9,.3,1) both}
+#voeu.la .ets i{animation:vEtoile .30s calc(.52s + var(--i)*.13s) cubic-bezier(.3,.7,.3,1) both}
+#voeu.la .suite{animation:vNom .42s .95s cubic-bezier(.2,.8,.2,1) both}
 @keyframes vPose{from{opacity:0;transform:scale(1.700)}}
-@keyframes vNom{from{opacity:0;transform:translateX(26px)}}
-@keyframes vEtoile{from{opacity:0;transform:scale(4.500) rotate(-24deg)}}
+@keyframes vNom{from{opacity:0;transform:translateX(-22px)}}
+@keyframes vEtoile{from{opacity:0;transform:scale(4) rotate(-24deg)}}
+
+/* --- les boutons : toujours au même endroit --- */
+#voeu .act{position:absolute;left:max(4.500vw,env(safe-area-inset-left));bottom:max(7vh,28px);display:flex;gap:8px;visibility:hidden;opacity:0}
+#voeu.barre .act{visibility:visible;opacity:1;transition:opacity .3s .35s}#voeu.barre:not(.la) .act{transition:none}
+#voeu .act .bt{min-height:46px;background:#2e3878;color:#fff;transition:opacity .15s}#voeu .act .bt.fort{background:#f5c772;color:#2a1730}#voeu .act .bt.nu{background:none;color:#d3d8ff;padding:0 8px}#voeu .act .sans{visibility:hidden}
+/* pendant l'ombre, seul « Retirer au sort » répond */
+#voeu:not(.la) .act .bt:not([data-v=encore]){opacity:.38}
+#voeu .cred{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));max-width:44vw;margin:0;font:500 12px/1.300 var(--f);color:#aeb4dc;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;visibility:hidden;text-shadow:0 1px 4px #0b0d1c}#voeu.la .cred{visibility:visible}
 
 /* --- coins --- */
 #voeu .coin{position:absolute;right:max(14px,env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;gap:6px}
-#voeu .vb{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:44px;height:44px;padding:0 10px;border:0;border-radius:12px;background:rgba(9,13,42,.55);color:#fff;font:650 16px/1 var(--f)}#voeu .vb:hover{background:rgba(40,52,120,.8)}#voeu .vb[hidden]{display:none}
-#voeu .vb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#voeu .croix{font-size:27px;padding:0 0 3px}#voeu .passer{padding:0 10px 0 15px}
-#voeu.patiente::after{content:"";position:absolute;left:50%;top:46%;width:74px;height:74px;margin:-37px;border-radius:50%;border:2px solid rgba(255,255,255,.18);border-top-color:var(--tt,#fff);animation:vTourne .8s linear infinite}@keyframes vTourne{to{transform:rotate(1turn)}}
+#voeu .vb{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:44px;height:44px;padding:0 10px;border:0;border-radius:12px;background:#262c55;color:#fff;font:650 16px/1 var(--f)}#voeu .vb:hover{background:#3b4585}#voeu .vb[hidden]{display:none}
+#voeu .vb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#voeu .croix{font-size:27px;padding:0 0 3px}#voeu .passer{padding:0 10px 0 15px;margin-right:10px}
+#voeu .ess{position:absolute;left:max(14px,env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;gap:4px;font:600 13px/1 var(--f);color:#fff;text-shadow:0 1px 4px #0b0d1c}#voeu .ess button{min-height:44px;padding:0 11px;border:0;border-radius:10px;background:#262c55;color:#fff;font:inherit;text-shadow:none}
 
-/* téléphone tenu droit : la sortie en haut, le texte en bas */
+/* téléphone tenu droit : la sortie en haut, le texte au milieu, les boutons en bas */
 @media(max-width:759px) and (orientation:portrait){
-  #voeu .dit{left:20px;right:20px;width:auto;top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none}
-  #voeu h2{font-size:clamp(28px,8.600vw,40px);margin:2px 0 6px}#voeu .suite{margin-top:12px}#voeu .suite p{-webkit-line-clamp:4;font-size:15.500px;line-height:1.400}
-  #voeu .tg{margin-bottom:14px}#voeu .act{display:grid;grid-template-columns:1fr 1fr}#voeu .act .bt{padding:0 10px}#voeu .act .fort{grid-column:1/-1;order:-1}#voeu .act .nu{grid-column:1/-1;min-height:38px}#voeu .suite .cred{margin-top:4px;text-align:center}#voeu .ess{justify-content:center;margin-top:2px}}
-@media(max-height:520px){#voeu .dit{width:min(43vw,430px);transform:translateY(-50%)}#voeu h2{font-size:27px}#voeu .suite{margin-top:8px}#voeu .suite p{-webkit-line-clamp:2;margin-bottom:8px;font-size:14px}#voeu .tg{margin-bottom:8px;flex-wrap:nowrap;overflow:hidden}#voeu .tg span{white-space:nowrap}#voeu .act .bt{min-height:40px;padding:0 12px;font-size:14px}#voeu .suite .cred,#voeu .ess{display:none}#voeu .emb{width:44px}}
-@media(max-height:700px) and (max-width:759px) and (orientation:portrait){#voeu .suite p{-webkit-line-clamp:2}}
-/* « réduire les animations » : tout est là, sans mouvement */
-#voeu.calme *,#voeu.calme .art,#voeu.calme .vph{animation:none!important}
+  #voeu .dit{left:20px;right:20px;width:auto;bottom:calc(126px + env(safe-area-inset-bottom))}
+  #voeu h2{font-size:clamp(27px,8vw,38px);margin:2px 0 6px}#voeu .suite{margin-top:12px}#voeu .suite p{-webkit-line-clamp:4;font-size:15.500px;line-height:1.400;margin-bottom:10px}
+  #voeu .act{left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr}#voeu .act .bt{padding:0 8px}
+  #voeu .cred{left:20px;right:20px;max-width:none;bottom:calc(1px + env(safe-area-inset-bottom));font-size:10.500px;text-align:center}
+  #voeu .ess span{display:none}#voeu .ess button{padding:0 9px}#voeu .passer{margin-right:2px;padding:0 6px 0 11px}}
+@media(max-width:759px) and (orientation:portrait) and (max-height:740px){#voeu .suite p{-webkit-line-clamp:2}#voeu .emb{width:42px}#voeu h2{font-size:27px}}
+@media(max-height:520px){#voeu .dit{width:min(43vw,430px);bottom:68px}#voeu .act{bottom:14px}#voeu h2{font-size:27px}#voeu .suite{margin-top:8px}#voeu .suite p{-webkit-line-clamp:2;margin-bottom:8px;font-size:14px}#voeu .tg{flex-wrap:nowrap;overflow:hidden}#voeu .tg span{white-space:nowrap}#voeu .act .bt{min-height:42px;padding:0 12px;font-size:14px}#voeu .emb{width:44px}#voeu .cred{max-width:26vw}}
+@media(max-height:660px) and (min-height:521px) and (min-width:760px){#voeu .suite p{-webkit-line-clamp:3}}
+@media(prefers-reduced-motion:reduce){#voeu *,#voeu.ouvre{animation:none!important;transition:none!important}}

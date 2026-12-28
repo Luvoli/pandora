@@ -152,22 +152,22 @@ function wDraw(){
 /* la couleur de l'étoile : or = grande sortie (château, parc, loin de Paris), bleu = balade ou boutique, violet = une visite à Paris */
 const wRang = it => { const g = gTitle(it.g); return /château|excursion|parcs? d|attraction|loisir/i.test(g) || (it.geo && dist(PARIS, it.geo) > 12) ? 5 : /balade|boutique/i.test(g) ? 3 : 4; };
 /* silhouettes détourées : ligne privée « photo:decoupes », gardée sur l'appareil, effacée à la déconnexion */
-let wDec = null, wDecP = null; const DEC = "photo/decoupes@1";
+let wDec = null, wDecP = null; const DEC = "photo/decoupes@2";
 const decoupes = () => wDecP || (wDecP = (async () => { let c = null; const u = new URL(DEC, location.href).href; try { c = await caches.open("pandora-photos"); const h = await c.match(u); if (h) return wDec = await h.json(); } catch(e) {}
   try { const { data } = await sb.from("lists").select("state").eq("id", "photo:decoupes").maybeSingle(), j = data && data.state; if (j && j.m){ wDec = j; if (c) c.put(u, new Response(JSON.stringify(j))).catch(() => {}); } } catch(e) { wDecP = null; } return wDec; })());
 const wFiche = it => { const X_ = UI.lieu("paris", it.id), d = wDec && wDec.m[it.id], ok = d && /^data:image\/(webp|png);base64,[A-Za-z0-9+/=]+$/.test(d.a), i = (ok && d.i) || X_.i || "", w = innerWidth < 760 ? [960, 500] : ok ? [d.w > 960 ? d.w : 960, d.w > 960 ? 960 : 500] : [1280, 960];
-  return { id:it.id, n:it.n, g:gTitle(it.g), note:it.note || "", rang:it._r || wRang(it), src:i ? w.map(z => UI.vue(i, z)) : null, masque:ok ? d.a : null, boite:ok ? d.b : null, forme:ok ? d.f : null, by:(ok && d.by) || X_.by || "",
+  return { id:it.id, n:it.n, g:gTitle(it.g), note:it.note || "", rang:it._r || wRang(it), src:i ? w.map(z => UI.vue(i, z)) : null, masque:ok ? d.a : null, boite:ok ? d.b : null, forme:ok ? d.f : null, sol:ok && !!d.s, by:(ok && d.by) || X_.by || "",
     tags:[...((it.tags || []).includes("free") ? [["Gratuit pour vous", "free"]] : []), ...(it.price ? [[it.price]] : []), ...(it.geo ? [[dist(PARIS, it.geo) < 6.5 ? "Dans Paris" : "À " + Math.round(dist(PARIS, it.geo)) + " km de Paris"]] : [])] }; };
-let wNext = null;
-function wChoix(pool){ let cand = pool.filter(it => !wSeen.has(it.id)); if (!cand.length){ wSeen.clear(); cand = pool.filter(it => it.id !== wPick); if (!cand.length) cand = pool; } return cand[Math.floor(Math.random() * cand.length)]; }
+let wFile = []; // les deux prochaines sorties, déjà choisies pour que leur photo soit prête
+function wChoix(pool){ let cand = pool.filter(it => !wSeen.has(it.id) && !wFile.includes(it.id)); if (!cand.length){ wSeen.clear(); cand = pool.filter(it => it.id !== wPick && !wFile.includes(it.id)); if (!cand.length) cand = pool; } return cand[Math.floor(Math.random() * cand.length)]; }
+function wSuite(pool){ wFile = wFile.filter(id => id !== wPick && pool.some(x => x.id === id)); while (wFile.length < 2 && pool.length > wFile.length + 1) wFile.push(wChoix(pool).id); return wFile.map(id => wFiche(pool.find(x => x.id === id))); }
 function wRoll(free, suite, force){
-  wFree = free; const pool = wPool(free); if (!pool.length) return; let it = force && force.it || (wNext && pool.find(x => x.id === wNext && !wSeen.has(x.id))) || wChoix(pool); wSeen.add(it.id); wPick = it.id; if (force && force.r) it = { ...it, _r:force.r };
-  const n = wChoix(pool); wNext = n.id;
-  Voeu.tire(wFiche(it), { complet:!suite, suivant:wFiche(n), actions:[["encore", "Retirer au sort", ""], ...(it.geo && KIND === "paris" ? [["carte", "Sur la carte", ""]] : []), ["note", "C'est noté !", "fort"], ["envies", "Changer les envies", "nu"]], essai:[["r3", "Bleu"], ["r4", "Violet"], ["r5", "Or"]],
+  wFree = free; const pool = wPool(free); if (!pool.length) return; let it = force && force.it || pool.find(x => x.id === wFile.find(id => pool.some(y => y.id === id))) || wChoix(pool); wSeen.add(it.id); wPick = it.id; if (force && force.r) it = { ...it, _r:force.r };
+  Voeu.tire(wFiche(it), { complet:!suite, suivants:wSuite(pool), actions:[["encore", "Retirer au sort", ""], ["note", "C'est noté !", "fort"], ["envies", "Changer les envies", "nu"], ["carte", "Sur la carte", "nu", !!it.geo && KIND === "paris"]], essai:[["r3", "Bleu"], ["r4", "Violet"], ["r5", "Or"]],
     choisi:v => { const o = $("#xWk"); if (v === "encore") wRoll(wFree, true); else if (v[0] === "r"){ const r = +v[1], L = live().filter(x => !S().done[x.id] && !EVENTS.test(gTitle(x.g)) && wRang(x) === r); wRoll(wFree, false, { r, it:L[Math.floor(Math.random() * L.length)] }); }
       else { if (v !== "envies") closeOv(o); Voeu.ferme(); if (v === "note"){ A().reveal(wPick); A().toast("Bonne sortie !"); } else if (v === "carte") openMap(wPick); } } });
 }
-function openWeekend(){ const o = overlay("xWk"), sh = sheetOf(o); wDraw(); openOv(o); Voeu.prepare(); decoupes().then(() => { const L = wPool(true); if (L.length){ const n = wChoix(L); wNext = n.id; Voeu.avance(wFiche(n)); } }); if (KIND === "paris") wForecast();
+function openWeekend(){ const o = overlay("xWk"), sh = sheetOf(o); wDraw(); openOv(o); Voeu.prepare(); decoupes().then(() => { const L = wPool(true); if (L.length) Voeu.avance(wSuite(L)); }); if (KIND === "paris") wForecast();
   if (!sh.dataset.ready){ sh.dataset.ready = 1; sh.addEventListener("click", e => {
     const c = e.target.closest(".xch button"); if (c){ const k = c.parentElement.dataset.k, v = c.dataset.v; if (k === "g"){ WF.g.has(v) ? WF.g.delete(v) : WF.g.add(v); } else WF[k] = v; const y = sh.scrollTop; wDraw(); sh.scrollTop = y; return; }
     const b = e.target.closest("button"); if (!b) return;
