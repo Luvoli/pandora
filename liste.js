@@ -6,10 +6,6 @@ const C = window.CFG;
 const $ = s => document.querySelector(s);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const btn = (cls, txt, title) => { const b = el("button", cls, txt); b.type = "button"; if (title) { b.title = title; b.setAttribute("aria-label", title); } return b; };
-const LS = {
-  get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e) { return null; } },
-  set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} },
-};
 const SS = {
   get(k){ try { return JSON.parse(sessionStorage.getItem(k)); } catch(e) { return null; } },
   set(k,v){ try { sessionStorage.setItem(k, JSON.stringify(v)); } catch(e) {} },
@@ -18,9 +14,7 @@ const SS = {
 /* ---------- État ---------- */
 const blank = () => ({ v:1, done:{}, removed:{}, removedGroups:{}, custom:[], customGroups:[], edits:{}, gedits:{}, order:[], status:{}, deleted:{}, iorder:{}, geo:{}, trips:[], chk:{}, jours:{}, jtit:{} });
 function normalize(s){ const b = blank(); s = s && typeof s === "object" ? s : {}; for (const k in b) if (s[k] == null || typeof s[k] !== typeof b[k] || Array.isArray(b[k]) !== Array.isArray(s[k])) s[k] = b[k]; return s; }
-let embedded = {};
-try { embedded = JSON.parse(document.getElementById("state").textContent || "{}"); } catch(e) {}
-let state = normalize(embedded);
+let state = normalize();
 
 /* ---------- Lecture du modèle ---------- */
 function groups(){
@@ -43,7 +37,6 @@ function allItems(){
 /* ---------- Sauvegarde partagée (Supabase) ---------- */
 const sb = window.sb, LIST_ID = C.listId;
 let mode = "pending", timer = null, lastSaved = "", SUM = { done: 0, total: 0 }, rowSum = "", me = "";
-const UIKEY = C.localKey + "-ui";
 function setBadge(){
   const b = $("#savestate"); if (!b) return;
   const txt = { cache:"Mise à jour…", offline:"Hors ligne" + (LOC.day(LIST_ID) ? " · copie du " + LOC.day(LIST_ID) : ""), pending:"Synchronisation…", shared:"À jour", saving:"Enregistrement…", error:"Pas enregistré : vérifie ta connexion" }[mode];
@@ -140,7 +133,7 @@ async function connectDB(){
     if (busy) return; try { await relire(); } catch(e) {}
   });
 }
-/* Sauvegarde / import (fichier ou texte copié depuis l'ancienne page) */
+/* Sauvegarde et retour en arrière (fichier) */
 function exportState(){
   const data = JSON.stringify({ app: LIST_ID, v: 1, date: new Date().toISOString(), state }, null, 1);
   const d = new Date(), day = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
@@ -148,9 +141,7 @@ function exportState(){
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast("Sauvegarde téléchargée.");
 }
 function parseImport(txt){
-  let j; try { j = JSON.parse(txt.trim()); } catch(e) {
-    const m = txt.match(/<script id="state" type="application\/json">([\s\S]*?)<\/script>/); if (!m) return { err:"Texte non reconnu : colle tout le texte copié depuis l'ancienne page." };
-    try { j = JSON.parse(m[1]); } catch(e2) { return { err:"Texte non reconnu." }; } }
+  let j; try { j = JSON.parse(txt); } catch(e) { return { err:"Ce fichier n'est pas une sauvegarde de Pandora." }; }
   if (j && j.app && j.app !== LIST_ID && /^(paris|monde)$/.test(j.app)) return { err:"Cette sauvegarde est celle de « " + (j.app === "paris" ? "Paris à deux" : "Le monde à deux") + " », pas de cette page." };
   const s = j && j.state ? j.state : j;
   if (!s || typeof s !== "object" || !("done" in s || "custom" in s || "v" in s)) return { err:"Ce n'est pas une sauvegarde de cette page." };
@@ -159,13 +150,12 @@ function parseImport(txt){
 function openImport(){
   const refs = {};
   openSheet("Importer une sauvegarde", f => {
-    f.appendChild(el("p", "fl", "Colle le texte copié depuis l'ancienne page (bouton « Exporter pour le nouveau site »), ou choisis un fichier de sauvegarde. Ça remplace le contenu actuel de cette page."));
-    refs.t = inp("textarea", "", "Colle ici…"); refs.t.rows = 5; field(f, "Texte copié", refs.t);
-    refs.f = el("input"); refs.f.type = "file"; refs.f.accept = "application/json,.json,.html,text/html"; field(f, "Ou un fichier", refs.f);
-    refs.f.addEventListener("change", async () => { const x = refs.f.files[0]; if (x) refs.t.value = await x.text(); });
+    f.appendChild(el("p", "fl", "Choisis un fichier fait avec « Sauvegarder la liste ». Il remplace le contenu actuel de cette page."));
+    refs.f = el("input"); refs.f.type = "file"; refs.f.accept = "application/json,.json"; field(f, "Fichier de sauvegarde", refs.f);
+    refs.f.addEventListener("change", async () => { const x = refs.f.files[0]; refs.v = x ? await x.text() : ""; });
   }, () => {
-    const txt = refs.t.value; if (!txt.trim()) return "Colle le texte ou choisis un fichier.";
-    const r = parseImport(txt); if (r.err) return r.err;
+    if (!refs.v) return "Choisis un fichier.";
+    const r = parseImport(refs.v); if (r.err) return r.err;
     state = r.state; commit();
     toast("Importé : " + Object.keys(state.done).length + " élément(s) coché(s).");
   });
@@ -174,10 +164,8 @@ function openImport(){
 
 /* ---------- Filtres (préférence de chaque personne) ---------- */
 let ui = { f:"all", g:"all" }; /* rien n'est mémorisé : on rouvre toujours sur la vue de base */
-try { localStorage.removeItem(UIKEY); } catch(e) {}
 if (!C.filters.some(f => f.id === ui.f)) ui.f = "all";
 let view = "todo"; /* "todo" | "done" — remis à « À faire » à chaque ouverture */
-const saveUI = () => {};
 
 /* ---------- Rendu ---------- */
 let justId = null;
@@ -406,13 +394,13 @@ function renderFilters(G){
   box.appendChild(seg);
   C.filters.filter(f => f.id !== "all").forEach(f => { // un filtre se retire en le touchant de nouveau
     const b = btn("", f.label); b.dataset.f = f.id; b.setAttribute("aria-pressed", ui.f === f.id ? "true" : "false");
-    b.addEventListener("click", () => { ui.f = ui.f === f.id ? "all" : f.id; saveUI(); render(); });
+    b.addEventListener("click", () => { ui.f = ui.f === f.id ? "all" : f.id; render(); });
     box.appendChild(b);
   });
   if (C.groupFilter) {
     const gb = $("#gfilters"); gb.innerHTML = "";
-    const x0 = gb.scrollLeft; const mk = (val, label, flag, n) => { const b = btn("", ""); if (flag) b.appendChild(flagNode(flag, "emo")); b.appendChild(el("span", "gl", label)); if (n != null) b.appendChild(el("span", "vc", String(n))); b.dataset.g = val; const seul = val === "all" || val === "prio"; b.setAttribute("aria-pressed", (seul ? ui.g === val : gsel().includes(val)) ? "true" : "false");
-      b.addEventListener("click", () => { const S = gsel(); ui.g = seul ? (ui.g === val ? "all" : val) : (S.includes(val) ? S.filter(k => k !== val) : [...S, val]).join(",") || "all"; saveUI(); /* plusieurs à la fois */ render(); const L = $("#list").getBoundingClientRect().top + scrollY - 150; if (scrollY > L) scrollTo({ top: Math.max(0, L) }); }); gb.appendChild(b); };
+    const mk = (val, label, flag, n) => { const b = btn("", ""); if (flag) b.appendChild(flagNode(flag, "emo")); b.appendChild(el("span", "gl", label)); if (n != null) b.appendChild(el("span", "vc", String(n))); b.dataset.g = val; const seul = val === "all" || val === "prio"; b.setAttribute("aria-pressed", (seul ? ui.g === val : gsel().includes(val)) ? "true" : "false");
+      b.addEventListener("click", () => { const S = gsel(); ui.g = seul ? (ui.g === val ? "all" : val) : (S.includes(val) ? S.filter(k => k !== val) : [...S, val]).join(",") || "all"; /* plusieurs à la fois */ render(); const L = $("#list").getBoundingClientRect().top + scrollY - 150; if (scrollY > L) scrollTo({ top: Math.max(0, L) }); }); gb.appendChild(b); };
     mk("all", C.allGroups);
     if (C.status) mk("prio", "En priorité");
     const nb = {}; live.forEach(it => { if (!!state.done[it.id] === (view === "done")) nb[it.g] = (nb[it.g] || 0) + 1; }); G.filter(g => !state.removedGroups[g.id]).forEach(g => mk(g.id, g.t, g.flag, nb[g.id] || 0));
@@ -533,8 +521,8 @@ function openItemModal(it, gid, nom, ville){
     else if (it.builtin) state.edits[it.id] = rec;
     else { const c = state.custom.find(x => x.id === it.id); Object.assign(c, rec); }
     jour(it ? it.id : justAdded); const vs = VSEL[g]; if (vs && vs.size && !villesDe(rec).some(v => vs.has(qn(v)))) vs.clear(); // la fiche enregistrée reste toujours visible
-    if (C.groupFilter && ui.g !== "all" && !gsel().includes(g)) { ui.g = "all"; saveUI(); }
-    const f = C.filters.find(x => x.id === ui.f); if (f && !f.test(Object.assign({ id:"" }, rec), false)) { ui.f = "all"; saveUI(); }
+    if (C.groupFilter && ui.g !== "all" && !gsel().includes(g)) { ui.g = "all"; }
+    const f = C.filters.find(x => x.id === ui.f); if (f && !f.test(Object.assign({ id:"" }, rec), false)) { ui.f = "all"; }
     commit(); flash(it ? it.id : justAdded);
     toast(it ? "Modifié." : "Ajouté !");
   }, it ? () => { state.removed[it.id] = 1; commit(); } : null);
@@ -543,7 +531,7 @@ let justAdded = null;
 function flash(id){ requestAnimationFrame(() => { const n = document.querySelector('li[data-id="' + CSS.escape(id) + '"]'); if (n) { n.classList.add("fresh"); n.scrollIntoView({ block:"center", behavior:"smooth" }); } }); }
 
 /* Drapeaux en images (flag-icons, MIT, hébergé dans vendor/flags) : l'emoji sert juste de clé */
-const FLAG_FILES = new Set(["ad", "ae", "af", "ag", "ai", "al", "am", "ao", "aq", "ar", "arab", "as", "asean", "at", "au", "aw", "ax", "az", "ba", "bb", "bd", "be", "bf", "bg", "bh", "bi", "bj", "bl", "bm", "bn", "bo", "bq", "br", "bs", "bt", "bv", "bw", "by", "bz", "ca", "cc", "cd", "cefta", "cf", "cg", "ch", "ci", "ck", "cl", "cm", "cn", "co", "cp", "cr", "cu", "cv", "cw", "cx", "cy", "cz", "de", "dg", "dj", "dk", "dm", "do", "dz", "eac", "ec", "ee", "eg", "eh", "er", "es", "es-ct", "es-ga", "es-pv", "et", "eu", "fi", "fj", "fk", "fm", "fo", "fr", "ga", "gb", "gb-eng", "gb-nir", "gb-sct", "gb-wls", "gd", "ge", "gf", "gg", "gh", "gi", "gl", "gm", "gn", "gp", "gq", "gr", "gs", "gt", "gu", "gw", "gy", "hk", "hm", "hn", "hr", "ht", "hu", "ic", "id", "ie", "il", "im", "in", "io", "iq", "ir", "is", "it", "je", "jm", "jo", "jp", "ke", "kg", "kh", "ki", "km", "kn", "kp", "kr", "kw", "ky", "kz", "la", "lb", "lc", "li", "lk", "lr", "ls", "lt", "lu", "lv", "ly", "ma", "mc", "md", "me", "mf", "mg", "mh", "mk", "ml", "mm", "mn", "mo", "mp", "mq", "mr", "ms", "mt", "mu", "mv", "mw", "mx", "my", "mz", "na", "nc", "ne", "nf", "ng", "ni", "nl", "no", "np", "nr", "nu", "nz", "om", "pa", "pc", "pe", "pf", "pg", "ph", "pk", "pl", "pm", "pn", "pr", "ps", "pt", "pw", "py", "qa", "re", "ro", "rs", "ru", "rw", "sa", "sb", "sc", "sd", "se", "sg", "sh", "sh-ac", "sh-hl", "sh-ta", "si", "sj", "sk", "sl", "sm", "sn", "so", "sr", "ss", "st", "sv", "sx", "sy", "sz", "tc", "td", "tf", "tg", "th", "tj", "tk", "tl", "tm", "tn", "to", "tr", "tt", "tv", "tw", "tz", "ua", "ug", "um", "un", "us", "uy", "uz", "va", "vc", "ve", "vg", "vi", "vn", "vu", "wf", "ws", "xk", "xx", "ye", "yt", "za", "zm", "zw"]);
+const FLAG_FILES = new Set(["ad", "ae", "af", "ag", "ai", "al", "am", "ao", "aq", "ar", "as", "at", "au", "aw", "ax", "az", "ba", "bb", "bd", "be", "bf", "bg", "bh", "bi", "bj", "bl", "bm", "bn", "bo", "bq", "br", "bs", "bt", "bv", "bw", "by", "bz", "ca", "cc", "cd", "cf", "cg", "ch", "ci", "ck", "cl", "cm", "cn", "co", "cp", "cr", "cu", "cv", "cw", "cx", "cy", "cz", "de", "dg", "dj", "dk", "dm", "do", "dz", "ec", "ee", "eg", "eh", "er", "es", "et", "eu", "fi", "fj", "fk", "fm", "fo", "fr", "ga", "gb", "gb-eng", "gb-sct", "gb-wls", "gd", "ge", "gf", "gg", "gh", "gi", "gl", "gm", "gn", "gp", "gq", "gr", "gs", "gt", "gu", "gw", "gy", "hk", "hm", "hn", "hr", "ht", "hu", "ic", "id", "ie", "il", "im", "in", "io", "iq", "ir", "is", "it", "je", "jm", "jo", "jp", "ke", "kg", "kh", "ki", "km", "kn", "kp", "kr", "kw", "ky", "kz", "la", "lb", "lc", "li", "lk", "lr", "ls", "lt", "lu", "lv", "ly", "ma", "mc", "md", "me", "mf", "mg", "mh", "mk", "ml", "mm", "mn", "mo", "mp", "mq", "mr", "ms", "mt", "mu", "mv", "mw", "mx", "my", "mz", "na", "nc", "ne", "nf", "ng", "ni", "nl", "no", "np", "nr", "nu", "nz", "om", "pa", "pc", "pe", "pf", "pg", "ph", "pk", "pl", "pm", "pn", "pr", "ps", "pt", "pw", "py", "qa", "re", "ro", "rs", "ru", "rw", "sa", "sb", "sc", "sd", "se", "sg", "sh", "si", "sj", "sk", "sl", "sm", "sn", "so", "sr", "ss", "st", "sv", "sx", "sy", "sz", "tc", "td", "tf", "tg", "th", "tj", "tk", "tl", "tm", "tn", "to", "tr", "tt", "tv", "tw", "tz", "ua", "ug", "um", "un", "us", "uy", "uz", "va", "vc", "ve", "vg", "vi", "vn", "vu", "wf", "ws", "xk", "xx", "ye", "yt", "za", "zm", "zw"]);
 function flagCode(f){
   f = (f || "").trim(); if (!f) return "";
   const cps = Array.from(f).map(c => c.codePointAt(0));
@@ -634,8 +622,7 @@ function start(){
   if (window.UI) UI.pret(g => { const go = () => { if (g.n) openItemModal(null, null, g.n); else if (g.id) window.__app.reveal(g.id); else if (g.a) { const b = document.querySelector('[data-open="' + (g.a === "week" ? "weekend" : g.a) + '"]'); if (b) b.click(); } };
     if (loaded) go(); else { let n = 0; const i = setInterval(() => { if (loaded || (++n > 40 && g.id)) { clearInterval(i); go(); } else if (n > 80) clearInterval(i); }, 100); } });
 }
-window.__app = { get state(){ return state; }, render, groups, allItems, jourDe, publishNow, commit, toast, C, LIST_ID,
-  get view(){ return view; },
+window.__app = { get state(){ return state; }, render, groups, allItems, jourDe, commit, toast,
   reveal(id){ const it = allItems().find(x => x.id === id); if (!it) return; Q = ""; const qi = document.getElementById("q"); if (qi) qi.value = ""; const qc = document.getElementById("qclr"); if (qc) qc.hidden = true;
     view = state.done[id] ? "done" : "todo"; FOLDED.delete(it.g); if (VSEL[it.g]) VSEL[it.g].clear(); if (C.groupFilter) ui.g = "all"; render();
     requestAnimationFrame(() => { const n = document.querySelector('li.item[data-id="' + CSS.escape(id) + '"]'); if (n) { n.classList.add("moved"); n.scrollIntoView({ block:"center", behavior:"smooth" }); } }); } };

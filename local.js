@@ -1,6 +1,8 @@
 /* Ouverture instantanée : dernière copie des listes gardée sur l'appareil, seulement tant qu'on est connecté.
    Tout est effacé à la déconnexion ; une copie de plus de 30 jours n'est plus utilisée. */
 window.LOC = (() => {
+  /* jamais dans le cadre d'un autre site (piège à clics) */
+  if (self !== top) { document.documentElement.style.display = 'none'; location.replace('about:blank'); }
   const TK = 'sb-tyzbletpcxdcrzseffyn-auth-token', P = 'pandora:c:', MAX = 30 * 864e5;
   const uid = () => { try { const t = JSON.parse(localStorage.getItem(TK)); return (t && t.user && t.user.id) || ''; } catch (e) { return ''; } };
   const raw = k => { const u = uid(); if (!u) return null;
@@ -27,7 +29,7 @@ window.LOC = (() => {
   const pill = () => { if (document.getElementById('majPill')) return; const h = document.querySelector('#sh .in .cher'); if (!h) return;
     const b = document.createElement('button'); b.id = 'majPill'; b.type = 'button'; b.title = 'Une nouvelle version est prête'; b.textContent = 'Actualiser'; b.onclick = () => location.reload(); h.before(b); };
   return {
-    uid, wipe,
+    uid,
     get: k => { const v = raw(k); return v ? v.d : null; },
     set: (k, d) => { const u = uid(); if (u) try { localStorage.setItem(P + k, JSON.stringify({ u, at: Date.now(), d })); } catch (e) {} },
     day: k => { const v = raw(k); return v ? new Date(v.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : ''; },
@@ -37,8 +39,6 @@ window.LOC = (() => {
       if (!s || reg || !navigator.serviceWorker) return; reg = true;
       navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'maj') pill(); });
       navigator.serviceWorker.register('sw.js').catch(() => {});
-      /* l'aperçu « v2 » n'existe plus : on retire ce qu'il avait gardé sur l'appareil */
-      if (navigator.serviceWorker.getRegistrations) navigator.serviceWorker.getRegistrations().then(L => L.forEach(r => { if (r.scope.endsWith('/v2/')) r.unregister(); })).catch(() => {}); if (window.caches) caches.delete('pandora-v2').catch(() => {});
     }),
     /* hors ligne : on recharge dès que le réseau revient */
     retry: () => { if (back) return; back = true;

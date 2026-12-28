@@ -4,7 +4,7 @@
 "use strict";
 const A = () => window.__app, S = () => window.__app.state, X = window.__x = {};
 const $ = s => document.querySelector(s);
-const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const esc = UI.esc;
 const KIND = (window.CFG && CFG.listId) || "";
 const live = () => { const st = S(); return A().allItems().filter(it => !st.removed[it.id] && !st.removedGroups[it.g]); };
 const gTitle = id => { const g = A().groups().find(x => x.id === id); return g ? g.t : ""; };
@@ -191,7 +191,7 @@ X.init = () => {
 "use strict";
 const X = window.__x, A = () => window.__app, S = () => window.__app.state;
 const $ = s => document.querySelector(s);
-const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const esc = UI.esc;
 const cfg = () => (window.CFG && CFG.extras) || {};
 const a2Of = f => { const cps = Array.from((f || "").trim()).map(c => c.codePointAt(0)); if (cps[0] === 0x1F3F4) return "gb";
   return cps.length === 2 && cps.every(c => c >= 0x1F1E6 && c <= 0x1F1FF) ? String.fromCharCode(cps[0] - 0x1F1E6 + 97, cps[1] - 0x1F1E6 + 97) : ""; };

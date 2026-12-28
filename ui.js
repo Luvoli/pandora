@@ -130,5 +130,5 @@ window.UI = (() => {
   addEventListener('load', () => { if (monte) presence(); });
   /* fondu entre deux pages : si le navigateur y renonce, ce n'est pas une erreur */
   ['pageswap', 'pagereveal'].forEach(n => addEventListener(n, e => { const v = e.viewTransition; if (v) ['ready', 'finished', 'updateCallbackDone'].forEach(k => v[k] && v[k].catch(() => {})); }));
-  return { ico, monter, demonter, chercher, aller, pret, on, fait, dire, la:() => eux.length > 0, moi, autre, esc, nrm, ici, lieu, lieux, vue, credit, cocher };
+  return { ico, monter, demonter, aller, pret, fait, moi, autre, esc, nrm, lieu, lieux, vue, credit, cocher };
 })();

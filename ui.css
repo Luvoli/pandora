@@ -4,7 +4,7 @@
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
 :root{
   --f:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --disp:var(--f);--display:var(--f);--body:var(--f);
+  --disp:var(--f);--body:var(--f);
   --gx:clamp(16px,3.2vw,60px);--max:1680px;--top:64px;--bas:0px;--h:42px;--r:12px;--R:20px;
   --ground:#07101b;--pan:#0e1c2a;--pan2:#17293a;--ink:#eef6f7;--mut:#a3b8c1;--line:rgba(190,230,240,.13);
   --acc:#7ceadd;--on:#04211f;--acct:#7ceadd;--ok:#7fdca0;--bad:#ff8d9b;--barre:#09131f;
