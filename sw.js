@@ -1,6 +1,6 @@
-/* Garde les pages, les polices et les affiches sur l'appareil. Les données (Supabase) ne passent jamais par ici. */
-const PAGES = 'pandora-pages', POLICES = 'pandora-polices', AFFICHES = 'pandora-affiches', BASE = new URL('./', self.location).pathname;
-const SHELL = ['index.html', 'watchlist.html', 'paris.html', 'monde.html', 'table.html', 'index.js', 'watchlist.js', 'paris.js', 'monde.js', 'table.js', 'scene.js', 'balle3d.js', 'ui.css', 'ui.js', 'liste.css', 'liste.js', 'common.js', 'names.js', 'local.js', 'extras.js', 'extras.css', 'vendor/supabase-2.119.0.js', 'manifest.webmanifest'];
+/* Garde les pages, la police et les affiches sur l'appareil. Les données (Supabase) ne passent jamais par ici. */
+const PAGES = 'pandora-pages', AFFICHES = 'pandora-affiches', BASE = new URL('./', self.location).pathname;
+const SHELL = ['index.html', 'watchlist.html', 'paris.html', 'monde.html', 'table.html', 'index.js', 'watchlist.js', 'paris.js', 'monde.js', 'table.js', 'scene.js', 'balle3d.js', 'ui.css', 'ui.js', 'liste.css', 'liste.js', 'common.js', 'names.js', 'local.js', 'extras.js', 'extras.css', 'vendor/supabase-2.119.0.js', 'vendor/fonts/bricolage.woff2', 'vendor/fonts/bricolage-ext.woff2', 'manifest.webmanifest'];
 const key = f => new URL(f, self.location).href, CLES = new Set(SHELL.map(key));
 
 /* tout est téléchargé avant d'être rangé : jamais un mélange de deux versions */
@@ -19,7 +19,7 @@ async function check() {
 }
 let dire = false; // une version plus ancienne est peut-être affichée : ses pages proposent « Actualiser »
 self.addEventListener('install', e => e.waitUntil((async () => { const avant = await caches.has(PAGES); dire = await load() && avant; await self.skipWaiting(); })()));
-self.addEventListener('activate', e => e.waitUntil((async () => { await caches.delete('pandora-v2'); await self.clients.claim();
+self.addEventListener('activate', e => e.waitUntil((async () => { await caches.delete('pandora-polices'); await self.clients.claim();
   if (dire) (await self.clients.matchAll({ type: 'window' })).forEach(c => c.postMessage('maj')); })()));
 
 /* notifications : seulement vers les pages du site */
@@ -54,8 +54,6 @@ self.addEventListener('fetch', e => {
       e.respondWith(caches.open(PAGES).then(c => c.match(k)).then(hit => hit || fetch(r)));
     } else if (r.mode !== 'navigate' && u.pathname.startsWith(BASE)) e.respondWith(first(e, PAGES, r, true));
   }
-  else if (u.hostname === 'fonts.googleapis.com') e.respondWith(first(e, POLICES, cors(r), true));
-  else if (u.hostname === 'fonts.gstatic.com') e.respondWith(first(e, POLICES, cors(r), false));
   /* « reload » : une affiche déjà vue sans cors est inutilisable dans le cache du navigateur ; en dernier recours, la demande d'origine */
   else if (u.hostname === 'image.tmdb.org' || u.hostname === 'upload.wikimedia.org') e.respondWith(first(e, AFFICHES, new Request(r.url, { mode: 'cors', credentials: 'omit', cache: 'reload' }), false, 900).catch(() => fetch(r)));
 });

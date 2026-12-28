@@ -122,10 +122,10 @@ async function connectDB(){
   if (data && data.state) { state = normalize(data.state); lastSaved = canon(state); ver = data.updated_at || ""; rowSum = canon(data.summary || {}); }
   mode = "shared"; loaded = true; render(); setBadge(); keepCopy();
   if (!data || rowSum !== canon(SUM)) publishNow(); // crée la ligne ou met à jour la progression affichée sur l'accueil
-  sb.channel("list-" + LIST_ID).on("postgres_changes", { event: "*", schema: "public", table: "lists", filter: "id=eq." + LIST_ID }, p => {
+  const direct = UI.canal("list-" + LIST_ID).on("postgres_changes", { event: "*", schema: "public", table: "lists", filter: "id=eq." + LIST_ID }, p => {
     if (!p.new || !p.new.state || busy) { if (busy) again = true; return; } // pendant un enregistrement, la relecture qui suit suffit
     recevoir(p.new);
-  }).subscribe();
+  }); UI.ecouter(direct);
   const flush = () => { if (timer) { clearTimeout(timer); publishNow(); } };
   addEventListener("pagehide", flush);
   document.addEventListener("visibilitychange", async () => {

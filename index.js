@@ -197,8 +197,8 @@ async function charge(){ if (enCours) return; enCours = true;
     dessine(); etat('', 'À jour'); direct(); } catch (e) { etat('err', 'Hors ligne : dernière copie affichée'); LOC.retry(); } finally { enCours = false; } }
 /* tout changement fait par l'autre arrive ici tout seul */
 let dT = null; const bientot = () => { clearTimeout(dT); dT = setTimeout(dessine, 150); };
-function direct(){ if (chan) return; chan = sb.channel('accueil-live').on('postgres_changes', { event:'*', schema:'public', table:'items' }, p => { if (p.eventType === 'DELETE') D.items.delete((p.old || {}).id); else if (p.new && p.new.id) D.items.set(p.new.id, p.new.data); bientot(); })
-  .on('postgres_changes', { event:'*', schema:'public', table:'lists' }, p => { const n = p.new || {}; if (!n.state) return; if (n.id === 'paris' || n.id === 'monde') D[n.id] = { seed:n.seed || (D[n.id] || {}).seed || [], state:n.state, sum:n.summary || {} }; else if (n.id === 'table' || n.id === 'seances' || n.id === 'soiree') D[n.id] = { state:n.state }; else return; bientot(); }).subscribe(); }
+function direct(){ if (chan) return; chan = UI.canal('accueil-live').on('postgres_changes', { event:'*', schema:'public', table:'items' }, p => { if (p.eventType === 'DELETE') D.items.delete((p.old || {}).id); else if (p.new && p.new.id) D.items.set(p.new.id, p.new.data); bientot(); })
+  .on('postgres_changes', { event:'*', schema:'public', table:'lists' }, p => { const n = p.new || {}; if (!n.state) return; if (n.id === 'paris' || n.id === 'monde') D[n.id] = { seed:n.seed || (D[n.id] || {}).seed || [], state:n.state, sum:n.summary || {} }; else if (n.id === 'table' || n.id === 'seances' || n.id === 'soiree') D[n.id] = { state:n.state }; else return; bientot(); }); UI.ecouter(chan); }
 
 function show(session, ev){
   if (!session && ev !== 'SIGNED_OUT' && LOC.uid()) { etat('err', 'Hors ligne : dernière copie affichée'); LOC.retry(); return; } // connecté mais hors ligne : on laisse l'accueil affiché

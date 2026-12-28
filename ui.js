@@ -32,15 +32,16 @@ window.UI = (() => {
   function initiales(){ document.querySelectorAll('#sh .duo2 i').forEach(i => { const k = i.dataset.k, n = (window.NAMES && NAMES[k]) || ''; i.textContent = (n || k).charAt(0).toUpperCase(); const la = k === moi() || eux.some(x => x.k === k); i.className = la ? 'on' + (k !== moi() ? ' eux' : '') : ''; }); }
   document.addEventListener('names', () => { initiales(); if (monte) presence(); });
 
-  /* ---------- présence et actions en direct : canal privé, réservé aux deux membres ---------- */
+  /* ---------- direct : seulement des canaux privés, réservés aux deux membres ; on présente sa session avant de s'abonner ---------- */
+  const canal = (nom, plus) => sb().channel(nom, { config:{ private:true, ...plus } });
+  async function ecouter(c, suite){ try { await sb().realtime.setAuth(); } catch (e) {} if (sb().getChannels().includes(c)) c.subscribe(suite); }
   async function presence(){
     if (chan || !sb() || !moi() || document.visibilityState !== 'visible' || !sb().realtime) return;
-    chan = sb().channel('pandora', { config:{ private:true, presence:{ key:moi() + cle }, broadcast:{ self:false } } }); const c = chan;
+    chan = canal('pandora', { presence:{ key:moi() + cle }, broadcast:{ self:false } }); const c = chan;
     const lire = () => { const st = c.presenceState ? c.presenceState() : {}; eux = Object.values(st).flat().filter(x => x && x.k === autre()).map(x => ({ k:x.k, p:P[x.p] ? x.p : 'index' })); initiales(); if ($('#pop')) qui(true); emit('la', eux); };
     c.on('presence', { event:'sync' }, lire);
     c.on('broadcast', { event:'dit' }, m => { const p = m && m.payload; if (p && p.k === autre() && typeof p.t === 'string') dire((NAMES[p.k] || 'L’autre') + ' ' + p.t.slice(0, 120)); });
-    try { if (sb().realtime.setAuth) await sb().realtime.setAuth(); } catch (e) {}
-    if (c !== chan) return; c.subscribe(s => { if (s === 'SUBSCRIBED' && c.track) c.track({ k:moi(), p:ici }).catch(() => {}); });
+    ecouter(c, s => { if (s === 'SUBSCRIBED' && c.track) c.track({ k:moi(), p:ici }).catch(() => {}); });
   }
   document.addEventListener('visibilitychange', () => { document.documentElement.classList.toggle('arret', document.visibilityState !== 'visible');
     if (document.visibilityState === 'visible') { if (monte) presence(); } else if (chan) { const c = chan; chan = null; eux = []; sb().removeChannel(c); initiales(); } });
@@ -130,5 +131,5 @@ window.UI = (() => {
   addEventListener('load', () => { if (monte) presence(); });
   /* fondu entre deux pages : si le navigateur y renonce, ce n'est pas une erreur */
   ['pageswap', 'pagereveal'].forEach(n => addEventListener(n, e => { const v = e.viewTransition; if (v) ['ready', 'finished', 'updateCallbackDone'].forEach(k => v[k] && v[k].catch(() => {})); }));
-  return { ico, monter, demonter, aller, pret, fait, moi, autre, esc, nrm, lieu, lieux, vue, credit, cocher };
+  return { canal, ecouter, ico, monter, demonter, aller, pret, fait, moi, autre, esc, nrm, lieu, lieux, vue, credit, cocher };
 })();

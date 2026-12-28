@@ -66,12 +66,13 @@ async function startSync(){
   whoAmI().then(loadMatch).then(()=>{ subMatch(); matchDot(); }).catch(()=>{});
   setTimeout(async()=>{ await graduateCine(); await refreshFromTMDB(); render(); whoAmI().then(m=>{ $('#widBtn').hidden=m!=='w'; }).catch(()=>{}); await enrichMeta(); checkSuites().catch(()=>{}); },1500);
   if(chan) sb.removeChannel(chan);
-  chan=sb.channel('items-live').on('postgres_changes',{event:'*',schema:'public',table:'items'},p=>{
+  chan=UI.canal('items-live').on('postgres_changes',{event:'*',schema:'public',table:'items'},p=>{
     if(p.eventType==='DELETE'){ if(p.old&&p.old.id) items.delete(p.old.id); }
     else if(p.new&&p.new.id){ const nv=clean(p.new.data), old=items.get(p.new.id); items.set(p.new.id,nv);
       if(old&&visSig(old)===visSig(nv)) return; } // seules des infos invisibles ont changé (genres, durée, vérif des dates…) : on ne redessine pas
     clearTimeout(liveT); liveT=setTimeout(render,120);
-  }).subscribe(stt=>{
+  });
+  UI.ecouter(chan,stt=>{
     if(stt==='SUBSCRIBED') setSync('on',SYNC_OK);
     else if(stt==='CHANNEL_ERROR'||stt==='TIMED_OUT') setSync('err','Synchronisation interrompue, recharge la page');
   });
@@ -1112,7 +1113,7 @@ async function whoAmI(){ if(ME) return ME;
 async function loadMatch(){ const {data,error}=await sb.from('lists').select('id,state').in('id',['match','match_s','match_w']); if(error) throw error;
   (data||[]).forEach(r=>{ if(r.id==='match'){ const st=r.state||{deck:[],at:0}, keep=MATCH.at===st.at&&MATCH.roll&&(!st.roll||st.roll.t<MATCH.roll.t)?MATCH.roll:null; MATCH=keep?{...st,roll:keep}:st; } else MV[r.id.slice(6)]=r.state||{}; }); }
 function subMatch(){ if(mChan) return;
-  mChan=sb.channel('match-live').on('postgres_changes',{event:'*',schema:'public',table:'lists'},p=>{ const r=p.new; if(!r||!/^match(_[sw])?$/.test(r.id)) return;
+  mChan=UI.canal('match-live').on('postgres_changes',{event:'*',schema:'public',table:'lists'},p=>{ const r=p.new; if(!r||!/^match(_[sw])?$/.test(r.id)) return;
     const st=r.state||{}, open=$('#nightDlg').open&&nView==='match';
     if(r.id==='match'){ if((st.at||0)===MATCH.at){ // même match : peut-être un tirage fait par l'autre
         if(st.roll&&(!MATCH.roll||st.roll.t>MATCH.roll.t)){ MATCH={...MATCH,roll:st.roll}; if($('#nightDlg').open&&(nView==='match'||(nView==='res'&&nFree==='match'))) showRoll(true); } return; } MATCH=st.deck?st:{deck:[],at:0}; matchDot(); if(open) matchDraw(); return; } // nouveau match lancé par l'autre
@@ -1120,7 +1121,7 @@ function subMatch(){ if(mChan) return;
     if(k===ME){ if(mSaving||mPend||(MV[ME]&&MV[ME].sid===st.sid)) return; MV[ME]=st; matchDot(); if(open) matchDraw(); return; } // écho de mes propres votes : on garde la version locale
     MV[k]=st; matchDot(); if(!open) return;
     // l'autre vote pendant que je swipe : on met juste à jour le compteur, sans redessiner les cartes
-    const d=mDeck(); if(d.some(id=>!(id in mVotes(ME)))){ const m=$('#nightBody .mstat'); if(m) m.outerHTML=mStat(); } else matchDraw(); }).subscribe(); }
+    const d=mDeck(); if(d.some(id=>!(id in mVotes(ME)))){ const m=$('#nightBody .mstat'); if(m) m.outerHTML=mStat(); } else matchDraw(); }); UI.ecouter(mChan); }
 function mStat(){ const deck=mDeck(), other=OTHER(ME), N=deck.length, left=deck.filter(id=>!(id in mVotes(ME))).length, oDone=mDone(other);
   return `<div class="mstat"><span class="${left?'':'ok'}">Toi · ${N-left}/${N}</span><span class="${oDone===N?'ok':''}">${esc(nm(other))} · ${oDone}/${N}${oDone===N?' ✓':''}</span></div>`; }
 const mDeck=()=>(MATCH.deck||[]).filter(id=>items.has(id)&&!items.get(id).v);

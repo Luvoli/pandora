@@ -43,7 +43,7 @@ async function connect(){
   const { data, error } = await sb.from("lists").select("state,updated_at").eq("id", ID).maybeSingle();
   if (error){ mode = "offline"; badge(); LOC.retry(); return; }
   ver = (data && data.updated_at) || ""; base = norm(data && data.state); replay(); loaded = true; mode = "shared"; render(); badge(); keepCopy(); SCENE.start(sb, $("#scene"));
-  sb.channel("list-" + ID).on("postgres_changes", { event:"*", schema:"public", table:"lists", filter:"id=eq." + ID }, p => { if (!p.new || !p.new.state) return; if (busy) again = true; else fresh(p.new); }).subscribe();
+  const direct = UI.canal("list-" + ID).on("postgres_changes", { event:"*", schema:"public", table:"lists", filter:"id=eq." + ID }, p => { if (!p.new || !p.new.state) return; if (busy) again = true; else fresh(p.new); }); UI.ecouter(direct);
   document.addEventListener("visibilitychange", async () => { if (document.visibilityState === "hidden"){ save(); return; }
     if (ops.length){ save(); return; }
     relire().catch(() => {}); });
