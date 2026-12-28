@@ -28,23 +28,16 @@ window.UI = (() => {
     initiales(); presence(); const c = clinLu(); if (c[0] === 5 && Date.now() - c[1] < 4000) clin();
   }
   /* 5 touches rapides sur le logo : un clin d'œil caché, chargé seulement à ce moment-là. Le compte suit d'une page à l'autre, car le logo ramène à l'accueil */
-  /* le « Hee-hee ! » des clins d'œil : une voix de tête fabriquée ici, note par note (aucun enregistrement). Seulement après un toucher ;
-     sur iPhone il se mêle à la musique en cours et se tait en mode silencieux */
+  /* le « Hee-hee ! » des clins d'œil : un son privé, lu dans la base après connexion (ligne « photo:cri »), gardé sur l'appareil et effacé à la déconnexion comme les photos.
+     Seulement après un toucher ; sur iPhone il se mêle à la musique en cours et se tait en mode silencieux */
   let ac = null, cri = null, dodo = 0;
   function voix(){ const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; ac = ac || new C(); } catch (e) { return; }
-    clearTimeout(dodo); const ouvre = () => ac.resume().catch(() => {}); ouvre(); if (ac.state !== 'running') ['touchend', 'click'].forEach(n => addEventListener(n, ouvre, { once:true, capture:true })); dodo = setTimeout(() => ac.suspend(), 40000); cri = cri || chante(ac.sampleRate); }
-  function hee(){ if (!ac || !cri || ac.state !== 'running') return false; const b = ac.createBuffer(1, cri.length, ac.sampleRate), s = ac.createBufferSource(); b.getChannelData(0).set(cri); s.buffer = b; s.connect(ac.destination); s.start(); clearTimeout(dodo); dodo = setTimeout(() => ac.suspend(), 2500); return true; }
-  function chante(F){ const N = Math.round(F * 1.150), x = new Float32Array(N), doux = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
-    const FORM = [[430, 260, 1], [2550, 300, .42], [3350, 380, .27], [4300, 600, .12]], filtre = f => FORM.reduce((s, [c, l, g]) => s + g / (1 + ((f - c) / l) ** 2), .02);
-    /* « i » très aigu, précédé d'un souffle : début, durée, note de départ, sommet, fin, force */
-    for (const [t0, d, n0, n1, n2, g] of [[.045, .125, 600, 745, 700, .8], [.255, .330, 690, 990, 830, 1]]) { let ph = 0, flou = 0;
-      for (let i = Math.floor((t0 - .045) * F); i < (t0 + d + .06) * F && i < N; i++) { const t = i / F - t0, u = t / d, note = u < .35 ? n0 + (n1 - n0) * doux(0, .35, u) : n1 + (n2 - n1) * doux(.45, 1.100, u); flou += (Math.random() * 2 - 1 - flou) * .004;
-        const f = note * (1 + .4 * flou + .009 * Math.sin(38 * t) * doux(.3, .7, u)); ph += f / F; const v = doux(0, .022, t) * (1 - doux(d - .05, d + .045, t)), h = doux(-.045, -.012, t) * (1 - doux(0, .05, t)); let s = 0;
-        if (v > 0) for (let k = 1; k * f < Math.min(9000, F / 2.200); k++) s += Math.sin(2 * Math.PI * k * ph + k * k * .7) * filtre(k * f) * k ** -.55; x[i] += g * (s * v + souffle(F) * (h * .28 + v * .022)); } }
-    for (const [r, g] of [[.043, .2], [.071, .15], [.113, .1], [.167, .065]]) { const n = Math.round(r * F); for (let i = N - 1; i >= n; i--) x[i] += g * x[i - n]; }
-    let m = 0; for (const v of x) m = Math.max(m, Math.abs(v)); for (let i = 0; i < N; i++) x[i] *= .55 / m * (1 - doux(.86, 1, i / N)); return x; }
-  /* le « h » : du bruit gardé seulement autour des aigus */
-  let s1 = 0, s2 = 0; function souffle(F){ const w = 2 * Math.PI * 3000 / F, r = Math.exp(-Math.PI * 1500 / F), y = (Math.random() * 2 - 1) + 2 * r * Math.cos(w) * s1 - r * r * s2; s2 = s1; s1 = y; return y * .3; }
+    clearTimeout(dodo); const ouvre = () => ac.resume().catch(() => {}); ouvre(); if (ac.state !== 'running') ['touchend', 'click'].forEach(n => addEventListener(n, ouvre, { once:true, capture:true })); dodo = setTimeout(() => ac.suspend(), 40000);
+    cri = cri || litCri().catch(() => null).then(b => { if (!b) cri = null; return b; }); }
+  async function litCri(){ let c = null, s = null; const u = new URL('photo/cri@1', location.href).href; try { c = await caches.open('pandora-photos'); const h = await c.match(u); if (h) s = await h.text(); } catch (e) {}
+    if (!s && sb()) { const { data } = await sb().from('lists').select('state').eq('id', 'photo:cri').maybeSingle(); s = data && data.state && data.state.src; if (s && c) c.put(u, new Response(s)).catch(() => {}); }
+    const m = /^data:audio\/mpeg;base64,([A-Za-z0-9+/=]+)$/.exec(s || ''); return m && ac.decodeAudioData(Uint8Array.from(atob(m[1]), x => x.charCodeAt(0)).buffer); }
+  function hee(){ if (!ac || !cri || ac.state !== 'running') return; const t = performance.now(); cri.then(b => { if (!b || performance.now() - t > 400) return; const s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(); clearTimeout(dodo); dodo = setTimeout(() => ac.suspend(), 2500); }); }
 
   const CLIN = 'pandora:clin', clinLu = () => { try { return JSON.parse(sessionStorage.getItem(CLIN)) || [0, 0]; } catch (e) { return [0, 0]; } }, clinNote = n => { try { sessionStorage.setItem(CLIN, JSON.stringify([n, Date.now()])); } catch (e) {} };
   function clin(){ setTimeout(() => clinNote(0), 700); if (window.MJ) return MJ(); const s = document.createElement('script'); s.src = 'mj.js'; s.onload = () => MJ(); s.onerror = () => s.remove(); document.head.append(s); }
