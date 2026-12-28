@@ -28,16 +28,19 @@ window.UI = (() => {
     initiales(); presence(); const c = clinLu(); if (c[0] === 5 && Date.now() - c[1] < 4000) clin();
   }
   /* 5 touches rapides sur le logo : un clin d'œil caché, chargé seulement à ce moment-là. Le compte suit d'une page à l'autre, car le logo ramène à l'accueil */
-  /* le « Hee-hee ! » des clins d'œil : un son privé, lu dans la base après connexion (ligne « photo:cri »), gardé sur l'appareil et effacé à la déconnexion comme les photos.
-     Seulement après un toucher ; sur iPhone il se mêle à la musique en cours et se tait en mode silencieux */
-  let ac = null, cri = null, dodo = 0;
-  function voix(){ const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; ac = ac || new C(); } catch (e) { return; }
-    clearTimeout(dodo); const ouvre = () => ac.resume().catch(() => {}); ouvre(); if (ac.state !== 'running') ['touchend', 'click'].forEach(n => addEventListener(n, ouvre, { once:true, capture:true })); dodo = setTimeout(() => ac.suspend(), 40000);
-    cri = cri || litCri().catch(() => null).then(b => { if (!b) cri = null; return b; }); }
-  async function litCri(){ let c = null, s = null; const u = new URL('photo/cri@1', location.href).href; try { c = await caches.open('pandora-photos'); const h = await c.match(u); if (h) s = await h.text(); } catch (e) {}
-    if (!s && sb()) { const { data } = await sb().from('lists').select('state').eq('id', 'photo:cri').maybeSingle(); s = data && data.state && data.state.src; if (s && c) c.put(u, new Response(s)).catch(() => {}); }
+  /* les sons privés (« Hee-hee ! », ouverture de la Poké Ball) : lus dans la base après connexion (lignes « photo:cri », « photo:balle »), gardés sur l'appareil et effacés à la déconnexion comme les photos.
+     voix(nom) prépare, dans un toucher ; son(nom) joue ; chut() coupe en douceur. Sur iPhone ils se mêlent à la musique en cours et se taisent en mode silencieux */
+  const SONS = { cri:'photo/cri@1', balle:'photo/balle@1' }, prets = {}; let ac = null, joue = null, tourS = 0, dodo = 0;
+  const dort = ms => { clearTimeout(dodo); dodo = setTimeout(() => ac.suspend().catch(() => {}), ms); };
+  function voix(n = 'cri'){ const C = window.AudioContext || window.webkitAudioContext, ua = navigator.userActivation; if (!C || (ua && !ua.hasBeenActive)) return; try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; ac = ac || new C(); } catch (e) { return; }
+    const ouvre = () => ac.resume().catch(() => {}); ouvre(); if (ac.state !== 'running') ['touchend', 'click'].forEach(k => addEventListener(k, ouvre, { once:true, capture:true })); dort(40000);
+    prets[n] = prets[n] || litSon(n).catch(() => null).then(b => { if (!b) delete prets[n]; return b; }); }
+  async function litSon(n){ let c = null, s = null; const u = new URL(SONS[n], location.href).href; try { c = await caches.open('pandora-photos'); const h = await c.match(u); if (h) s = await h.text(); } catch (e) {}
+    if (!s && sb()) { const { data } = await sb().from('lists').select('state').eq('id', 'photo:' + n).maybeSingle(); s = data && data.state && data.state.src; if (s && c) c.put(u, new Response(s)).catch(() => {}); }
     const m = /^data:audio\/mpeg;base64,([A-Za-z0-9+/=]+)$/.exec(s || ''); return m && ac.decodeAudioData(Uint8Array.from(atob(m[1]), x => x.charCodeAt(0)).buffer); }
-  function hee(){ if (!ac || !cri || ac.state !== 'running') return; const t = performance.now(); cri.then(b => { if (!b || performance.now() - t > 400) return; const s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(); clearTimeout(dodo); dodo = setTimeout(() => ac.suspend(), 2500); }); }
+  function son(n){ if (!ac || !prets[n]) return; chut(); const k = tourS, t = performance.now(); // pas prêt à temps : on se tait plutôt que de sonner en retard
+    Promise.all([prets[n], ac.state === 'running' ? 0 : ac.resume()]).then(([b]) => { if (!b || k !== tourS || performance.now() - t > 400) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.connect(g); g.connect(ac.destination); s.start(); joue = { s, g }; dort(b.duration * 1000 + 1200); }).catch(() => {}); }
+  function chut(){ tourS++; if (!joue) return; const { s, g } = joue; joue = null; try { g.gain.setTargetAtTime(0, ac.currentTime, .05); s.stop(ac.currentTime + .3); } catch (e) {} }
 
   const CLIN = 'pandora:clin', clinLu = () => { try { return JSON.parse(sessionStorage.getItem(CLIN)) || [0, 0]; } catch (e) { return [0, 0]; } }, clinNote = n => { try { sessionStorage.setItem(CLIN, JSON.stringify([n, Date.now()])); } catch (e) {} };
   function clin(){ setTimeout(() => clinNote(0), 700); if (window.MJ) return MJ(); const s = document.createElement('script'); s.src = 'mj.js'; s.onload = () => MJ(); s.onerror = () => s.remove(); document.head.append(s); }
@@ -146,5 +149,5 @@ window.UI = (() => {
   addEventListener('load', () => { if (monte) presence(); });
   /* fondu entre deux pages : si le navigateur y renonce, ce n'est pas une erreur */
   ['pageswap', 'pagereveal'].forEach(n => addEventListener(n, e => { const v = e.viewTransition; if (v) ['ready', 'finished', 'updateCallbackDone'].forEach(k => v[k] && v[k].catch(() => {})); }));
-  return { voix, hee, canal, ecouter, ico, monter, demonter, aller, pret, fait, moi, autre, esc, nrm, lieu, lieux, vue, credit, cocher };
+  return { voix, son, chut, canal, ecouter, ico, monter, demonter, aller, pret, fait, moi, autre, esc, nrm, lieu, lieux, vue, credit, cocher };
 })();
