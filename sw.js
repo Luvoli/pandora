@@ -1,6 +1,6 @@
 /* Garde les pages, la police et les affiches sur l'appareil. Les données (Supabase) ne passent jamais par ici. */
 const PAGES = 'pandora-pages', AFFICHES = 'pandora-affiches', BASE = new URL('./', self.location).pathname;
-const SHELL = ['index.html', 'watchlist.html', 'paris.html', 'monde.html', 'table.html', 'index.js', 'watchlist.js', 'paris.js', 'monde.js', 'table.js', 'scene.js', 'balle3d.js', 'ui.css', 'ui.js', 'liste.css', 'liste.js', 'common.js', 'names.js', 'local.js', 'extras.js', 'extras.css', 'vendor/supabase-2.119.0.js', 'vendor/fonts/bricolage.woff2', 'vendor/fonts/bricolage-ext.woff2', 'manifest.webmanifest'];
+const SHELL = ['index.html', 'watchlist.html', 'paris.html', 'monde.html', 'table.html', 'index.js', 'watchlist.js', 'paris.js', 'monde.js', 'table.js', 'scene.js', 'balle3d.js', 'mj.js', 'ui.css', 'ui.js', 'liste.css', 'liste.js', 'common.js', 'names.js', 'local.js', 'extras.js', 'extras.css', 'vendor/supabase-2.119.0.js', 'vendor/fonts/bricolage.woff2', 'vendor/fonts/bricolage-ext.woff2', 'manifest.webmanifest'];
 const key = f => new URL(f, self.location).href, CLES = new Set(SHELL.map(key));
 
 /* tout est téléchargé avant d'être rangé : jamais un mélange de deux versions */

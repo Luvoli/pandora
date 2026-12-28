@@ -23,10 +23,14 @@ window.UI = (() => {
       <button type="button" class="cher" aria-label="Chercher partout">${LOUPE}<span>Chercher partout</span><kbd>Ctrl K</kbd></button><button type="button" class="duo2" aria-label="Qui est là ?"><i data-k="s"></i><i data-k="w"></i></button></div>`;
     const t = document.createElement('nav'); t.id = 'tb'; t.setAttribute('aria-label', 'Pages'); t.innerHTML = Object.keys(P).map(lien).join('');
     document.body.prepend(h); document.body.append(t);
-    h.querySelector('.cher').onclick = () => chercher(); h.querySelector('.duo2').onclick = e => { e.stopPropagation(); qui(); };
+    h.querySelector('.logo').onclick = logo; h.querySelector('.cher').onclick = () => chercher(); h.querySelector('.duo2').onclick = e => { e.stopPropagation(); qui(); };
     if (/Mac|iPhone|iPad/.test(navigator.platform)) h.querySelector('kbd').textContent = '⌘ K';
-    initiales(); presence();
+    initiales(); presence(); const c = clinLu(); if (c[0] === 5 && Date.now() - c[1] < 4000) clin();
   }
+  /* 5 touches rapides sur le logo : un clin d'œil caché, chargé seulement à ce moment-là. Le compte suit d'une page à l'autre, car le logo ramène à l'accueil */
+  const CLIN = 'pandora:clin', clinLu = () => { try { return JSON.parse(sessionStorage.getItem(CLIN)) || [0, 0]; } catch (e) { return [0, 0]; } }, clinNote = n => { try { sessionStorage.setItem(CLIN, JSON.stringify([n, Date.now()])); } catch (e) {} };
+  function clin(){ setTimeout(() => clinNote(0), 700); if (window.MJ) return MJ(); const s = document.createElement('script'); s.src = 'mj.js'; s.onload = () => MJ(); s.onerror = () => s.remove(); document.head.append(s); }
+  function logo(e){ if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; const [n, q] = clinLu(), k = n < 5 && Date.now() - q < 1800 ? n + 1 : 1; clinNote(k); if (ici === 'index') { e.preventDefault(); scrollTo({ top:0, behavior:'smooth' }); } if (k === 5) { e.preventDefault(); clin(); } }
   function demonter(){ monte = false; LX = null; ['#sh', '#tb', '#pop', '#chd', '#choix'].forEach(s => { const e = $(s); if (e) e.remove(); }); document.body.classList.remove('in'); eux = []; if (chan && sb()) { sb().removeChannel(chan); chan = null; } }
   const moi = () => (window.NAMES && NAMES.me) || '', autre = () => ({ w:'s', s:'w' }[moi()] || '');
   function initiales(){ document.querySelectorAll('#sh .duo2 i').forEach(i => { const k = i.dataset.k, n = (window.NAMES && NAMES[k]) || ''; i.textContent = (n || k).charAt(0).toUpperCase(); const la = k === moi() || eux.some(x => x.k === k); i.className = la ? 'on' + (k !== moi() ? ' eux' : '') : ''; }); }

@@ -29,7 +29,7 @@ button{cursor:pointer}a{color:inherit}
 /* ---------- la barre ---------- */
 #sh{position:fixed;z-index:40;left:0;right:0;top:0;background:var(--barre);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top);view-transition-name:barre}
 #sh .in{max-width:var(--max);height:var(--top);margin:0 auto;padding:0 var(--gx);display:flex;align-items:center;gap:10px}
-#sh .logo{display:flex;align-items:center;flex:none;text-decoration:none;border-radius:10px}#sh .logo svg{width:34px;height:34px;display:block}
+#sh .logo{touch-action:manipulation;display:flex;align-items:center;flex:none;text-decoration:none;border-radius:10px}#sh .logo svg{width:34px;height:34px;display:block}
 #sh nav{display:flex;align-self:stretch;margin-left:12px;gap:2px}
 #sh nav a,#tb a{position:relative;display:flex;align-items:center;text-decoration:none;color:var(--mut);font-weight:600}
 #sh nav a{padding:0 14px;font-size:15.5px;transition:color .15s}#sh nav a:hover{color:var(--ink)}
