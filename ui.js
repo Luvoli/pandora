@@ -74,8 +74,10 @@ window.UI = (() => {
   /* ---------- lieux : photo libre (Wikimedia Commons) et site officiel, dans la ligne « lieux » réservée aux membres ---------- */
   let LX = null; const lieu = (p, id) => (((LX || (LX = (window.LOC && LOC.get('lieux')) || {}))[p]) || {})[id] || {};
   const lieux = v => { if (!v || JSON.stringify(v) === JSON.stringify(LX)) return false; LX = v; LOC.set('lieux', v); return true; };
-  const vue = (i, w) => /^(thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/[\w%.,~+-]+(\/960px-[\w%.,~+-]+)?$/.test(i || '') ? 'https://upload.wikimedia.org/wikipedia/commons/' + i.replace('/960px-', '/' + w + 'px-') : '';
-  const credit = i => 'https://commons.wikimedia.org/wiki/File:' + i.replace(/^thumb\//, '').split('/')[2];
+  const vue = (i, w) => /^(en\/)?(thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/[\w%.,~+-]+(\/960px-[\w%.,~+-]+)?$/.test(i || '') ? 'https://upload.wikimedia.org/wikipedia/' + (/^en/.test(i) ? '' : 'commons/') + i.replace('/960px-', '/' + w + 'px-') : '';
+  const credit = i => 'https://' + (/^en/.test(i) ? 'en.wikipedia' : 'commons.wikimedia') + '.org/wiki/File:' + i.replace(/^(en\/)?(thumb\/)?/, '').split('/')[2];
+  /* lieu fermé du jour « du » au jour « au » (x.ko = [premier jour fermé, dernier jour fermé], vide = sans limite) : jamais proposé au hasard */
+  const clos = (x, du, au) => { const k = x && x.ko; return Array.isArray(k) && (!k[0] || k[0] <= du) && (!k[1] || k[1] >= (au || du)); };
 
   /* ---------- petit choix multiple : une liste à cocher sous un bouton ---------- */
   function cocher(b, L, sel, fait){ const O = $('#choix'); if (O) { O.remove(); if (O._b === b) return; }
@@ -149,5 +151,5 @@ window.UI = (() => {
   addEventListener('load', () => { if (monte) presence(); });
   /* fondu entre deux pages : si le navigateur y renonce, ce n'est pas une erreur */
   ['pageswap', 'pagereveal'].forEach(n => addEventListener(n, e => { const v = e.viewTransition; if (v) ['ready', 'finished', 'updateCallbackDone'].forEach(k => v[k] && v[k].catch(() => {})); }));
-  return { voix, son, chut, canal, ecouter, ico, monter, demonter, aller, pret, fait, moi, autre, esc, nrm, lieu, lieux, vue, credit, cocher };
+  return { voix, son, chut, canal, ecouter, ico, monter, demonter, aller, pret, fait, moi, autre, esc, nrm, lieu, lieux, vue, credit, clos, cocher };
 })();

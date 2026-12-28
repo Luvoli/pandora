@@ -32,7 +32,7 @@ const MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', '
 function idees(l){ const s = (l && l.state) || {}, z = k => s[k] || {}, G = {}, o = []; ((l && l.seed) || []).concat(s.customGroups || []).forEach(g => { if (!z('removedGroups')[g.id]) G[g.id] = { ...g, ...(z('gedits')[g.id] || {}), id:g.id }; });
   const add = (x, id, gid) => { const g = G[gid]; if (!g || !x.n || z('done')[id] || z('removed')[id] || z('deleted')[id]) return; let d = x.d || '', f = x.f || '';
     if (!d && !f && !x.dm) { const m = /jusqu au (\d{1,2})(?:er)? ([a-z]+) (20\d\d)/.exec(UI.nrm(x.n + ' ' + (x.note || ''))), i = m ? MOIS.indexOf(m[2]) : -1; if (i >= 0) f = m[3] + '-' + String(i + 1).padStart(2, '0') + '-' + m[1].padStart(2, '0'); }
-    o.push({ id, n:x.n, note:x.note || '', place:x.place || '', d, f, g, price:x.price || '', free:(x.tags || []).includes('free') }); };
+    o.push({ id, n:x.n, note:x.note || '', place:x.place || '', d, f, g, ko:x.ko, price:x.price || '', free:(x.tags || []).includes('free') }); };
   ((l && l.seed) || []).forEach(g => (g.items || []).forEach(i => { const e = z('edits')[i.n] || {}; add({ ...i, ...e }, i.n, e.g || g.id); })); (s.custom || []).forEach(i => add(i, i.id, i.g)); return o; }
 const plats = () => (((D.table || {}).state || {}).items || []).filter(x => x && x.id && x.n);
 /* films qu'on peut proposer : pas vus, sortis, voulus par les deux ; dans une saga le premier pas vu, dans une série la première saison pas vue */
@@ -64,7 +64,7 @@ function diapos(){
   tire(aVoir().filter(o => !deja.has(o.id)), 1, 6).forEach(o => W.push(film(o.id, o, 'Et si on regardait ça ?', [o.y, (o.i || '').split(',')[0]].filter(Boolean).join(' · '), '#ff9dab')));
   const pa = idees(D.paris), fin = pa.filter(x => x.f && x.f >= t0 && (!x.d || x.d <= t0)).sort((a, b) => a.f < b.f ? -1 : 1)[0];
   if (fin) P.push({ ...lieu(fin), l:'Avant que ça parte', s:'Finit ' + dans(fin.f), c:'#ffb0bf' });
-  const libres = pa.filter(x => x !== fin && !x.d && !/ferm/i.test(x.note)), beaux = libres.filter(x => UI.lieu('paris', x.id).i);
+  const libres = pa.filter(x => x !== fin && !x.d && !UI.clos(x, t0)), beaux = libres.filter(x => UI.lieu('paris', x.id).i);
   tire(beaux.length > 2 ? beaux : libres, 3, 2).forEach(x => P.push({ ...lieu(x), l:'Et si on allait là ?', s:x.g.t, c:'#ffd992' }));
   const ta = plats().filter(x => !x.d);
   tire(ta.filter(x => x.k === 'r'), 1, 3).forEach(x => T.push({ k:'t', h:'table', id:x.id, l:'Un resto à tester', t:x.n, s:[x.c, x.q].filter(Boolean).join(' · '), ph:phK(x), c:'#ffc787' }));
@@ -129,7 +129,7 @@ let mix = {}; const choisi = k => !((mix[ou] || []).includes(k)), parts = () => 
 const dMix = () => { $('#mix').innerHTML = MIX[ou].map(([k, t]) => `<button type="button" class="chx" data-m="${k}" aria-pressed="${choisi(k)}">${t}</button>`).join(''); $('#mix').hidden = false; };
 function urne(k){
   if (k === 'eat') return plats().filter(x => x.k === (ou === 'out' ? 'r' : 'c') && (ou === 'out' || x.c !== 'Dessert')).map(x => ({ id:x.id, t:x.n, s:[x.c, x.k === 'r' ? x.q : x.mn ? x.mn + ' min' : ''].filter(Boolean).join(' · '), ph:phK(x), z:x.d ? 1 : 0 }));
-  if (k === 'go') return idees(D.paris).filter(x => !(x.d > t0) && !(x.f && x.f < t0) && !/ferm/i.test(x.note) && (x.f || !/dates?\s+à\s+bloquer|événement/i.test(x.g.t))).map(x => ({ id:x.id, t:x.n, s:[x.g.t, x.free ? 'Gratuit pour vous' : x.price].filter(Boolean).join(' · ') }));
+  if (k === 'go') return idees(D.paris).filter(x => !(x.d > t0) && !(x.f && x.f < t0) && !UI.clos(x, t0) && (x.f || !/dates?\s+à\s+bloquer|événement/i.test(x.g.t))).map(x => ({ id:x.id, t:x.n, s:[x.g.t, x.free ? 'Gratuit pour vous' : x.price].filter(Boolean).join(' · ') }));
   if (ou === 'out') { const A = enSalle().filter(f => f.J[0] === t0), S = A.filter(f => f.ugc); return (S.length ? S : A.length ? A : enSalle()).map(f => ({ id:f.id, t:f.o.t, s:(f.J[0] === t0 ? 'En salle aujourd’hui' : 'En salle ' + dans(f.J[0])) + (f.ugc ? ', carte UGC' : ''), p:f.o.p })); }
   const V = aVoir(), F = V.filter(o => o.c === 'film' || o.c === 'afilm'); return (F.length ? F : V).map(o => ({ id:o.id, t:o.t, s:[o.y, (o.i || '').split(',')[0]].filter(Boolean).join(' · '), p:o.p })); }
 function pige(k, sauf){ let U = urne(k); if (k === 'eat' && U.some(x => !x.z)) U = U.filter(x => !x.z); const V = U.filter(x => x.id !== sauf); U = V.length ? V : U; return U.length ? { k, ...U[Math.floor(Math.random() * U.length)] } : { k, vide:1 }; }

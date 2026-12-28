@@ -28,7 +28,7 @@ function allItems(){
   const out = [];
   C.groups.forEach(g => g.items.forEach(it => {
     const e = state.edits[it.n] || {};
-    out.push({ geo: state.geo[it.n] || it.geo || null, id:it.n, g: e.g || g.id, n: e.n || it.n, note: e.note != null ? e.note : (it.note || ""), tags: e.tags || it.tags || [], place: e.place != null ? e.place : (it.place || ""), price: e.price != null ? e.price : (it.price || ""), d: e.d != null ? e.d : (it.d || ""), f: e.f != null ? e.f : (it.f || ""), dm: e.dm, u: e.u != null ? e.u : it.u, builtin:true });
+    out.push({ geo: state.geo[it.n] || it.geo || null, id:it.n, g: e.g || g.id, n: e.n || it.n, note: e.note != null ? e.note : (it.note || ""), tags: e.tags || it.tags || [], place: e.place != null ? e.place : (it.place || ""), price: e.price != null ? e.price : (it.price || ""), d: e.d != null ? e.d : (it.d || ""), f: e.f != null ? e.f : (it.f || ""), dm: e.dm, u: e.u != null ? e.u : it.u, ko: it.ko, builtin:true });
   }));
   state.custom.forEach(it => out.push({ geo: state.geo[it.id] || null, id:it.id, g:it.g, n:it.n, note:it.note || "", tags:it.tags || [], place:it.place || "", price:it.price || "", d:it.d || "", f:it.f || "", dm:it.dm, u:it.u || undefined, k:it.k || "", builtin:false }));
   return out.filter(it => !state.deleted[it.id]);

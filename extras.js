@@ -110,8 +110,10 @@ X.openMap = openMap;
 /* ---------- « Ce week-end ? » : tirage au sort parmi les activités à faire ---------- */
 const WF = { budget:"all", meteo:"all", where:"all", g:new Set() };
 const INDOOR = /musée|science|église|lieux|boutique|manga/i, OUTDOOR = /balade|parc|zoo|jardin|animaux/i, EVENTS = /dates?\s+à\s+bloquer|événement/i;
-function wPool(free, skipG){ const st = S();
-  return live().filter(it => { if (st.done[it.id] || EVENTS.test(gTitle(it.g))) return false; if (free) return true;
+/* le week-end qui vient (ou celui en cours) : ce qui est fermé les deux jours n'est jamais tiré */
+const wJours = () => { const d = new Date(), n = d.getDay(), z = k => new Date(d.getFullYear(), d.getMonth(), d.getDate() + k, 12).toLocaleDateString("sv-SE"); return n ? [z(6 - n), z(7 - n)] : [z(0), z(0)]; };
+function wPool(free, skipG){ const st = S(), [sa, di] = wJours();
+  return live().filter(it => { if (st.done[it.id] || EVENTS.test(gTitle(it.g)) || UI.clos(it, sa, di)) return false; if (free) return true;
     if (WF.budget === "free" && !(it.tags || []).includes("free")) return false;
     const gt = gTitle(it.g);
     if (WF.meteo === "rain" && OUTDOOR.test(gt)) return false;
