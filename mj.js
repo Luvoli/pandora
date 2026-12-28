@@ -36,13 +36,14 @@ return function(){
   function pose(){ const H = [60, 88]; membre("j1", pointe(43, -52, H)); membre("j2", pointe(53, -52, H)); tour(".buste", 5); tour(".tete", -10); tour(".b1", 100); tour(".b1 .av", 8); tour(".b2", -34); tour(".b2 .av", 40); $(".et").style.transform = "scale(1.150)"; }
   const range = () => { if (!scene) return; const s = scene; s.classList.remove("la"); setTimeout(() => { s.remove(); scene = null; }, 420); };
   const milieu = W * (tel ? .42 : .46);
-  if (doux) { pose(); place(milieu, 1); hee.style.opacity = 1; scene.style.transition = "none"; scene.classList.add("la"); setTimeout(range, 2600); return; }
+  let dit = false; const crie = () => { hee.style.opacity = 1; if (!dit) { dit = true; UI.hee(); } };
+  if (doux) { pose(); place(milieu, 1); crie(); scene.style.transition = "none"; scene.classList.add("la"); setTimeout(range, 2600); return; }
   const bord = tel ? 50 : 70, v = Math.max(118, W / 7.500) / 1000, A = (milieu + bord) / v, TOUR = 620, ARRET = 1250, B = (W + bord - milieu) / v; let t0 = 0; place(-bord, 1); marche(0);
   requestAnimationFrame(() => scene && scene.classList.add("la"));
   requestAnimationFrame(function image(n){ if (!scene) return; if (!t0) t0 = n + 260; const t = Math.max(0, n - t0);
     if (t < A) { marche(t / (2 * T) % 1); place(-bord + v * t, 1); }
     else if (t < A + TOUR) { const k = (t - A) / TOUR; pose(); place(milieu, Math.cos(k * 4 * Math.PI) || .01, -4 * Math.sin(k * Math.PI)); }
-    else if (t < A + TOUR + ARRET) { pose(); place(milieu, 1); hee.style.opacity = 1; }
+    else if (t < A + TOUR + ARRET) { pose(); place(milieu, 1); crie(); }
     else if (t < A + TOUR + ARRET + B) { const k = t - A - TOUR - ARRET; hee.style.opacity = 0; marche(k / (2 * T) % 1); place(milieu + v * k, 1); }
     else return range();
     requestAnimationFrame(image); });
