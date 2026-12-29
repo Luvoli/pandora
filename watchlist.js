@@ -967,6 +967,8 @@ let widCode={};
 const widB=()=>[...document.querySelectorAll('#widDlg [data-wid]')], widReset=b=>(b?[b]:widB()).forEach(x=>{ delete widCode[x.dataset.wid]; x.textContent='Préparer'; x.disabled=false; });
 $('#widBtn').onclick=()=>{ widReset(); $('#widDlg').showModal(); };
 $('#widClose').onclick=()=>$('#widDlg').close();
+// adresse de l'app installée, lue seulement par Raccourcis : la même que l'écran d'accueil, au caractère près (barre finale comprise)
+$('#widUrl').onclick=async e=>{ const b=e.currentTarget; try{ await navigator.clipboard.writeText('webapp://'+location.host+location.pathname.replace(/[^/]*$/,'')); b.textContent='Copiée ✓'; setTimeout(()=>{ b.textContent='Copier l’adresse'; },2500); }catch(x){ toast('Copie refusée par le navigateur'); } };
 $('#widDlg').addEventListener('click',e=>{ if(e.target===$('#widDlg')) $('#widDlg').close(); });
 $('#widDlg').addEventListener('close',()=>widReset());
 widB().forEach(b=>{ b.onclick=async()=>{ const q=b.dataset.wid;
