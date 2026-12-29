@@ -1140,7 +1140,7 @@ function subMatch(){ if(mChan) return;
   mChan=UI.canal('match-live').on('postgres_changes',{event:'*',schema:'public',table:'lists'},p=>{ const r=p.new; if(!r||!/^match(_[sw])?$/.test(r.id)) return;
     const st=r.state||{}, open=$('#nightDlg').open&&nView==='match';
     if(r.id==='match'){ if((st.at||0)===MATCH.at){ // même match : peut-être un tirage fait par l'autre
-        if(st.roll&&(!MATCH.roll||st.roll.t>MATCH.roll.t)){ MATCH={...MATCH,roll:st.roll}; if($('#nightDlg').open&&(nView==='match'||(nView==='res'&&nFree==='match'))) showRoll(true); } return; } MATCH=st.deck?st:{deck:[],at:0}; matchDot(); if(open) matchDraw(); return; } // nouveau match lancé par l'autre
+        if(st.roll&&(!MATCH.roll||st.roll.t>MATCH.roll.t)){ MATCH={...MATCH,roll:st.roll}; if($('#nightDlg').open&&(nView==='match'||(nView==='res'&&nFree==='match'))) showRoll(true); } return; } MATCH=st.deck?st:{deck:[],at:0}; mHist=[]; matchDot(); if(open) matchDraw(); return; } // nouveau match lancé par l'autre
     const k=r.id.slice(6);
     if(k===ME){ if(mSaving||mPend||(MV[ME]&&MV[ME].sid===st.sid)) return; MV[ME]=st; matchDot(); if(open) matchDraw(); return; } // écho de mes propres votes : on garde la version locale
     MV[k]=st; matchDot(); if(!open) return;
@@ -1148,32 +1148,45 @@ function subMatch(){ if(mChan) return;
     const d=mDeck(); if(d.some(id=>!(id in mVotes(ME)))){ const m=$('#nightBody .mstat'); if(m) m.outerHTML=mStat(); } else matchDraw(); }); UI.ecouter(mChan); }
 function mStat(){ const deck=mDeck(), other=OTHER(ME), N=deck.length, left=deck.filter(id=>!(id in mVotes(ME))).length, oDone=mDone(other);
   return `<div class="mstat"><span class="${left?'':'ok'}">Toi · ${N-left}/${N}</span><span class="${oDone===N?'ok':''}">${esc(nm(other))} · ${oDone}/${N}${oDone===N?' ✓':''}</span></div>`; }
-const mDeck=()=>(MATCH.deck||[]).filter(id=>items.has(id)&&!items.get(id).v);
+/* un match ne sert que pour la soirée : il disparaît à 4 h du matin (et jamais moins de 2 h après son lancement). Rien à effacer dans la base : l'heure de lancement suffit */
+const mFin=at=>{ const d=new Date(at); d.setHours(4,0,0,0); if(+d<=at) d.setDate(d.getDate()+1); return Math.max(+d,at+72e5); };
+const mPerime=()=>!MATCH.at||Date.now()>=mFin(MATCH.at);
+let mFinT=0; function mVeille(){ clearTimeout(mFinT); if(!mPerime()) mFinT=setTimeout(mReset,mFin(MATCH.at)-Date.now()+500); }
+function mReset(){ matchDot(); if($('#nightDlg').open&&nView==='match'&&mPerime()&&$('#mDeck,.mwait,.mwin')) matchDraw(); }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') mReset(); });
+const mDeck=()=>mPerime()?[]:(MATCH.deck||[]).filter(id=>items.has(id)&&!items.get(id).v);
 const mVotes=k=>{ const v=MV[k]||{}; return v.sid===MATCH.at?(v.votes||{}):{}; };
 const mDone=k=>{ const v=mVotes(k); return mDeck().filter(id=>id in v).length; };
 const mMatches=()=>{ const a=mVotes('s'), b=mVotes('w'); return mDeck().filter(id=>a[id]===1&&b[id]===1); };
 const matchPool=()=>mMatches().map(id=>[id,items.get(id)]);
-function matchDot(){ const b=$('#nightBtn'); if(!b) return; const d=mDeck(); b.classList.toggle('dot',!!(ME&&d.length&&mDone(ME)<d.length)); }
+function matchDot(){ mVeille(); const b=$('#nightBtn'); if(!b) return; const d=mDeck(); b.classList.toggle('dot',!!(ME&&d.length&&mDone(ME)<d.length)); }
 // une seule sauvegarde à la fois, toujours avec les votes les plus récents (pas de vote perdu si on enchaîne vite)
 let mSaving=false, mPend=false;
 async function saveVotes(){ if(mSaving){ mPend=true; return; } mSaving=true;
   try{ do{ mPend=false; const st={v:1,sid:MATCH.at,votes:{...mVotes(ME)}};
       const {error}=await sb.from('lists').upsert({id:'match_'+ME,state:st}); if(error){ dbFail(error); break; } }while(mPend); }
   finally{ mSaving=false; } }
-async function vote(id,yes){ const v={...mVotes(ME),[id]:yes?1:0}; MV[ME]={v:1,sid:MATCH.at,votes:v}; mHist.push(id); matchDraw(); matchDot(); await saveVotes(); }
+async function vote(id,yes){ if(!mDeck().includes(id)) return; const v={...mVotes(ME),[id]:yes?1:0}; MV[ME]={v:1,sid:MATCH.at,votes:v}; mHist.push(id); matchDraw(); matchDot(); await saveVotes(); }
 async function undoVote(){ const id=mHist.pop(); if(!id) return; const v={...mVotes(ME)}; delete v[id]; MV[ME]={v:1,sid:MATCH.at,votes:v}; matchDraw(); matchDot(); await saveVotes(); }
 async function newMatch(){
   const pool=nightPool(NF).map(([id])=>id); for(let i=pool.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
   const deck=pool.slice(0,12); if(!deck.length){ toast('Aucun titre avec ces envies'); return; }
   MATCH={v:1,deck,at:Date.now(),by:ME}; MV[ME]={v:1,sid:MATCH.at,votes:{}}; mHist=[]; mArm=false; matchDraw(); matchDot();
   const r=await Promise.all([sb.from('lists').upsert({id:'match',state:MATCH}),sb.from('lists').upsert({id:'match_'+ME,state:MV[ME]})]);
-  const e=r.find(x=>x.error); if(e) dbFail(e.error);
+  const e=r.find(x=>x.error); if(e) dbFail(e.error); else UI.fait('a lancé un match à deux');
 }
+/* tout recommencer sans finir le match : effacé pour les deux (d'où la confirmation), et retour au départ, où l'on peut changer les envies */
+async function matchZero(b){
+  if(!b.dataset.sur){ b.dataset.sur=1; const t=b.textContent, p=b.closest('.mbas'); b.textContent='Sûr ? Ça l’efface pour vous deux'; if(p) p.classList.add('sur');
+    setTimeout(()=>{ if(!b.isConnected||b.disabled) return; delete b.dataset.sur; b.textContent=t; if(p) p.classList.remove('sur'); },4000); return; }
+  b.disabled=true; const vide={v:1,deck:[],at:0,by:ME}, {error}=await sb.from('lists').upsert({id:'match',state:vide});
+  if(error){ b.disabled=false; dbFail(error); return; }
+  if(MATCH.at){ MATCH=vide; mHist=[]; } matchDot(); if(nView==='match'){ matchDraw(); $('#nightDlg .sheet').scrollTop=0; } UI.fait('a remis le match à zéro'); }
 // tirage partagé : celui qui clique choisit, l'autre voit le même résultat en direct
 function showRoll(fromOther){ const r=MATCH.roll; if(!r||!items.has(r.id)) return; nFree='match'; nPick=r.id; nightShow(r.id,matchPool());
   if(fromOther&&r.by&&r.by!==ME) toast(nm(r.by)+' a lancé le tirage 🎲'); }
 async function matchRoll(pick){
-  const pool=matchPool().map(([id])=>id); if(!pool.length) return; const prev=MATCH.roll||{};
+  const pool=matchPool().map(([id])=>id); if(!pool.length){ if(mPerime()) openMatch(); return; } const prev=MATCH.roll||{};
   let seen=(prev.seen||[]).filter(id=>pool.includes(id)), id=pick;
   if(!id){ let cand=pool.filter(x=>!seen.includes(x)); if(!cand.length){ seen=[]; cand=pool.filter(x=>x!==prev.id); if(!cand.length) cand=pool; } id=cand[Math.floor(Math.random()*cand.length)]; }
   MATCH={...MATCH,roll:{id,t:Date.now(),by:ME,seen:[...seen.filter(x=>x!==id),id]}}; showRoll(false);
@@ -1201,11 +1214,11 @@ function matchDraw(){
   if(left.length){ const id=left[0], nx=left[1];
     body.innerHTML=head+status+`<div class="mdeck" id="mDeck">${nx?mCardHtml(nx,'next'):''}${mCardHtml(id,'top')}</div>
       <div class="mbtns"><button type="button" class="mb no" id="mNo" aria-label="Non">✕</button><button type="button" class="mb sm" id="mUndo" aria-label="Annuler le dernier vote" ${mHist.length?'':'disabled'}>↩</button><button type="button" class="mb sm" id="mTrl" aria-label="Bande-annonce">▶</button><button type="button" class="mb yes" id="mYes" aria-label="Oui">♥</button></div>
-      <p class="mhint">Glisse la carte à droite pour oui, à gauche pour non.</p>`;
+      <div class="mbas"><span>Glisse : à droite oui, à gauche non</span><button type="button" class="nreset" id="mZero">↻ Recommencer</button></div>`;
     mSwipe($('#mDeck .mcard.top'),id); return; }
   const res=mMatches();
   if(oDone<N){ body.innerHTML=head+status+`<div class="mwait"><div class="mheart">💞</div><b>Tu as fini !</b><p>On attend ${esc(nm(other))} (${oDone}/${N}). Les résultats s'affichent tout seuls dès qu'${ME==='w'?'elle':'il'} a terminé.</p><p class="mmine">Tu as dit oui à ${plural(Object.values(mine).filter(x=>x===1).length,'titre','titres')}.</p></div>
-    <button type="button" class="nreset nback" id="mUndo2">↩ Revenir sur mon dernier vote</button>`; return; }
+    <button type="button" class="nreset nback" id="mUndo2">↩ Revenir sur mon dernier vote</button><button type="button" class="nreset nback" id="mZero">↻ Recommencer</button>`; return; }
   body.innerHTML=head+status+(res.length?`<div class="mwin"><div class="mheart pop">💞</div><b>${res.length>1?res.length+' matchs !':'1 match !'}</b><p>${res.length>1?'Vous êtes d\'accord sur ces titres :':'Vous êtes d\'accord sur ce titre :'}</p></div>
     <div class="mres">${res.map(id=>{ const o=items.get(id); return `<button type="button" class="mr" data-mid="${id}">${o.p?`<img src="${IMG}w185${esc(o.p)}" alt="">`:`<span class="ph">${esc(o.t.charAt(0))}</span>`}<b>${esc(o.t)}</b></button>`; }).join('')}</div>
     <div class="nacts">${MATCH.roll&&res.includes(MATCH.roll.id)?`<button type="button" class="nagain" id="mShowRoll">🎲 Tiré : ${esc(items.get(MATCH.roll.id).t)}</button>`:''}${res.length>1?`<button type="button" class="ngo" id="mRoll">🎲 ${MATCH.roll?'Relancer le tirage':'Départager au hasard'}</button>`:''}</div>`
@@ -1280,7 +1293,8 @@ function openRecap(y){
 }
 document.addEventListener('click',e=>{ const r=e.target.closest('[data-recap]'); if(r){ e.preventDefault(); openRecap(r.dataset.recap); } });
 $('#recapDlg').addEventListener('click',e=>{ const d=$('#recapDlg'); if(e.target===d||e.target.closest('#rClose')){ d.close(); return; } const y=e.target.closest('[data-ry]'); if(y) openRecap(y.dataset.ry); });
-UI.pret(g=>{ let n=0; const go=()=>{ if(g.su){ const p=SUITES.L.find(x=>suKey(x)===g.su); if(p&&items.size&&suites().includes(p)) openSuite(g.su); else if(mode!=='db'&&n++<80) setTimeout(go,100); // déjà ajoutée ou refusée : sa fiche, sinon celle du titre d'origine
+UI.pret(g=>{ let n=0; const go=()=>{ if(g.a==='match'){ if(items.size&&mode==='db'){ openNight(); openMatch(); } else if(n++<80) setTimeout(go,100); return; }
+  if(g.su){ const p=SUITES.L.find(x=>suKey(x)===g.su); if(p&&items.size&&suites().includes(p)) openSuite(g.su); else if(mode!=='db'&&n++<80) setTimeout(go,100); // déjà ajoutée ou refusée : sa fiche, sinon celle du titre d'origine
     else if(p){ const h=[...items].filter(([,o])=>suDe(o,p)).map(x=>x[0])[0]||p.b; if(items.has(h)) openFiche(h); } return; }
   if(g.cine){ if(openCine(g.cine)) return; if((mode!=='db'||!seLu)&&n++<80) setTimeout(go,100); else if(items.has(g.cine)) openFiche(g.cine); return; } // de retour au ciné : ses séances ; plus à l'affiche : sa fiche
   if(g.id){ if(items.has(g.id)) openFiche(g.id); else if(mode!=='db'&&n++<80) setTimeout(go,100); return; }
@@ -1305,6 +1319,7 @@ $('#nightDlg').addEventListener('click',e=>{
   else if(b.id==='mYes'||b.id==='mNo'){ const c=$('#mDeck .mcard.top'); if(c) fly(c,b.id==='mYes',c.dataset.id); }
   else if(b.id==='mUndo'||b.id==='mUndo2') undoVote();
   else if(b.id==='mTrl'){ const c=$('#mDeck .mcard.top'); if(c) openTrailer(c.dataset.id); }
+  else if(b.id==='mZero') matchZero(b);
   else if(b.id==='mRoll') matchRoll();
   else if(b.id==='mShowRoll') showRoll(false);
   else if(b.dataset.mid) matchRoll(b.dataset.mid);

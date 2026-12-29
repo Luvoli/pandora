@@ -92,7 +92,7 @@ window.UI = (() => {
   function nvDessin(){ const d = $('#nvd'), R = d && d.querySelector('.res'); if (!R) return; const L = NV ? NV.l : []; L.forEach(a => { if (a.neuf) nvNeuf.add(a.id); });
     let vieux = false; const A = [], bouton = (o, cl, corps) => o ? (A.push(o), `<button type="button" class="${cl}" data-i="${A.length - 1}">${corps}</button>`) : `<span class="${cl}">${corps}</span>`;
     const H = L.map(a => { const neuf = nvNeuf.has(a.id), sep = !neuf && !vieux && nvNeuf.size ? '<h3>Avant</h3>' : ''; if (!neuf) vieux = true;
-      const corps = a.k === 'soiree' ? bouton(nvJour(a.at) === 'aujourd’hui' && ['index', { a:'boite' }], 'nl', esc(a.x.map(x => x.t).join(', '))) : a.k === 'resa' ? a.x.map(x => bouton(x.m && ['monde', { id:x.m }], 'nl', esc(x.t))).join('')
+      const corps = a.k === 'match' ? bouton(['watchlist', { a:'match' }], 'nl', esc(a.x[0].t)) : a.k === 'soiree' ? bouton(nvJour(a.at) === 'aujourd’hui' && ['index', { a:'boite' }], 'nl', esc(a.x.map(x => x.t).join(', '))) : a.k === 'resa' ? a.x.map(x => bouton(x.m && ['monde', { id:x.m }], 'nl', esc(x.t))).join('')
         : '<div class="nvg">' + a.x.map(x => bouton(x.i ? ['watchlist', a.k === 'cine' ? { cine:x.i } : { id:x.i }] : x.s && ['watchlist', { su:x.s }], 'nf', `<i>${/^\/[\w-]+\.(jpg|png)$/.test(x.p || '') ? `<img src="https://image.tmdb.org/t/p/w185${x.p}" alt="" loading="lazy">` : esc(String(x.t).charAt(0))}</i><b>${esc(x.t)}</b>${x.y ? `<small>${esc(x.y)}</small>` : ''}`)).join('') + '</div>';
       return sep + `<section${neuf ? ' class="neuf"' : ''}><h4><span>${esc(nvTitre(a))}</span><small>${esc(nvQuand(a.at))}</small></h4>${corps}</section>`; }).join('') || `<p class="vide">${NV ? 'Rien de nouveau pour l’instant.' : nvKo ? 'Impossible de lire les nouveautés : pas de réseau ?' : 'Un instant…'}</p>`; R._A = A; if (R._h !== H) { R._h = H; R.innerHTML = H; } }
   function annonces(){ if (!monte) return; let d = $('#nvd');
@@ -101,7 +101,7 @@ window.UI = (() => {
       d.addEventListener('close', () => nvNeuf.clear()); }
     if (d.open) return; nvDessin(); d.showModal(); d.querySelector('.res').scrollTop = 0; nvVues(); nouvelles(true); }
   /* arrivée par une notification du téléphone (sw.js laisse un mot dans le cache) : la liste entière s'ouvre toute seule */
-  async function depuisNotif(){ try { const c = await caches.open('pandora-pages'), u = new URL('cloche', location.href).href, r = await c.match(u); if (!r) return; await c.delete(u); if (Date.now() - +await r.text() > 60000) return; for (let n = 0; !sb() && n < 60; n++) await new Promise(ok => setTimeout(ok, 100)); await nouvelles(true); annonces(); } catch (e) {} }
+  async function depuisNotif(){ try { const c = await caches.open('pandora-pages'), u = new URL('cloche', location.href).href, r = await c.match(u); if (!r) return; await c.delete(u); const [t, k] = (await r.text()).split(' '); if (!(Date.now() - t < 60000)) return; if (k === 'match') return aller('watchlist', { a:'match' }); for (let n = 0; !sb() && n < 60; n++) await new Promise(ok => setTimeout(ok, 100)); await nouvelles(true); annonces(); } catch (e) {} }
   if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'news') nouvelles(true); });
 
   /* ---------- lieux : photo libre (Wikimedia Commons) et site officiel, dans la ligne « lieux » réservée aux membres ---------- */
