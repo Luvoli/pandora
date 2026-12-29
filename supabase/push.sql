@@ -57,14 +57,14 @@ create or replace function private.push_year(d jsonb) returns text language sql 
     else coalesce(substring(d->>'y' from '^\d{4}'), substring(d->>'d' from '^\d{4}')) end $$;
 create or replace function private.push_name(d jsonb) returns text language sql immutable set search_path to '' as $$
   select (d->>'t')||coalesce(' ('||private.push_year(d)||')', '') $$;
--- jamais la nuit : entre 23 h et 8 h, l'envoi attend 8 h
+-- ce qui est automatique ne part jamais la nuit : entre 23 h et 8 h, l'envoi attend 8 h ; un ajout de l'autre part tout de suite
 create or replace function private.push_due(t timestamptz default now()) returns timestamptz language sql stable set search_path to '' as $$
   select case when h >= 23 then (date_trunc('day', l) + interval '32 hours') at time zone 'Europe/Paris'
               when h < 8 then (date_trunc('day', l) + interval '8 hours') at time zone 'Europe/Paris' else t end
   from (select t at time zone 'Europe/Paris' l, extract(hour from t at time zone 'Europe/Paris') h) x $$;
 create or replace function private.push_put(p_who text, p_kind text, p_title text, t text[]) returns void language sql security definer set search_path to '' as $$
   insert into private.push_queue(who, kind, title, body, url, tag, at)
-  select p_who, p_kind, p_title, left(private.push_list(t), 300), './watchlist.html', p_kind||'-'||to_char(now(), 'YYYYMMDDHH24MI'), private.push_due() where cardinality(t) > 0 $$;
+  select p_who, p_kind, p_title, left(private.push_list(t), 300), './watchlist.html', p_kind||'-'||to_char(now(), 'YYYYMMDDHH24MI'), case when p_kind = 'ajout' then now() else private.push_due() end where cardinality(t) > 0 $$;
 
 /* ---------- ce qui déclenche ---------- */
 create or replace function private.push_on_item() returns trigger language plpgsql security definer set search_path to '' as $$

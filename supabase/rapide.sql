@@ -17,13 +17,13 @@ begin
   delete from private.push_subs where who = me and endpoint not in (select endpoint from private.push_subs where who = me order by at desc limit 6);
 end $$;
 
--- 3. soirée proposée ou acceptée : part tout de suite, jamais la nuit (elle ne servirait plus à rien le lendemain)
+-- 3. soirée proposée ou acceptée : part tout de suite, à toute heure
 create or replace function private.push_on_soiree() returns trigger language plpgsql security definer set search_path to '' as $$
 declare me text; o text; nom text; t text[]; r text := coalesce(new.state->>'r', ''); neuf boolean := tg_op = 'INSERT';
 begin
   begin
     me := private.widget_who();
-    if me is null or private.push_due() > now() then return null; end if;
+    if me is null then return null; end if;
     if not neuf then neuf := old.state->>'at' is distinct from new.state->>'at'; end if;
     o := case me when 'w' then 's' else 'w' end;
     select coalesce(nullif(state->>me, ''), 'L’autre') into nom from public.lists where id = 'config';

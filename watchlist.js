@@ -256,11 +256,8 @@ const FOLDED=new Set();
 function monthLabel(iso){ if(iso.length===4) return iso+' · mois à préciser'; const [y,m]=iso.split('-').map(Number); const t=new Date(y,m-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'}); return t.charAt(0).toUpperCase()+t.slice(1); }
 /* les quatre listes du ciné, sous la même forme : a = ce que le toucher ouvre, p affiche, t titre, b = [couleur, quand], s = où */
 const LISTES={salle:'En salle',rec:'Récents',up:'Bientôt',suites:'Suites'};
-/* dernier jour du programme déjà publié : celui où passent encore plusieurs films, pas une séance unique annoncée plus loin */
-function finProg(L){ const N={}; L.flat().forEach(d=>N[d]=(N[d]||0)+1); const m=Math.max(0,...Object.values(N)); return Object.keys(N).filter(d=>N[d]>=Math.max(Math.min(2,m),m/4)).sort().pop()||''; }
 function fiches(k){ const t=today();
-  if(k==='salle'){ const L=enSalle(), fin=finProg(L.map(x=>x.j)); // « et + » : la suite n'est pas encore annoncée
-    return L.map(({f,o,j})=>({a:'data-cine="'+esc(f.id)+'"',p:o.p,t:o.t,b:[f.k?'seance':'sans',jourLab(j[0])],s:j.length+(j.length>1?' jours':' jour')+((j.length>1||o.c==='cine')&&j.includes(fin)?' et +':'')})); }
+  if(k==='salle') return enSalle().map(({f,o,j})=>({a:'data-cine="'+esc(f.id)+'"',p:o.p,t:o.t,b:[f.k?'seance':'sans',jourLab(j[0])],s:j.length+(j.length>1?' jours':' jour')}));
   if(k==='rec') return recents().map(([id,o])=>{ const n=Math.round((new Date(t)-new Date(o.d))/864e5); return {a:'data-goto="'+esc(id)+'"',p:o.p,t:o.t,b:['new',n===0?'aujourd’hui':n===1?'hier':'il y a '+n+' j'],s:o.c==='cine'?'au ciné':'en streaming'}; });
   if(k==='suites') return suites().map(p=>{ const di=p.date?dinfo(p.date):null, y=(p.date||'').slice(0,4), pr=di&&p.date<=t; return {a:'data-suite="'+esc(suKey(p))+'"',su:suKey(p),p:p.poster,t:p.title,b:[pr?'dj':'su',pr?'déjà sorti':di?di.day+' '+di.mon+(y!==t.slice(0,4)?' '+y:''):'sans date'],s:''}; });
   const cle=o=>!o.d?'9999':o.d.length===4?o.d+'-13':o.d;

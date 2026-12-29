@@ -653,18 +653,16 @@ function quand(s) {
   if (n < 0 && n >= -30) return "il y a " + -n + " j";
   return j + " " + MOIS[m - 1] + (a !== t0.getFullYear() && Math.abs(n) > 300 ? " " + a : "");
 }
-// jours où il reste une séance, comme sur le site : « 5 jours », « 7 jours et + » si la suite n'est pas encore annoncée
+// jours où il reste une séance, comme sur le site
 const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 function enSalle(films) {
   const ici = iso(t0), h = String(t0.getHours()).padStart(2, "0") + ":" + String(t0.getMinutes()).padStart(2, "0");
   const L = films.map((f, i) => ({ ...f, i, j: (f.j || []).filter(x => x[0] > ici || (x[0] === ici && x[1] > h)).map(x => x[0]) })).filter(f => f.j.length);
-  const N = {}; for (const f of L) for (const x of f.j) N[x] = (N[x] || 0) + 1;
-  const m = Math.max(0, ...Object.values(N)), fin = Object.keys(N).filter(x => N[x] >= Math.max(Math.min(2, m), m / 4)).sort().pop() || "";
   L.sort((a, b) => b.k - a.k || (a.c === "cine") - (b.c === "cine") || (a.j[0] < b.j[0] ? -1 : a.j[0] > b.j[0] ? 1 : a.i - b.i));
   return L.map(f => {
     const n = f.j.length, [a, m, j] = f.j[0].split("-").map(Number), q = jour(f.j[0]) - auj;
     return { ...f, l: [q === 0 ? "" : q === 1 ? "demain" : ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."][new Date(a, m - 1, j).getDay()] + " " + j,
-      n + (n > 1 ? " jours" : " jour") + ((n > 1 || f.c === "cine") && f.j.includes(fin) ? " et +" : ""), f.k ? C.or : C.encre] };
+      n + (n > 1 ? " jours" : " jour"), f.k ? C.or : C.encre] };
   });
 }
 const sortie = f => ({ ...f, l: [quand(f.d), f.c === "cine" ? "ciné" : "streaming", f.c === "cine" ? C.cine : C.stream] });
