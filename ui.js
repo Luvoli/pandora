@@ -89,11 +89,13 @@ window.UI = (() => {
   const nvQuand = t => nvJour(t) + ' à ' + new Date(t).toLocaleTimeString('fr-FR', { hour:'numeric', minute:'2-digit' }).replace(':', ' h ').replace(' h 00', ' h');
   /* « demain » ne veut plus rien dire le surlendemain : on écrit la date */
   const nvTitre = a => nvJour(a.at) === 'aujourd’hui' ? a.t : String(a.t).replace('demain', 'le ' + new Date(a.at + 864e5).toLocaleDateString('fr-FR', { day:'numeric', month:'long' }));
+  const nvIm = x => `<i>${/^\/[\w-]+\.(jpg|png)$/.test(x.p || '') ? `<img src="https://image.tmdb.org/t/p/w185${x.p}" alt="" loading="lazy">` : esc(String(x.t).charAt(0))}</i><b>${esc(x.t)}</b>`;
   function nvDessin(){ const d = $('#nvd'), R = d && d.querySelector('.res'); if (!R) return; const L = NV ? NV.l : []; L.forEach(a => { if (a.neuf) nvNeuf.add(a.id); });
     let vieux = false; const A = [], bouton = (o, cl, corps) => o ? (A.push(o), `<button type="button" class="${cl}" data-i="${A.length - 1}">${corps}</button>`) : `<span class="${cl}">${corps}</span>`;
     const H = L.map(a => { const neuf = nvNeuf.has(a.id), sep = !neuf && !vieux && nvNeuf.size ? '<h3>Avant</h3>' : ''; if (!neuf) vieux = true;
       const corps = a.k === 'match' ? bouton(['watchlist', { a:'match' }], 'nl', esc(a.x[0].t)) : a.k === 'soiree' ? bouton(nvJour(a.at) === 'aujourd’hui' && ['index', { a:'boite' }], 'nl', esc(a.x.map(x => x.t).join(', '))) : a.k === 'resa' ? a.x.map(x => bouton(x.m && ['monde', { id:x.m }], 'nl', esc(x.t))).join('')
-        : '<div class="nvg">' + a.x.map(x => bouton(x.i ? ['watchlist', a.k === 'cine' ? { cine:x.i } : { id:x.i }] : x.s && ['watchlist', { su:x.s }], 'nf', `<i>${/^\/[\w-]+\.(jpg|png)$/.test(x.p || '') ? `<img src="https://image.tmdb.org/t/p/w185${x.p}" alt="" loading="lazy">` : esc(String(x.t).charAt(0))}</i><b>${esc(x.t)}</b>${x.y ? `<small>${esc(x.y)}</small>` : ''}`)).join('') + '</div>';
+        : a.k === 'vu' ? '<div class="nvg">' + a.x.map(x => { const v = suivi({ ...x.v, t:x.t, c:x.c }), im = nvIm(x), i = x.i ? A.push(['watchlist', { id:x.i }]) - 1 : -1; return v ? `<a class="nf" href="${esc(v.u)}" target="_blank" rel="noopener noreferrer">${im}<small>${v.n} ↗</small></a>` : i < 0 ? `<span class="nf">${im}</span>` : `<button type="button" class="nf" data-i="${i}">${im}</button>`; }).join('') + '</div>'
+        : '<div class="nvg">' + a.x.map(x => bouton(x.i ? ['watchlist', a.k === 'cine' ? { cine:x.i } : { id:x.i }] : x.s && ['watchlist', { su:x.s }], 'nf', `${nvIm(x)}${x.y ? `<small>${esc(x.y)}</small>` : ''}`)).join('') + '</div>';
       return sep + `<section${neuf ? ' class="neuf"' : ''}><h4><span>${esc(nvTitre(a))}</span><small>${esc(nvQuand(a.at))}</small></h4>${corps}</section>`; }).join('') || `<p class="vide">${NV ? 'Rien de nouveau pour l’instant.' : nvKo ? 'Impossible de lire les nouveautés : pas de réseau ?' : 'Un instant…'}</p>`; R._A = A; if (R._h !== H) { R._h = H; R.innerHTML = H; } }
   function annonces(){ if (!monte) return; let d = $('#nvd');
     if (!d) { d = document.createElement('dialog'); d.id = 'nvd'; d.setAttribute('aria-label', 'Nouveautés'); d.innerHTML = '<div class="haut"><h2>Nouveautés</h2><button type="button" class="bt nu" data-x>Fermer</button></div><div class="res"></div>'; document.body.append(d);
@@ -111,6 +113,14 @@ window.UI = (() => {
   const credit = i => 'https://' + (/^en/.test(i) ? 'en.wikipedia' : 'commons.wikimedia') + '.org/wiki/File:' + i.replace(/^(en\/)?(thumb\/)?/, '').split('/')[2];
   /* lieu fermé du jour « du » au jour « au » (x.ko = [premier jour fermé, dernier jour fermé], vide = sans limite) : jamais proposé au hasard */
   const clos = (x, du, au) => { const k = x && x.ko; return Array.isArray(k) && (!k[0] || k[0] <= du) && (!k[1] || k[1] >= (au || du)); };
+
+  /* où noter un titre vu, avec l'adresse de sa fiche : AniList pour un animé (série ou film), Serializd pour les autres séries, Letterboxd pour les autres films.
+     o.al = numéro AniList (watchlist.js le cherche tout seul) ; à défaut, la recherche du site */
+  const anime = o => o.c === 'anime' || (o.lg === 'ja' && (o.ge || []).includes(16));
+  const suivi = o => { const q = encodeURIComponent(String(o.t || '').replace(/\s+[·–-]\s+Saisons?\s.*$/i, '')), m = /^([mt])(\d+)$/.exec(o.tm || ''), tv = m ? m[1] === 't' : /^a?serie$/.test(o.c);
+    if (anime(o)) return { n:'AniList', u:+o.al > 0 ? 'https://anilist.co/anime/' + +o.al + '/' : 'https://anilist.co/search/anime?search=' + q };
+    if (tv) return m ? { n:'Serializd', u:'https://www.serializd.com/show/' + (nrm(o.t).replace(/ /g, '-') || 'serie') + '-' + m[2] } : null;
+    return { n:'Letterboxd', u:m ? 'https://letterboxd.com/tmdb/' + m[2] + '/' : 'https://letterboxd.com/search/films/' + q + '/' }; };
 
   /* ordre des films en salle (Films, accueil ; même règle pour le widget, supabase/widget.sql) : carte UGC d'abord, puis ceux qui partent bientôt (dernier jour connu, puis le moins de jours),
      puis les anciens films avant les nouveautés, puis la prochaine séance. x = { k carte, j jours de séance triés, c catégorie } */
@@ -189,5 +199,5 @@ window.UI = (() => {
   addEventListener('load', () => { if (monte) { presence(); nouvelles(); } });
   /* fondu entre deux pages : si le navigateur y renonce, ce n'est pas une erreur */
   ['pageswap', 'pagereveal'].forEach(n => addEventListener(n, e => { const v = e.viewTransition; if (v) ['ready', 'finished', 'updateCallbackDone'].forEach(k => v[k] && v[k].catch(() => {})); }));
-  return { voix, son, chut, canal, ecouter, ico, monter, demonter, aller, pret, fait, moi, autre, esc, nrm, lieu, lieux, vue, credit, clos, salle, cocher };
+  return { voix, son, chut, canal, ecouter, ico, monter, demonter, aller, pret, fait, moi, autre, esc, nrm, lieu, lieux, vue, credit, clos, salle, anime, suivi, cocher };
 })();
