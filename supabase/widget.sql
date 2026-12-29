@@ -36,6 +36,10 @@ begin
   delete from private.widget_keys where who = me;
 end $$;
 
+-- ce qu'ouvre un widget qu'on touche : le raccourci « Pandora » de l'iPhone (webapp://… n'ouvre rien sous iOS 27.2). Changer cette ligne suffit, sans recopier le widget
+create or replace function private.widget_lien() returns text language sql immutable set search_path to '' as $$ select 'shortcuts://run-shortcut?name=Pandora' $$;
+revoke all on function private.widget_lien() from public, anon, authenticated;
+
 create or replace function public.widget_feed(k text) returns jsonb language plpgsql stable security definer set search_path to '' as $$
 declare me text; auj text := to_char(now() at time zone 'Europe/Paris', 'YYYY-MM-DD');
 begin
@@ -46,7 +50,7 @@ begin
       select i.data->>'t' t, i.data->>'d' d, i.data->>'c' c, i.data->>'p' p from public.items i
       where i.data->>'c' in ('cine','stream') and coalesce(i.data->>'v','') <> 'true' and i.data->>me = 'true'
         and i.data->>'d' ~ '^\d{4}-\d\d-\d\d$' and coalesce(i.data->>'de','0') in ('0','false'))
-    select jsonb_build_object(
+    select jsonb_build_object('u', private.widget_lien(),
       'bientot', (select coalesce(jsonb_agg(to_jsonb(a) order by a.d), '[]') from (select * from f where f.d > auj order by f.d limit 8) a),
       'sortis', (select coalesce(jsonb_agg(to_jsonb(b) order by b.d desc), '[]') from (select * from f where f.d <= auj order by f.d desc limit 8) b)));
 end $$;
@@ -58,7 +62,7 @@ begin
   if k is null or length(k) <> 64 then return null; end if;
   select x.who into me from private.widget_keys x where x.sorte = 'salle' and x.hash = encode(sha256(convert_to(k, 'UTF8')), 'hex');
   if me is null then return null; end if;
-  return (select jsonb_build_object('films', coalesce(jsonb_agg(jsonb_build_object('t', a.t, 'p', a.p, 'c', a.c, 'k', a.k, 'j', a.j) order by a.k desc, a.j->(-1)->>0, jsonb_array_length(a.j), (a.c = 'cine'), a.j->0->>0, a.r, a.t), '[]')) -- même ordre que UI.salle (ui.js)
+  return (select jsonb_build_object('u', private.widget_lien(), 'films', coalesce(jsonb_agg(jsonb_build_object('t', a.t, 'p', a.p, 'c', a.c, 'k', a.k, 'j', a.j) order by a.k desc, a.j->(-1)->>0, jsonb_array_length(a.j), (a.c = 'cine'), a.j->0->>0, a.r, a.t), '[]')) -- même ordre que UI.salle (ui.js)
     from (select i.data->>'t' t, i.data->>'p' p, i.data->>'c' c, case when f->>'k' = '1' then 1 else 0 end k,
         case when i.data->>'r' ~ '^-?[0-9.]+$' then (i.data->>'r')::numeric else 1e12 end r,
         (select jsonb_agg(jsonb_build_array(d.key, (select max(lpad(h, 5, '0')) from jsonb_array_elements(d.value) s, jsonb_array_elements_text(s->'h') h)) order by d.key)

@@ -596,12 +596,13 @@ dialog>#toast{top:calc(12px + env(safe-area-inset-top));bottom:auto!important} /
   <h2 id="widTitle">Widgets iPhone</h2>
   <ol>
     <li>Installe l’appli gratuite <a href="https://apps.apple.com/fr/app/scriptable/id1405459188" target="_blank" rel="noopener">Scriptable ↗</a></li>
-    <li>Prépare le widget que tu veux, puis copie-le.
+    <li>Dans l’appli <b>Raccourcis</b>, touche <b>+</b>, ajoute l’action <b>Ouvrir l’app</b>, choisis <b>Pandora</b>, et appelle ce raccourci <b>Pandora</b>.</li>
+    <li>Ici, prépare le widget que tu veux, puis copie-le.
       <div class="wch"><div><b>Sorties</b><small>Bientôt et Déjà sortis</small><button type="button" class="btn" data-wid="sorties">Préparer</button></div><div><b>En salle</b><small>Les films de la liste au cinéma</small><button type="button" class="btn" data-wid="salle">Préparer</button></div></div></li>
     <li>Dans Scriptable, touche <b>+</b> en haut à droite et colle. Touche le nom en haut pour l’appeler « Pandora Sorties » ou « Pandora En salle », puis <b>Done</b>.</li>
     <li>Sur l’écran d’accueil, appuie longtemps, puis <b>Modifier</b>, <b>Ajouter un widget</b>, <b>Scriptable</b>, et prends le format du milieu.</li>
     <li>Appuie longtemps sur ce widget, <b>Modifier le widget</b>, et choisis son nom à la ligne <b>Script</b>.</li>
-    <li>Touche le widget : il doit ouvrir l’app Pandora. S’il affiche une erreur, écris <b>safari</b> à la ligne <b>Parameter</b>, juste en dessous de Script.</li>
+    <li>Touche le widget : il ouvre Pandora grâce au raccourci. Sans raccourci, écris <b>safari</b> à la ligne <b>Parameter</b>, juste en dessous de Script : il ouvrira le site.</li>
     <li>Pour les empiler, appuie longtemps sur un widget et fais-le glisser sur l’autre. Ensuite, balaie vers le haut pour changer.</li>
   </ol>
   <p class="wnote">Chaque code contient sa propre clé, qui permet seulement de lire ce que son widget affiche. Ne les partage pas. Refaire un widget coupe l’ancien du même nom, pas l’autre.</p>
@@ -611,10 +612,12 @@ dialog>#toast{top:calc(12px + env(safe-area-inset-top));bottom:auto!important} /
 const URL_ = "__URL__", APP = "__APP__", CLE = "__CLE__";
 // « sorties » = Bientôt et Déjà sortis ; « salle » = les films de la liste qui passent au cinéma
 const SALLE = "__SORTE__" === "salle";
-// Toucher le widget ouvre l'app Pandora de l'écran d'accueil (iOS 26).
-// Si ça ne marche pas : Modifier le widget, ligne « Parameter », écrire safari.
+// Toucher le widget lance le raccourci « Pandora » (appli Raccourcis), qui ouvre l'app de l'écran d'accueil.
+// Sans raccourci : Modifier le widget, ligne « Parameter », écrire safari.
 const SAFARI = /safari/i.test(String(args.widgetParameter || ""));
-const SITE = SAFARI ? "https://luvoli.github.io/pandora/watchlist.html" : "webapp://luvoli.github.io/pandora/";
+const SITE = "https://luvoli.github.io/pandora/watchlist.html", RACCOURCI = "shortcuts://run-shortcut?name=Pandora";
+// la base peut changer ce lien (rien à recopier), mais seulement vers Pandora ou un raccourci
+const lien = d => SAFARI ? SITE : /^(shortcuts:\/\/run-shortcut\?name=[\w%-]{1,40}|(webapp|https):\/\/luvoli\.github\.io\/pandora\/[\w.-]*)$/.test(String(d.u || "")) ? d.u : RACCOURCI;
 const C = { fond: ["#241014", "#141210"], encre: "#efe8dc", gris: "#a59b8e", cine: "#ff5b72", stream: "#8f9bff", or: "#f2c46d" };
 const fm = FileManager.local(), dossier = fm.cacheDirectory(), cache = fm.joinPath(dossier, SALLE ? "pandora-widget-salle.json" : "pandora-widget.json");
 
@@ -694,9 +697,9 @@ async function colonne(ou, titre, films, nb, large, vide, ph) {
 async function construire(taille) {
   const w = new ListWidget(), g = new LinearGradient();
   g.colors = C.fond.map(x => new Color(x)); g.locations = [0, 1]; w.backgroundGradient = g;
-  w.setPadding(12, 14, 12, 14); w.url = SITE;
+  w.setPadding(12, 14, 12, 14);
   w.refreshAfterDate = new Date(Date.now() + (SALLE ? 1 : 3) * 36e5);
-  const d = await charger();
+  const d = await charger(); w.url = lien(d);
   if (d.erreur) { texte(w, "Pandora", 15, C.encre, true); w.addSpacer(4); texte(w, d.erreur, 12, C.gris).lineLimit = 3; return w; }
   const e = Device.screenSize(), lp = Math.min(e.width, e.height);
   const total = lp >= 428 ? 364 : lp >= 402 ? 349 : lp >= 390 ? 338 : 321, nb = taille === "large" ? 7 : 3;
