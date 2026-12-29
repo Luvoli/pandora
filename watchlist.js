@@ -270,8 +270,8 @@ function bandeHtml(k){ return `<div class="stripw"><button class="sarr l" data-s
     :`<button class="sc${k==='up'?'':' sm'}" ${x.a}>${affi(x)}<span class="cd ${x.b[0]}">${esc(x.b[1])}</span><b>${esc(x.t)}</b><small>${esc(x.s)}</small></button>`).join('')+`</div></div>`; }
 
 /* ---------- en salle : séances des films de la liste (relevées une fois par semaine, rangées dans lists « seances ») ---------- */
-let SEANCES=null;
-async function loadSeances(){ const {data,error}=await sb.from('lists').select('state').eq('id','seances').maybeSingle(); if(error||!data||!data.state||!Array.isArray(data.state.films)) return; SEANCES=data.state; LOC.set('seances',SEANCES); render(); }
+let SEANCES=null, seLu=false; // seLu : le relevé de la base a été demandé (sinon, c'est peut-être encore la copie de l'appareil)
+async function loadSeances(){ const {data,error}=await sb.from('lists').select('state').eq('id','seances').maybeSingle(); seLu=true; if(error||!data||!data.state||!Array.isArray(data.state.films)) return; SEANCES=data.state; LOC.set('seances',SEANCES); render(); }
 const hhmm=()=>{ const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
 const hPad=h=>String(h).padStart(5,'0');
 // jours où il reste au moins une séance
@@ -281,12 +281,12 @@ function jourLab(d,long){ const n=Math.round((new Date(d+'T12:00')-new Date(toda
 function enSalle(){ if(!SEANCES) return [];
   return SEANCES.films.map(f=>({f,o:items.get(f.id),j:joursDe(f)})).filter(x=>x.o&&!x.o.v&&whoOk(x.o)&&x.j.length)
     .sort((a,b)=>(b.f.k-a.f.k)||((a.o.c==='cine')-(b.o.c==='cine'))||(a.j[0]<b.j[0]?-1:a.j[0]>b.j[0]?1:0)||cmp([a.f.id,a.o],[b.f.id,b.o])); }
-function openCine(id){ const x=enSalle().find(y=>y.f.id===id); if(!x) return; const {f,o,j}=x, t=today(), now=hhmm();
+function openCine(id){ const f=SEANCES&&SEANCES.films.find(y=>y.id===id), o=f&&items.get(id), j=f?joursDe(f):[], t=today(), now=hhmm(); if(!o||!j.length) return false;
   const url=/^https:\/\/www\.offi\.fr\/cinema\/[a-z0-9\/-]+\.html$/.test(f.u||'')?f.u:'', maj=new Date(SEANCES.at).toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
   $('#cineBody').innerHTML=`<div class="cihead">${o.p?`<img src="https://image.tmdb.org/t/p/w185${esc(o.p)}" alt="">`:''}<div><h3>${esc(o.t)}</h3><p>${esc([o.i,o.y].filter(Boolean).join(' · '))}</p><span class="cicard${f.k?'':' no'}">${f.k?'Carte UGC acceptée':'Pas avec la carte UGC'}</span></div></div>`
     +j.map(d=>`<div class="ciday">${esc(jourLab(d,1).replace(/^./,c=>c.toUpperCase()))}</div>`+f.j[d].filter(s=>d>t||s.h.some(h=>hPad(h)>now)).map(s=>`<div class="cirow"><div><b>${esc(s.n)}</b><small>${esc([s.l,s.v].filter(Boolean).join(' · '))}</small></div><div class="hs">${s.h.map(h=>d===t&&hPad(h)<=now?`<i>${esc(h)}</i>`:esc(h)).join(' · ')}</div></div>`).join('')).join('')
     +`<div class="cifoot">${url?`<a href="${esc(url)}" target="_blank" rel="noopener">Toutes les salles ↗</a>`:'<span></span>'}<button type="button" class="btn primary" id="ciClose">Fermer</button></div><p style="color:var(--dim);font-size:12px;margin:12px 0 0">Relevé le ${esc(maj)}. Vérifie l’horaire avant de partir.</p>`;
-  $('#cineDlg').showModal(); $('#cineBody').scrollTop=0; }
+  $('#cineDlg').showModal(); $('#cineBody').scrollTop=0; return true; }
 $('#cineDlg').addEventListener('click',e=>{ if(e.target===$('#cineDlg')||e.target.closest('#ciClose')) $('#cineDlg').close(); });
 
 /* sorties récentes : déjà sorties mais encore dans À venir (1 mois pour le ciné, 2 semaines pour le streaming) */
@@ -1257,6 +1257,7 @@ document.addEventListener('click',e=>{ const r=e.target.closest('[data-recap]');
 $('#recapDlg').addEventListener('click',e=>{ const d=$('#recapDlg'); if(e.target===d||e.target.closest('#rClose')){ d.close(); return; } const y=e.target.closest('[data-ry]'); if(y) openRecap(y.dataset.ry); });
 UI.pret(g=>{ let n=0; const go=()=>{ if(g.su){ const p=SUITES.L.find(x=>suKey(x)===g.su); if(p&&items.size&&suites().includes(p)) openSuite(g.su); else if(mode!=='db'&&n++<80) setTimeout(go,100); // déjà ajoutée ou refusée : sa fiche, sinon celle du titre d'origine
     else if(p){ const h=[...items].filter(([,o])=>suDe(o,p)).map(x=>x[0])[0]||p.b; if(items.has(h)) openFiche(h); } return; }
+  if(g.cine){ if(openCine(g.cine)) return; if((mode!=='db'||!seLu)&&n++<80) setTimeout(go,100); else if(items.has(g.cine)) openFiche(g.cine); return; } // de retour au ciné : ses séances ; plus à l'affiche : sa fiche
   if(g.id){ if(items.has(g.id)) openFiche(g.id); else if(mode!=='db'&&n++<80) setTimeout(go,100); return; }
   if(g.a==='nuit'){ if(items.size) openNight(); else if(n++<80) setTimeout(go,100); return; }
   if(g.n){ if(mode!=='db'&&n++<80){ setTimeout(go,100); return; } if(blocked()) return; openEdit(null); const i=$('#fT'); i.value=g.n; i.dispatchEvent(new Event('input',{bubbles:true})); } }; go(); });

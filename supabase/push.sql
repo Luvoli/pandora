@@ -48,11 +48,6 @@ begin
 end $$;
 
 /* ---------- envoi (réservé au serveur) ---------- */
-create or replace function public.push_take() returns jsonb language sql security definer set search_path to '' as $$
-  with q as (delete from private.push_queue where at <= now() returning *)
-  select coalesce(jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth, 'title', q.title, 'body', q.body, 'url', q.url, 'tag', q.tag)), '[]')
-  from q join private.push_subs s on case when q.endpoint is null then s.who = q.who and q.kind = any(s.kinds) else s.endpoint = q.endpoint end
-  where q.at > now() - interval '1 day' $$;
 create or replace function public.push_gone(e text) returns void language sql security definer set search_path to '' as $$ delete from private.push_subs where endpoint = e $$;
 
 /* ---------- textes ---------- */
@@ -86,16 +81,24 @@ begin
   return n;
 end $$;
 -- n = nombre de choses pas encore vues, h = numéro du plus récent, l = les annonces des 30 derniers jours ; ce qui a été supprimé de la liste depuis n'y est plus
+create or replace function private.news_de(me text) returns jsonb language sql stable security definer set search_path to '' as $$
+  with e as (select n.*, n.id > coalesce((select v.id from private.news_vu v where v.who = news_de.me), 0) neuf from private.news n where n.who = news_de.me and n.at > now() - interval '30 days' order by n.id desc limit 40),
+    l as (select e.id, e.kind, e.title, e.at, e.neuf, (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('t', coalesce(i.data->>'t', a->>'t'), 'i', i.id, 'y', private.push_year(i.data), 'c', i.data->>'c', 'p', coalesce(i.data->>'p', a->>'p'), 's', a->>'s', 'm', a->>'m')) order by o)
+        from jsonb_array_elements(e.x) with ordinality z(a, o) left join public.items i on i.id = a->>'i' where a->>'i' is null or i.id is not null) x from e)
+    select jsonb_build_object('n', coalesce(sum(case when kind = 'soiree' then 1 else jsonb_array_length(x) end) filter (where neuf), 0), 'h', coalesce(max(id), 0),
+      'l', coalesce(jsonb_agg(jsonb_build_object('id', id, 'k', kind, 't', title, 'at', (extract(epoch from at) * 1000)::bigint, 'neuf', neuf, 'x', x) order by id desc), '[]')) from l where x is not null $$;
 create or replace function public.nouvelles() returns jsonb language plpgsql stable security definer set search_path to '' as $$
 declare me text := private.widget_who();
 begin
   if me is null then raise exception 'non autorisé' using errcode = '42501'; end if;
-  return (with e as (select n.*, n.id > coalesce((select v.id from private.news_vu v where v.who = me), 0) neuf from private.news n where n.who = me and n.at > now() - interval '30 days' order by n.id desc limit 40),
-    l as (select e.id, e.kind, e.title, e.at, e.neuf, (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('t', coalesce(i.data->>'t', a->>'t'), 'i', i.id, 'y', private.push_year(i.data), 'c', i.data->>'c', 'p', coalesce(i.data->>'p', a->>'p'), 's', a->>'s', 'm', a->>'m')) order by o)
-        from jsonb_array_elements(e.x) with ordinality z(a, o) left join public.items i on i.id = a->>'i' where a->>'i' is null or i.id is not null) x from e)
-    select jsonb_build_object('n', coalesce(sum(case when kind = 'soiree' then 1 else jsonb_array_length(x) end) filter (where neuf), 0), 'h', coalesce(max(id), 0),
-      'l', coalesce(jsonb_agg(jsonb_build_object('id', id, 'k', kind, 't', title, 'at', (extract(epoch from at) * 1000)::bigint, 'neuf', neuf, 'x', x) order by id desc), '[]')) from l where x is not null);
+  return private.news_de(me);
 end $$;
+-- ce qui part maintenant ; n = le nombre à mettre sur l'icône
+create or replace function public.push_take() returns jsonb language sql security definer set search_path to '' as $$
+  with q as (delete from private.push_queue where at <= now() returning *)
+  select coalesce(jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth, 'title', q.title, 'body', q.body, 'url', q.url, 'tag', q.tag, 'n', private.news_de(s.who)->'n')), '[]')
+  from q join private.push_subs s on case when q.endpoint is null then s.who = q.who and q.kind = any(s.kinds) else s.endpoint = q.endpoint end
+  where q.at > now() - interval '1 day' $$;
 -- la cloche a été ouverte : tout est vu jusqu'à ce numéro ; un message pas encore envoyé pour une chose déjà vue ne part plus
 create or replace function public.nouvelles_vues(h bigint) returns void language plpgsql security definer set search_path to '' as $$
 declare me text := private.widget_who(); v bigint;
@@ -189,7 +192,7 @@ begin
   end if;
 end $$;
 
-revoke all on function private.push_list(text[]), private.push_year(jsonb), private.push_name(jsonb), private.push_due(timestamptz), private.push_noms(jsonb), private.news_dire(text), private.news_put(text,text,text,jsonb), private.push_put(text,text,text,jsonb), private.push_on_item(), private.push_neuve(jsonb), private.push_on_list(), private.push_prepare(timestamptz), private.push_tick() from public, anon, authenticated;
+revoke all on function private.push_list(text[]), private.push_year(jsonb), private.push_name(jsonb), private.push_due(timestamptz), private.push_noms(jsonb), private.news_dire(text), private.news_de(text), private.news_put(text,text,text,jsonb), private.push_put(text,text,text,jsonb), private.push_on_item(), private.push_neuve(jsonb), private.push_on_list(), private.push_prepare(timestamptz), private.push_tick() from public, anon, authenticated;
 revoke all on function public.push_save(text,text,text,text[]), public.push_mine(text), public.push_off(text), public.push_test(text), public.push_take(), public.push_gone(text), public.nouvelles(), public.nouvelles_vues(bigint) from public, anon, authenticated;
 grant execute on function public.push_save(text,text,text,text[]), public.push_mine(text), public.push_off(text), public.push_test(text), public.nouvelles(), public.nouvelles_vues(bigint) to authenticated;
 grant execute on function public.push_take(), public.push_gone(text) to service_role;

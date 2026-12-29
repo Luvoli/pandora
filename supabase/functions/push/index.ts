@@ -11,10 +11,10 @@ async function rpc(name: string, args: unknown = {}) {
   if (!r.ok) throw new Error(name + " " + r.status);
   const t = await r.text(); return t ? JSON.parse(t) : null;
 }
-type Msg = { endpoint: string; p256dh: string; auth: string; title: string; body: string; url: string; tag: string };
+type Msg = { endpoint: string; p256dh: string; auth: string; title: string; body: string; url: string; tag: string; n?: number };
 async function send(m: Msg) {
   if (!okHost(m.endpoint)) return rpc("push_gone", { e: m.endpoint });
-  const text = JSON.stringify({ title: m.title, body: m.body, url: m.url, tag: m.tag });
+  const text = JSON.stringify({ title: m.title, body: m.body, url: m.url, tag: m.tag, n: m.n });
   for (let n = 0; n < 3; n++) {
     let st = 0;
     try {

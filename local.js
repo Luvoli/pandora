@@ -10,7 +10,8 @@ window.LOC = (() => {
   const wipe = () => {
     try { Object.keys(localStorage).filter(k => k.startsWith(P)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
     try { if (window.caches) ['pandora-affiches', 'pandora-photos'].forEach(n => caches.delete(n).catch(() => {})); } catch (e) {}
-    /* déconnecté = plus de notifications sur cet appareil */
+    /* déconnecté = plus de nombre sur l'icône, plus de notifications sur cet appareil */
+    try { if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {}); } catch (e) {}
     try { if (window.PushManager) navigator.serviceWorker.getRegistration('./').then(r => r && r.pushManager.getSubscription()).then(s => s && s.unsubscribe()).catch(() => {}); } catch (e) {}
   };
   if (!uid()) { wipe();

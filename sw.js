@@ -25,9 +25,10 @@ self.addEventListener('activate', e => e.waitUntil((async () => { await caches.d
 
 /* notifications : seulement vers les pages du site */
 self.addEventListener('push', e => { let d = {}; try { d = e.data.json(); } catch (x) {}
+  const icone = async () => { try { if (Number.isInteger(d.n) && d.n >= 0) await navigator.setAppBadge(d.n); } catch (x) {} }; // le nombre sur l'icône ; raté, le message s'affiche quand même
   const url = /^\.\/(watchlist\.html|paris\.html|monde\.html|table\.html)?$/.test(d.url || '') ? d.url : './';
-  e.waitUntil(self.registration.showNotification(String(d.title || 'Pandora'), { body: String(d.body || ''), tag: String(d.tag || 'pandora'), icon: 'icon-192.png', data: { url } })
-    .then(() => self.clients.matchAll({ type: 'window' })).then(L => L.forEach(c => c.postMessage('news')))); });
+  e.waitUntil(Promise.all([icone(), self.registration.showNotification(String(d.title || 'Pandora'), { body: String(d.body || ''), tag: String(d.tag || 'pandora'), icon: 'icon-192.png', data: { url } })
+    .then(() => self.clients.matchAll({ type: 'window' })).then(L => L.forEach(c => c.postMessage('news')))])); });
 /* la toucher ouvre la page avec la cloche déjà ouverte (le mot « cloche » est lu puis effacé par ui.js), sauf une soirée : la boîte est sur l'accueil */
 self.addEventListener('notificationclick', e => { e.notification.close(); const to = key(e.notification.data.url), liste = /^(cine|ajout|suite|demain|resa)/.test(e.notification.tag);
   e.waitUntil((liste ? caches.open(PAGES).then(c => c.put(key('cloche'), new Response(String(Date.now())))).catch(() => {}) : Promise.resolve()).then(() => self.clients.matchAll({ type: 'window' })).then(async L => { const c = L[0];
