@@ -271,7 +271,8 @@ function bandeHtml(k){ return `<div class="stripw"><button class="sarr l" data-s
 
 /* ---------- en salle : séances des films de la liste (relevées une fois par semaine, rangées dans lists « seances ») ---------- */
 let SEANCES=null, seLu=false; // seLu : le relevé de la base a été demandé (sinon, c'est peut-être encore la copie de l'appareil)
-async function loadSeances(){ const {data,error}=await sb.from('lists').select('state').eq('id','seances').maybeSingle(); seLu=true; if(error||!data||!data.state||!Array.isArray(data.state.films)) return; SEANCES=data.state; LOC.set('seances',SEANCES); render(); }
+async function loadSeances(){ const {data,error}=await sb.from('lists').select('state').eq('id','seances').maybeSingle(); seLu=true; if(error||!data||!data.state||!Array.isArray(data.state.films)) return; SEANCES=data.state; LOC.set('seances',SEANCES); render();
+  const d=$('#ficheDlg'); if(d.open&&auCine().has(d.dataset.id)&&!d.querySelector('[data-f=cine]')) openFiche(d.dataset.id); }
 const hhmm=()=>{ const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
 const hPad=h=>String(h).padStart(5,'0');
 // jours où il reste au moins une séance
@@ -281,6 +282,9 @@ function jourLab(d,long){ const n=Math.round((new Date(d+'T12:00')-new Date(toda
 function enSalle(){ if(!SEANCES) return [];
   return SEANCES.films.map(f=>({f,o:items.get(f.id),j:joursDe(f)})).filter(x=>x.o&&!x.o.v&&whoOk(x.o)&&x.j.length)
     .sort((a,b)=>(b.f.k-a.f.k)||((a.o.c==='cine')-(b.o.c==='cine'))||(a.j[0]<b.j[0]?-1:a.j[0]>b.j[0]?1:0)||cmp([a.f.id,a.o],[b.f.id,b.o])); }
+/* films de la liste qui passent en ce moment : id → {ugc, j: jours où il reste une séance} ; pastille sur l'affiche, dans la liste et sur la fiche */
+const auCine=()=>new Map(!SEANCES?[]:SEANCES.films.map(f=>[f.id,{ugc:!!f.k,j:joursDe(f)}]).filter(([id,x])=>x.j.length&&items.has(id)&&!items.get(id).v));
+function cineMot(x){ const n=Math.round((new Date(x.j[0]+'T12:00')-new Date(today()+'T12:00'))/864e5); return n<2?'En ce moment au ciné':'Au ciné '+jourLab(x.j[0],1); }
 function openCine(id){ const f=SEANCES&&SEANCES.films.find(y=>y.id===id), o=f&&items.get(id), j=f?joursDe(f):[], t=today(), now=hhmm(); if(!o||!j.length) return false;
   const url=/^https:\/\/www\.offi\.fr\/cinema\/[a-z0-9\/-]+\.html$/.test(f.u||'')?f.u:'', maj=new Date(SEANCES.at).toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
   $('#cineBody').innerHTML=`<div class="cihead">${o.p?`<img src="https://image.tmdb.org/t/p/w185${esc(o.p)}" alt="">`:''}<div><h3>${esc(o.t)}</h3><p>${esc([o.i,o.y].filter(Boolean).join(' · '))}</p><span class="cicard${f.k?'':' no'}">${f.k?'Carte UGC acceptée':'Pas avec la carte UGC'}</span></div></div>`
@@ -322,7 +326,7 @@ function render(){ pellicule();
   const sk=d=>!d?'9999':d.length===4?d+'-13':d; const upCmp=(a,b)=>{ const x=sk(a[1].d), y=sk(b[1].d); return x<y?-1:x>y?1:cmp(a,b); };
   rows.sort((a,b)=> isUp ? upCmp(a,b) : st.cat==='all' ? (CATORDER.indexOf(a[1].c)-CATORDER.indexOf(b[1].c))||(UP(a[1].c)?upCmp(a,b):cmp(a,b)) : cmp(a,b));
   if(st.status==='seen') rows.sort((a,b)=>(b[1].vt||0)-(a[1].vt||0)||cmp(a,b));
-  let html='', last=null;
+  let html='', last=null; const SAL=auCine();
   const gkey=o=> isUp ? 'm:'+(o.d?(o.d.length===4?o.d+'-zz':o.d.slice(0,7)):'zz') : (UP(o.c)?'up':o.c);
   const gcnt={}; if(st.cat==='all'||(isUp&&st.status==='todo')) rows.forEach(([,o])=>{ const k=gkey(o); gcnt[k]=(gcnt[k]||0)+1; });
   const ghead=(k,label)=>{ const f=FOLDED.has(k); return `<div class="grp${f?' folded':''}" data-fold="${k}"><button class="fold" aria-expanded="${!f}" aria-label="${f?'Déplier':'Replier'} ${esc(label)}">▾</button><span class="gl">${esc(label)}</span><span class="gn">${gcnt[k]||0}</span></div>`; };
@@ -335,20 +339,20 @@ function render(){ pellicule();
     if(isUp&&st.status==='todo'){ gk=gkey(o); if(gk!==last){ html+=ghead(gk,o.d?monthLabel(o.d.length===4?o.d:o.d.slice(0,7)):'Date à venir'); last=gk; } }
     else if(st.cat==='all'&&!isUp){ gk=gkey(o); if(gk!==last){ html+=ghead(gk,gk==='up'?'À venir':CATL[o.c]); last=gk; } }
     if(gk&&FOLDED.has(gk)) return;
-    let rkHtml, meta=[];
+    let rkHtml, meta=[]; const sa=SAL.get(id), cin=sa?`<button type="button" class="bdg salle${sa.ugc?'':' sans'}" data-cine="${esc(id)}" aria-label="${esc(cineMot(sa)+', voir les séances : '+o.t)}">Au ciné</button>`:''; if(cin) meta.push(cin);
     if(o.v) rkHtml=`<div class="rk check">✓</div>`;
     else if(UP(o.c)&&o.d){ const di=dinfo(o.d); rkHtml=`<div class="rk date">${di.day}<small>${di.mon}</small></div>`;
-      meta.push(`<span class="bdg ${o.c}">${o.c==='cine'?'Ciné':'Streaming'}</span>`);
+      if(!cin||o.c!=='cine') meta.push(`<span class="bdg ${o.c}">${o.c==='cine'?'Ciné':'Streaming'}</span>`);
       if(di.out){ const ld=dinfo(leaveDate(o)); meta.push(`<span class="out">${di.rel==='aujourd’hui'?'Sort aujourd’hui':'Sorti'}</span> · passe dans ${/^t/.test(o.tm)?'les séries':'les films'} le ${ld.day} ${ld.mon}`); }
       else meta.push(`<span class="soon">${di.full} · ${di.rel}${o.de?' · date estimée':''}</span>`); }
-    else if(UP(o.c)){ rkHtml=`<div class="rk date">?</div>`; meta.push(`<span class="bdg ${o.c}">${o.c==='cine'?'Ciné':'Streaming'}</span>`); }
+    else if(UP(o.c)){ rkHtml=`<div class="rk date">?</div>`; if(!cin||o.c!=='cine') meta.push(`<span class="bdg ${o.c}">${o.c==='cine'?'Ciné':'Streaming'}</span>`); }
     else { const r=rk.get(id)||''; rkHtml=`<div class="rk${r&&r<=3?' podium':''}" data-pos="${r}">${r}</div>`; }
     if(o.g) meta.push(`<span class="saga">saga ${esc(o.g)}</span>`);
     const yi=[(UP(o.c)&&o.d)?'':o.y,o.i].filter(Boolean).map(esc).join(' · '); if(yi) meta.push(`<span class="yi">${yi}</span>`);
     if(o.n) meta.push(esc(o.n));
     if(!o.w||!o.s) meta.push('Seulement '+esc(o.w?(NAMES.w||'W'):(NAMES.s||'S')));
     if(mur){ const di=!o.v&&UP(o.c)&&o.d?dinfo(o.d):null, no=!o.v&&UP(o.c)&&o.d&&!approx(o.d)&&o.d>today();
-      html+=`<div class="row${o.v?' seen':''}${lastMoved===id?' moved':''}" data-id="${esc(id)}"><button type="button" class="aff" aria-label="${esc(o.t)}">${o.p?`<img src="https://image.tmdb.org/t/p/w342${esc(o.p)}" alt="" loading="lazy">`:`<span class="ph">${esc((o.t||'?').charAt(0))}</span>`}<b>${esc(o.t)}</b><small>${di?(di.out?'Sorti':esc(di.rel)):esc([o.se?'Saison '+o.se:'',yearNum(o)||''].filter(Boolean).join(' · '))}${!o.w||!o.s?' · '+esc(o.w?(NAMES.w||'W'):(NAMES.s||'S')):''}</small></button>${no?'':`<button class="seen-btn" data-seen aria-label="${o.v?'Remettre à voir':'Marquer comme vu'} : ${esc(o.t)}">✓</button>`}</div>`; return; }
+      html+=`<div class="row${o.v?' seen':''}${lastMoved===id?' moved':''}" data-id="${esc(id)}"><button type="button" class="aff" aria-label="${esc(o.t)}">${o.p?`<img src="https://image.tmdb.org/t/p/w342${esc(o.p)}" alt="" loading="lazy">`:`<span class="ph">${esc((o.t||'?').charAt(0))}</span>`}${sa?`<span class="cd${sa.ugc?'':' sans'}">Au ciné</span>`:''}<b>${esc(o.t)}</b><small>${di?(di.out?'Sorti':esc(di.rel)):esc([o.se?'Saison '+o.se:'',yearNum(o)||''].filter(Boolean).join(' · '))}${!o.w||!o.s?' · '+esc(o.w?(NAMES.w||'W'):(NAMES.s||'S')):''}</small></button>${no?'':`<button class="seen-btn" data-seen aria-label="${o.v?'Remettre à voir':'Marquer comme vu'} : ${esc(o.t)}">✓</button>`}</div>`; return; }
     const r=rk.get(id), n=nbc[o.c]||0;
     html+=`<div class="row${o.v?' seen':''}${lastMoved===id?' moved':''}" data-id="${esc(id)}">
       ${rkHtml}
@@ -413,14 +417,14 @@ $('#list').onclick=e=>{
 };
 
 /* fiche d'un titre, ouverte depuis les affiches */
-function openFiche(id){ const o=items.get(id); if(!o) return; const d=$('#ficheDlg'), r=rankMap().get(id), up=UP(o.c), no=!o.v&&up&&o.d&&!approx(o.d)&&o.d>today();
+function openFiche(id){ const o=items.get(id); if(!o) return; const d=$('#ficheDlg'), r=rankMap().get(id), up=UP(o.c), no=!o.v&&up&&o.d&&!approx(o.d)&&o.d>today(), sa=auCine().get(id);
   const L=[CAT1[o.c]+(o.se?' · saison '+o.se:'')+(yearNum(o)?' · '+yearNum(o):''),o.i,o.g?'Saga '+o.g:'',up&&o.d?dinfo(o.d).full+(o.de?' (date estimée)':''):'',!o.v&&!up&&r?'N° '+r+' de la liste':'',o.n].filter(Boolean);
-  $('#ficheBody').innerHTML=`<div class="fi">${o.p?`<img src="https://image.tmdb.org/t/p/w342${esc(o.p)}" alt="">`:''}<div><h2 id="ficheT">${esc(o.t)}</h2>${L.map(x=>`<p>${esc(x)}</p>`).join('')}<div class="who">${['s','w'].map(k=>`<button type="button" class="${o[k]?'on':''}" data-p="${k}" aria-pressed="${!!o[k]}" aria-label="${esc(NAMES[k]||k.toUpperCase())}">${k.toUpperCase()}</button>`).join('')}</div></div></div>
+  $('#ficheBody').innerHTML=`<div class="fi">${o.p?`<img src="https://image.tmdb.org/t/p/w342${esc(o.p)}" alt="">`:''}<div><h2 id="ficheT">${esc(o.t)}</h2>${L.map(x=>`<p>${esc(x)}</p>`).join('')}${sa?`<button type="button" class="cib${sa.ugc?'':' sans'}" data-f="cine">${esc(cineMot(sa))}${chev(1)}</button>`:''}<div class="who">${['s','w'].map(k=>`<button type="button" class="${o[k]?'on':''}" data-p="${k}" aria-pressed="${!!o[k]}" aria-label="${esc(NAMES[k]||k.toUpperCase())}">${k.toUpperCase()}</button>`).join('')}</div></div></div>
     <div class="fa">${no?'':`<button type="button" class="btn primary" data-f="seen">${o.v?'Remettre à voir':'On l’a vu'}</button>`}${o.tm?'<button type="button" class="btn" data-f="tr">Bande-annonce</button>':''}<button type="button" class="btn" data-f="menu">Options</button><button type="button" class="btn link" data-f="x">Fermer</button></div>`;
   d.dataset.id=id; if(!d.open) d.showModal(); }
 $('#ficheDlg').addEventListener('click',e=>{ const d=$('#ficheDlg'), id=d.dataset.id, o=items.get(id), p=e.target.closest('[data-p]'), f=e.target.closest('[data-f]'); if(!o){ d.close(); return; }
   if(p){ const k=p.dataset.p; if(o[k]&&!o[k==='w'?'s':'w']){ toast('Il faut au moins une personne'); return; } patch(id,{[k]:!o[k]}); openFiche(id); return; }
-  if(!f) return; d.close(); if(f.dataset.f==='seen') toggleSeen(id); else if(f.dataset.f==='tr') openTrailer(id); else if(f.dataset.f==='menu') openMenu(id); });
+  if(!f) return; d.close(); if(f.dataset.f==='seen') toggleSeen(id); else if(f.dataset.f==='cine') openCine(id); else if(f.dataset.f==='tr') openTrailer(id); else if(f.dataset.f==='menu') openMenu(id); });
 /* menu */
 let menuId=null;
 function openMenu(id){
