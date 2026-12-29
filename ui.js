@@ -180,7 +180,8 @@ window.UI = (() => {
   /* clavier du téléphone ouvert : la barre du bas s'efface au lieu de monter sur la page */
   const saisie = () => { const a = document.activeElement; document.body.classList.toggle('saisie', !!a && (a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || (a.tagName === 'INPUT' && !/checkbox|radio|file|button/.test(a.type)))); };
   addEventListener('focusin', saisie); addEventListener('focusout', () => setTimeout(saisie, 60));
-  if (document.body) monter(); else document.addEventListener('DOMContentLoaded', monter);
+  /* la barre est posée dès que la page commence, avant tout le reste : elle ne disparaît jamais pendant un chargement */
+  if (document.body) monter(); else new MutationObserver((_, o) => { if (document.body) { o.disconnect(); monter(); } }).observe(document.documentElement, { childList:true });
   addEventListener('load', () => { if (monte) { presence(); nouvelles(); } });
   /* fondu entre deux pages : si le navigateur y renonce, ce n'est pas une erreur */
   ['pageswap', 'pagereveal'].forEach(n => addEventListener(n, e => { const v = e.viewTransition; if (v) ['ready', 'finished', 'updateCallbackDone'].forEach(k => v[k] && v[k].catch(() => {})); }));

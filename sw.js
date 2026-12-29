@@ -36,10 +36,11 @@ self.addEventListener('notificationclick', e => { e.notification.close(); const 
     return self.clients.openWindow(to); })); });
 
 const cors = r => new Request(r.url, { mode: 'cors', credentials: 'omit' });
+let mises = 0; // compter les affiches gardées coûte cher : seulement une fois de temps en temps
 async function keep(name, k, res, max) {
   if (!res.ok || res.redirected) return;
   const c = await caches.open(name); await c.put(k, res);
-  if (max) { const ks = await c.keys(); if (ks.length > max) await Promise.all(ks.slice(0, ks.length - max + 50).map(x => c.delete(x))); }
+  if (max && mises++ % 80 === 0) { const ks = await c.keys(); if (ks.length > max) await Promise.all(ks.slice(0, ks.length - max + 50).map(x => c.delete(x))); }
 }
 /* copie gardée d'abord ; refresh = on la renouvelle en arrière-plan */
 async function first(e, name, req, refresh, max) {
@@ -59,5 +60,5 @@ self.addEventListener('fetch', e => {
     } else if (r.mode !== 'navigate' && u.pathname.startsWith(BASE)) e.respondWith(first(e, PAGES, r, true));
   }
   /* « reload » : une affiche déjà vue sans cors est inutilisable dans le cache du navigateur ; en dernier recours, la demande d'origine */
-  else if (u.hostname === 'image.tmdb.org' || u.hostname === 'upload.wikimedia.org') e.respondWith(first(e, AFFICHES, new Request(r.url, { mode: 'cors', credentials: 'omit', cache: 'reload' }), false, 900).catch(() => fetch(r)));
+  else if (u.hostname === 'image.tmdb.org' || u.hostname === 'upload.wikimedia.org') e.respondWith(first(e, AFFICHES, new Request(r.url, { mode: 'cors', credentials: 'omit', cache: 'reload' }), false, 2400).catch(() => fetch(r)));
 });
