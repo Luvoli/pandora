@@ -19,7 +19,7 @@ end $$;
 
 -- 3. soirée proposée ou acceptée : part tout de suite, à toute heure
 create or replace function private.push_on_soiree() returns trigger language plpgsql security definer set search_path to '' as $$
-declare me text; o text; nom text; t text[]; r text := coalesce(new.state->>'r', ''); neuf boolean := tg_op = 'INSERT';
+declare me text; o text; nom text; t jsonb; v bigint := null; r text := coalesce(new.state->>'r', ''); neuf boolean := tg_op = 'INSERT';
 begin
   begin
     me := private.widget_who();
@@ -27,12 +27,16 @@ begin
     if not neuf then neuf := old.state->>'at' is distinct from new.state->>'at'; end if;
     o := case me when 'w' then 's' else 'w' end;
     select coalesce(nullif(state->>me, ''), 'L’autre') into nom from public.lists where id = 'config';
-    select array_agg(left(x->>'t', 80)) into t from jsonb_array_elements(new.state->'L') x where coalesce(x->>'t', '') <> '';
-    if neuf and new.state->>'by' = me and r = '' and cardinality(t) between 1 and 5 then
+    select jsonb_agg(jsonb_build_object('t', left(x->>'t', 80)) order by n) into t from jsonb_array_elements(new.state->'L') with ordinality z(x, n) where coalesce(x->>'t', '') <> '';
+    if neuf and new.state->>'by' = me and r = '' and jsonb_array_length(t) between 1 and 5 then
+      -- une nouvelle proposition remplace celle qu'il n'a pas encore vue
       delete from private.push_queue where kind = 'soiree' and who = o;
-      insert into private.push_queue(who, kind, title, body, url, tag) values (o, 'soiree', nom||' propose une soirée', left(private.push_list(t), 300), './', 'soiree');
+      delete from private.news where kind = 'soiree' and who = o and at > now() - interval '12 hours' and id > coalesce((select a.id from private.news_vu a where a.who = o), 0);
+      v := private.news_put(o, 'soiree', nom||' propose une soirée', t);
+      insert into private.push_queue(who, kind, title, body, url, tag, news) values (o, 'soiree', nom||' propose une soirée', left(private.push_list(private.push_noms(t)), 300), './', 'soiree', v);
     elsif not neuf and r = 'oui' and coalesce(old.state->>'r', '') <> 'oui' and new.state->>'by' = o then
-      insert into private.push_queue(who, kind, title, body, url, tag) values (o, 'soiree', nom||' est d’accord pour ce soir', left(private.push_list(t), 300), './', 'soiree');
+      v := private.news_put(o, 'soiree', nom||' est d’accord pour ce soir', t);
+      insert into private.push_queue(who, kind, title, body, url, tag, news) values (o, 'soiree', nom||' est d’accord pour ce soir', left(private.push_list(private.push_noms(t)), 300), './', 'soiree', v);
     else return null; end if;
     perform net.http_post(url := 'https://tyzbletpcxdcrzseffyn.supabase.co/functions/v1/push', body := '{}'::jsonb, timeout_milliseconds := 20000);
   exception when others then null; end; -- une notification ratée ne doit jamais empêcher d'enregistrer

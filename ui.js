@@ -6,6 +6,7 @@ window.UI = (() => {
     monde:['Monde','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3.4 9.5h17.2M3.4 14.5h17.2M12 3c-5 5.4-5 12.6 0 18M12 3c5 5.4 5 12.6 0 18'],
     table:['À table','M3.5 11.5h17a8.5 8.5 0 0 1-5 7.7V21H8.5v-1.8a8.5 8.5 0 0 1-5-7.7zM9 8c-.9-1.1.9-2.2 0-3.5M13.5 8c-.9-1.1.9-2.2 0-3.5'] };
   const LOUPE = '<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>';
+  const CLOCHE = '<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.8h-15zM10 21a2.2 2.2 0 0 0 4 0M12 5V3.2"/></svg>';
   const LOGO = '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="lgp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2fffd"/><stop offset=".45" stop-color="#9ff6ec"/><stop offset=".8" stop-color="#6fb6ff"/><stop offset="1" stop-color="#a98bff"/></linearGradient></defs><rect width="100" height="100" rx="24" fill="#0a2338"/><path fill="url(#lgp)" fill-rule="evenodd" d="M30 82 L30 18 L54 18 Q76 18 76 40 Q76 62 54 62 L44 62 L44 82 Z M44 31 L44 49 L53 49 Q62 49 62 40 Q62 31 53 31 Z"/><circle cx="80" cy="76" r="4.5" fill="#7af7ea"/><circle cx="70" cy="86" r="2.6" fill="#7aa8ff"/></svg>';
   const ici = (location.pathname.split('/').pop() || 'index.html').replace('.html', '') || 'index', url = p => p === 'index' ? './' : p + '.html';
   const $ = s => document.querySelector(s), sb = () => window.sb;
@@ -20,11 +21,12 @@ window.UI = (() => {
     if (monte || !document.body || !(window.LOC && LOC.uid())) return; monte = true; document.body.classList.add('in');
     const h = document.createElement('header'); h.id = 'sh';
     h.innerHTML = `<div class="in"><a class="logo" href="./" aria-label="Accueil">${LOGO}</a><nav aria-label="Pages">${Object.keys(P).map(lien).join('')}</nav><div class="sp"><span class="dit" role="status"></span></div>
-      <button type="button" class="cher" aria-label="Chercher partout">${LOUPE}<span>Chercher partout</span><kbd>Ctrl K</kbd></button><button type="button" class="duo2" aria-label="Qui est là ?"><i data-k="s"></i><i data-k="w"></i></button></div>`;
+      <button type="button" class="cher" aria-label="Chercher partout">${LOUPE}<span>Chercher partout</span><kbd>Ctrl K</kbd></button><button type="button" class="clo" aria-label="Nouveautés">${CLOCHE}<b hidden></b></button><button type="button" class="duo2" aria-label="Qui est là ?"><i data-k="s"></i><i data-k="w"></i></button></div>`;
     const t = document.createElement('nav'); t.id = 'tb'; t.setAttribute('aria-label', 'Pages'); t.innerHTML = Object.keys(P).map(lien).join('');
     document.body.prepend(h); document.body.append(t);
-    h.querySelector('.logo').onclick = logo; h.querySelector('.cher').onclick = () => chercher(); h.querySelector('.duo2').onclick = e => { e.stopPropagation(); qui(); };
+    h.querySelector('.logo').onclick = logo; h.querySelector('.cher').onclick = () => chercher(); h.querySelector('.clo').onclick = () => annonces(); h.querySelector('.duo2').onclick = e => { e.stopPropagation(); qui(); };
     if (/Mac|iPhone|iPad/.test(navigator.platform)) h.querySelector('kbd').textContent = '⌘ K';
+    NV = nvLu(LOC.get('news')); cloche(); nouvelles(); depuisNotif();
     initiales(); presence(); const c = clinLu(); if (c[0] === 5 && Date.now() - c[1] < 4000) clin();
   }
   /* 5 touches rapides sur le logo : un clin d'œil caché, chargé seulement à ce moment-là. Le compte suit d'une page à l'autre, car le logo ramène à l'accueil */
@@ -45,10 +47,10 @@ window.UI = (() => {
   const CLIN = 'pandora:clin', clinLu = () => { try { return JSON.parse(sessionStorage.getItem(CLIN)) || [0, 0]; } catch (e) { return [0, 0]; } }, clinNote = n => { try { sessionStorage.setItem(CLIN, JSON.stringify([n, Date.now()])); } catch (e) {} };
   function clin(){ setTimeout(() => clinNote(0), 700); if (window.MJ) return MJ(); const s = document.createElement('script'); s.src = 'mj.js'; s.onload = () => MJ(); s.onerror = () => s.remove(); document.head.append(s); }
   function logo(e){ if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; const [n, q] = clinLu(), k = n < 5 && Date.now() - q < 1800 ? n + 1 : 1; clinNote(k); if (k > 2) voix(); if (ici === 'index') { e.preventDefault(); scrollTo({ top:0, behavior:'smooth' }); } if (k === 5) { e.preventDefault(); clin(); } }
-  function demonter(){ monte = false; LX = null; ['#sh', '#tb', '#pop', '#chd', '#choix'].forEach(s => { const e = $(s); if (e) e.remove(); }); document.body.classList.remove('in'); eux = []; if (chan && sb()) { sb().removeChannel(chan); chan = null; } }
+  function demonter(){ monte = false; LX = NV = null; nvNeuf.clear(); ['#sh', '#tb', '#pop', '#chd', '#choix', '#nvd'].forEach(s => { const e = $(s); if (e) e.remove(); }); document.body.classList.remove('in'); eux = []; if (chan && sb()) { sb().removeChannel(chan); chan = null; } }
   const moi = () => (window.NAMES && NAMES.me) || '', autre = () => ({ w:'s', s:'w' }[moi()] || '');
   function initiales(){ document.querySelectorAll('#sh .duo2 i').forEach(i => { const k = i.dataset.k, n = (window.NAMES && NAMES[k]) || ''; i.textContent = (n || k).charAt(0).toUpperCase(); const la = k === moi() || eux.some(x => x.k === k); i.className = la ? 'on' + (k !== moi() ? ' eux' : '') : ''; }); }
-  document.addEventListener('names', () => { initiales(); if (monte) presence(); });
+  document.addEventListener('names', () => { initiales(); if (monte) { presence(); nouvelles(); } });
 
   /* ---------- direct : seulement des canaux privés, réservés aux deux membres ; on présente sa session avant de s'abonner ---------- */
   const canal = (nom, plus) => sb().channel(nom, { config:{ private:true, ...plus } });
@@ -59,10 +61,11 @@ window.UI = (() => {
     const lire = () => { const st = c.presenceState ? c.presenceState() : {}; eux = Object.values(st).flat().filter(x => x && x.k === autre()).map(x => ({ k:x.k, p:P[x.p] ? x.p : 'index' })); initiales(); if ($('#pop')) qui(true); emit('la', eux); };
     c.on('presence', { event:'sync' }, lire);
     c.on('broadcast', { event:'dit' }, m => { const p = m && m.payload; if (p && p.k === autre() && typeof p.t === 'string') dire((NAMES[p.k] || 'L’autre') + ' ' + p.t.slice(0, 120)); });
+    c.on('broadcast', { event:'news' }, m => { if (m && m.payload && m.payload.k === moi()) nouvelles(true); });
     ecouter(c, s => { if (s === 'SUBSCRIBED' && c.track) c.track({ k:moi(), p:ici }).catch(() => {}); });
   }
   document.addEventListener('visibilitychange', () => { document.documentElement.classList.toggle('arret', document.visibilityState !== 'visible');
-    if (document.visibilityState === 'visible') { if (monte) presence(); } else if (chan) { const c = chan; chan = null; eux = []; sb().removeChannel(c); initiales(); } });
+    if (document.visibilityState === 'visible') { if (monte) { presence(); nouvelles(); } } else if (chan) { const c = chan; chan = null; eux = []; sb().removeChannel(c); initiales(); } });
   function dire(t){ const d = $('#sh .dit'); if (!d) return; d.textContent = t; d.classList.add('on'); clearTimeout(ditT); ditT = setTimeout(() => d.classList.remove('on'), 5000); }
   /* « a ajouté Hope » : prévient l'autre tout de suite s'il est sur le site */
   const fait = t => { if (chan && eux.length) chan.send({ type:'broadcast', event:'dit', payload:{ k:moi(), t:String(t).slice(0, 120) } }); };
@@ -70,6 +73,34 @@ window.UI = (() => {
     d.innerHTML = `<p class="on">${esc(NAMES[moi()] || 'Toi')}<small>toi</small></p>${a ? `<p class="${o ? 'on' : ''}">${esc(NAMES[a] || '')}<small>${o ? 'sur ' + (o.p === 'index' ? 'l’accueil' : P[o.p][0]) : 'pas sur le site'}</small></p>` : ''}${o && o.p !== ici ? `<a class="bt fort" href="${url(o.p)}">Rejoindre</a>` : ''}`;
     document.body.append(d); }
   document.addEventListener('click', e => { const p = $('#pop'); if (p && !p.contains(e.target)) p.remove(); });
+
+  /* ---------- la cloche : tout ce qui a été annoncé (films ajoutés par l'autre, retours au ciné, suites, sorties, soirées, réservations), en entier.
+     Le nombre = ce qui n'a pas encore été vu ; ouvrir la cloche le remet à zéro, sur tous les appareils de cette personne (supabase/push.sql) ---------- */
+  let NV = null, nvT = 0, nvEn = false, nvEncore = false, nvKo = false; const nvNeuf = new Set();
+  const nvLu = d => d && Array.isArray(d.l) ? { n:+d.n || 0, h:+d.h || 0, l:d.l.filter(a => a && Array.isArray(a.x) && a.x.length) } : null, nvOuvert = () => { const d = $('#nvd'); return !!d && d.open; };
+  function cloche(){ const b = $('#sh .clo'); if (!b) return; const n = NV ? NV.n : 0, i = b.querySelector('b'), av = i.dataset.n; i.dataset.n = n; i.hidden = !n; i.textContent = n > 99 ? '99+' : n; b.setAttribute('aria-label', n ? 'Nouveautés : ' + n + ' à voir' : 'Nouveautés'); if (av != null && n > +av) { b.classList.remove('sonne'); void b.offsetWidth; b.classList.add('sonne'); } }
+  async function nouvelles(vite){ if (!monte || !sb() || (!vite && Date.now() - nvT < 4000)) return; if (nvEn) { nvEncore = nvEncore || !!vite; return; } nvEn = true; nvT = Date.now();
+    try { const { data, error } = await sb().rpc('nouvelles'), d = error ? null : nvLu(data); nvKo = !d; if (monte) { if (d) { NV = d; LOC.set('news', d); } if (nvOuvert()) { nvDessin(); nvVues(); } cloche(); } } catch (e) { nvKo = true; }
+    nvEn = false; if (nvEncore) { nvEncore = false; nouvelles(true); } }
+  function nvVues(){ if (!NV || !NV.n || !sb()) return; NV.l.forEach(a => { a.neuf = false; }); NV.n = 0; LOC.set('news', NV); cloche(); sb().rpc('nouvelles_vues', { h:NV.h }).then(r => { if (r && r.error) nvT = 0; }, () => { nvT = 0; }); }
+  const nvJour = t => { const d = new Date(t), z = x => new Date(x.getFullYear(), x.getMonth(), x.getDate(), 12), n = Math.round((z(new Date()) - z(d)) / 864e5); return n <= 0 ? 'aujourd’hui' : n === 1 ? 'hier' : d.toLocaleDateString('fr-FR', n < 7 ? { weekday:'long' } : { day:'numeric', month:'long' }); };
+  const nvQuand = t => nvJour(t) + ' à ' + new Date(t).toLocaleTimeString('fr-FR', { hour:'numeric', minute:'2-digit' }).replace(':', ' h ').replace(' h 00', ' h');
+  /* « demain » ne veut plus rien dire le surlendemain : on écrit la date */
+  const nvTitre = a => nvJour(a.at) === 'aujourd’hui' ? a.t : String(a.t).replace('demain', 'le ' + new Date(a.at + 864e5).toLocaleDateString('fr-FR', { day:'numeric', month:'long' }));
+  function nvDessin(){ const d = $('#nvd'), R = d && d.querySelector('.res'); if (!R) return; const L = NV ? NV.l : []; L.forEach(a => { if (a.neuf) nvNeuf.add(a.id); });
+    let vieux = false; const A = [], bouton = (o, cl, corps) => o ? (A.push(o), `<button type="button" class="${cl}" data-i="${A.length - 1}">${corps}</button>`) : `<span class="${cl}">${corps}</span>`;
+    const H = L.map(a => { const neuf = nvNeuf.has(a.id), sep = !neuf && !vieux && nvNeuf.size ? '<h3>Avant</h3>' : ''; if (!neuf) vieux = true;
+      const corps = a.k === 'soiree' ? bouton(nvJour(a.at) === 'aujourd’hui' && ['index', { a:'boite' }], 'nl', esc(a.x.map(x => x.t).join(', '))) : a.k === 'resa' ? a.x.map(x => bouton(x.m && ['monde', { id:x.m }], 'nl', esc(x.t))).join('')
+        : '<div class="nvg">' + a.x.map(x => bouton(x.i ? ['watchlist', { id:x.i }] : x.s && ['watchlist', { su:x.s }], 'nf', `<i>${/^\/[\w-]+\.(jpg|png)$/.test(x.p || '') ? `<img src="https://image.tmdb.org/t/p/w185${x.p}" alt="" loading="lazy">` : esc(String(x.t).charAt(0))}</i><b>${esc(x.t)}</b>${x.y ? `<small>${esc(x.y)}</small>` : ''}`)).join('') + '</div>';
+      return sep + `<section${neuf ? ' class="neuf"' : ''}><h4><span>${esc(nvTitre(a))}</span><small>${esc(nvQuand(a.at))}</small></h4>${corps}</section>`; }).join('') || `<p class="vide">${NV ? 'Rien de nouveau pour l’instant.' : nvKo ? 'Impossible de lire les nouveautés : pas de réseau ?' : 'Un instant…'}</p>`; R._A = A; if (R._h !== H) { R._h = H; R.innerHTML = H; } }
+  function annonces(){ if (!monte) return; let d = $('#nvd');
+    if (!d) { d = document.createElement('dialog'); d.id = 'nvd'; d.setAttribute('aria-label', 'Nouveautés'); d.innerHTML = '<div class="haut"><h2>Nouveautés</h2><button type="button" class="bt nu" data-x>Fermer</button></div><div class="res"></div>'; document.body.append(d);
+      d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-x]')) return d.close(); const b = e.target.closest('[data-i]'), o = b && d.querySelector('.res')._A[+b.dataset.i]; if (o) { d.close(); aller(o[0], o[1]); } });
+      d.addEventListener('close', () => nvNeuf.clear()); }
+    if (d.open) return; nvDessin(); d.showModal(); d.querySelector('.res').scrollTop = 0; nvVues(); nouvelles(true); }
+  /* arrivée par une notification du téléphone (sw.js laisse un mot dans le cache) : la liste entière s'ouvre toute seule */
+  async function depuisNotif(){ try { const c = await caches.open('pandora-pages'), u = new URL('cloche', location.href).href, r = await c.match(u); if (!r) return; await c.delete(u); if (Date.now() - +await r.text() > 60000) return; for (let n = 0; !sb() && n < 60; n++) await new Promise(ok => setTimeout(ok, 100)); await nouvelles(true); annonces(); } catch (e) {} }
+  if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'news') nouvelles(true); });
 
   /* ---------- lieux : photo libre (Wikimedia Commons) et site officiel, dans la ligne « lieux » réservée aux membres ---------- */
   let LX = null; const lieu = (p, id) => (((LX || (LX = (window.LOC && LOC.get('lieux')) || {}))[p]) || {})[id] || {};
@@ -148,7 +179,7 @@ window.UI = (() => {
   const saisie = () => { const a = document.activeElement; document.body.classList.toggle('saisie', !!a && (a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || (a.tagName === 'INPUT' && !/checkbox|radio|file|button/.test(a.type)))); };
   addEventListener('focusin', saisie); addEventListener('focusout', () => setTimeout(saisie, 60));
   if (document.body) monter(); else document.addEventListener('DOMContentLoaded', monter);
-  addEventListener('load', () => { if (monte) presence(); });
+  addEventListener('load', () => { if (monte) { presence(); nouvelles(); } });
   /* fondu entre deux pages : si le navigateur y renonce, ce n'est pas une erreur */
   ['pageswap', 'pagereveal'].forEach(n => addEventListener(n, e => { const v = e.viewTransition; if (v) ['ready', 'finished', 'updateCallbackDone'].forEach(k => v[k] && v[k].catch(() => {})); }));
   return { voix, son, chut, canal, ecouter, ico, monter, demonter, aller, pret, fait, moi, autre, esc, nrm, lieu, lieux, vue, credit, clos, cocher };

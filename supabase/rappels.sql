@@ -6,7 +6,7 @@ create or replace function private.push_heure(t timestamptz) returns text langua
   from (select t at time zone 'Europe/Paris' l) x $$;
 
 create or replace function private.push_resa(t0 timestamptz default now()) returns void language plpgsql security definer set search_path to '' as $$
-declare loc timestamp := t0 at time zone 'Europe/Paris'; soir boolean := extract(hour from t0 at time zone 'Europe/Paris') between 18 and 22; a jsonb; b jsonb; r record;
+declare loc timestamp := t0 at time zone 'Europe/Paris'; soir boolean := extract(hour from t0 at time zone 'Europe/Paris') between 18 and 22; a jsonb; b jsonb; r record; p text; ti text;
 begin
   select summary->'resa' into a from public.lists where id = 'monde';
   if jsonb_typeof(a) is distinct from 'array' then return; end if;
@@ -18,12 +18,14 @@ begin
     union all select 3, k, t, f from e where not s and soir and o <= t0 and (f at time zone 'Europe/Paris')::date = loc::date + 1
     union all select 4, k, t, o from e where s and o <= t0 and o > t0 - interval '12 hours'),
   neuf as (insert into private.push_days(k, d) select 'resa'||n.g||':'||n.k||':'||extract(epoch from n.o)::bigint, loc::date from n on conflict do nothing returning k)
-  select jsonb_agg(jsonb_build_object('g', n.g, 't', n.t) order by n.o, n.t) into b from n join neuf on neuf.k = 'resa'||n.g||':'||n.k||':'||extract(epoch from n.o)::bigint;
+  select jsonb_agg(jsonb_build_object('g', n.g, 't', n.t, 'm', nullif(substring(n.k from '^[^:]*:(.*)$'), '')) order by n.o, n.t) into b from n join neuf on neuf.k = 'resa'||n.g||':'||n.k||':'||extract(epoch from n.o)::bigint;
   if b is null then return; end if;
-  for r in select (x->>'g')::int g, array_agg(x->>'t' order by i) t from jsonb_array_elements(b) with ordinality e(x, i) group by 1 loop
-    insert into private.push_queue(who, kind, title, body, url, tag, at)
-    select p, 'resa', case r.g when 1 then 'À réserver demain' when 2 then 'Réservations ouvertes' when 3 then 'Dernier jour demain pour réserver' else 'Pense à réserver' end,
-      left(private.push_list(r.t), 300), './monde.html', 'resa'||r.g||'-'||to_char(t0, 'YYYYMMDD'), private.push_due(t0) from unnest(array['w','s']) p;
+  for r in select (x->>'g')::int g, jsonb_agg(jsonb_strip_nulls(x - 'g') order by i) t from jsonb_array_elements(b) with ordinality e(x, i) group by 1 loop
+    ti := case r.g when 1 then 'À réserver demain' when 2 then 'Réservations ouvertes' when 3 then 'Dernier jour demain pour réserver' else 'Pense à réserver' end;
+    foreach p in array array['w','s'] loop
+      insert into private.push_queue(who, kind, title, body, url, tag, at, news)
+      values (p, 'resa', ti, left(private.push_list(private.push_noms(r.t)), 300), './monde.html', 'resa'||r.g||'-'||to_char(t0, 'YYYYMMDD'), private.push_due(t0), private.news_put(p, 'resa', ti, r.t));
+    end loop;
   end loop;
   delete from private.push_days where k like 'resa%' and d < loc::date - 400;
 end $$;

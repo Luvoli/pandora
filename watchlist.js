@@ -768,7 +768,7 @@ async function offerSaga(cid,addedId,ctx){
    Vérifié une fois par semaine par le premier qui ouvre la page, résultat partagé dans lists « suites » (at, L, no = refusées) */
 let SUITES={at:0,L:[],no:[]}, suBusy=false;
 const suKey=p=>p.kind+p.id+(p.se?':'+p.se:'');
-const suHave=p=>[...items.values()].some(o=>o.tm===p.kind+p.id&&(!p.se||o.se===p.se||(!o.se&&(!o.v||p.se===1||p.se<=(o.ns||0)))));
+const suDe=(o,p)=>o.tm===p.kind+p.id&&(!p.se||o.se===p.se||(!o.se&&(!o.v||p.se===1||p.se<=(o.ns||0)))), suHave=p=>[...items.values()].some(o=>suDe(o,p));
 const suites=()=>SUITES.L.filter(p=>items.has(p.b)&&whoOk(items.get(p.b))&&!SUITES.no.includes(suKey(p))&&!suHave(p)&&!/^untitled\b/i.test(p.title||'')); // sans les projets qui n'ont pas encore de titre
 async function saveSuites(){ const {error}=await sb.from('lists').upsert({id:'suites',state:SUITES}); LOC.set('suites',SUITES); if(error) dbFail(error); }
 const suState=x=>x&&Array.isArray(x.L)?{at:+x.at||0,L:x.L.filter(p=>p&&/^[mt]$/.test(p.kind)&&Number.isInteger(p.id)),no:Array.isArray(x.no)?x.no:[]}:null;
@@ -1255,7 +1255,9 @@ function openRecap(y){
 }
 document.addEventListener('click',e=>{ const r=e.target.closest('[data-recap]'); if(r){ e.preventDefault(); openRecap(r.dataset.recap); } });
 $('#recapDlg').addEventListener('click',e=>{ const d=$('#recapDlg'); if(e.target===d||e.target.closest('#rClose')){ d.close(); return; } const y=e.target.closest('[data-ry]'); if(y) openRecap(y.dataset.ry); });
-UI.pret(g=>{ let n=0; const go=()=>{ if(g.id){ if(items.has(g.id)) openFiche(g.id); else if(mode!=='db'&&n++<80) setTimeout(go,100); return; }
+UI.pret(g=>{ let n=0; const go=()=>{ if(g.su){ const p=SUITES.L.find(x=>suKey(x)===g.su); if(p&&items.size&&suites().includes(p)) openSuite(g.su); else if(mode!=='db'&&n++<80) setTimeout(go,100); // déjà ajoutée ou refusée : sa fiche, sinon celle du titre d'origine
+    else if(p){ const h=[...items].filter(([,o])=>suDe(o,p)).map(x=>x[0])[0]||p.b; if(items.has(h)) openFiche(h); } return; }
+  if(g.id){ if(items.has(g.id)) openFiche(g.id); else if(mode!=='db'&&n++<80) setTimeout(go,100); return; }
   if(g.a==='nuit'){ if(items.size) openNight(); else if(n++<80) setTimeout(go,100); return; }
   if(g.n){ if(mode!=='db'&&n++<80){ setTimeout(go,100); return; } if(blocked()) return; openEdit(null); const i=$('#fT'); i.value=g.n; i.dispatchEvent(new Event('input',{bubbles:true})); } }; go(); });
 function openNight(){ nView='pick'; nightDraw(); const d=$('#nightDlg'); if(!d.open) d.showModal(); d.querySelector('.sheet').scrollTop=0; enrichMeta(); }
