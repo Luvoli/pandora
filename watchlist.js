@@ -256,9 +256,11 @@ const FOLDED=new Set();
 function monthLabel(iso){ if(iso.length===4) return iso+' · mois à préciser'; const [y,m]=iso.split('-').map(Number); const t=new Date(y,m-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'}); return t.charAt(0).toUpperCase()+t.slice(1); }
 /* les quatre listes du ciné, sous la même forme : a = ce que le toucher ouvre, p affiche, t titre, b = [couleur, quand], s = où */
 const LISTES={salle:'En salle',rec:'Récents',up:'Bientôt',suites:'Suites'};
+/* dernier jour du programme déjà publié : celui où passent encore plusieurs films, pas une séance unique annoncée plus loin */
+function finProg(L){ const N={}; L.flat().forEach(d=>N[d]=(N[d]||0)+1); const m=Math.max(0,...Object.values(N)); return Object.keys(N).filter(d=>N[d]>=Math.max(Math.min(2,m),m/4)).sort().pop()||''; }
 function fiches(k){ const t=today();
-  if(k==='salle'){ const L=enSalle(), fin=L.reduce((m,{j})=>j[j.length-1]>m?j[j.length-1]:m,''); // « et + » : il passe encore le dernier jour connu
-    return L.map(({f,o,j})=>({a:'data-cine="'+esc(f.id)+'"',p:o.p,t:o.t,b:[f.k?'seance':'sans',jourLab(j[0])],s:j.length+(j.length>1?' jours':' jour')+(j.length>1&&j[j.length-1]===fin?' et +':'')})); }
+  if(k==='salle'){ const L=enSalle(), fin=finProg(L.map(x=>x.j)); // « et + » : la suite n'est pas encore annoncée
+    return L.map(({f,o,j})=>({a:'data-cine="'+esc(f.id)+'"',p:o.p,t:o.t,b:[f.k?'seance':'sans',jourLab(j[0])],s:j.length+(j.length>1?' jours':' jour')+((j.length>1||o.c==='cine')&&j.includes(fin)?' et +':'')})); }
   if(k==='rec') return recents().map(([id,o])=>{ const n=Math.round((new Date(t)-new Date(o.d))/864e5); return {a:'data-goto="'+esc(id)+'"',p:o.p,t:o.t,b:['new',n===0?'aujourd’hui':n===1?'hier':'il y a '+n+' j'],s:o.c==='cine'?'au ciné':'en streaming'}; });
   if(k==='suites') return suites().map(p=>{ const di=p.date?dinfo(p.date):null, y=(p.date||'').slice(0,4), pr=di&&p.date<=t; return {a:'data-suite="'+esc(suKey(p))+'"',su:suKey(p),p:p.poster,t:p.title,b:[pr?'dj':'su',pr?'déjà sorti':di?di.day+' '+di.mon+(y!==t.slice(0,4)?' '+y:''):'sans date'],s:''}; });
   const cle=o=>!o.d?'9999':o.d.length===4?o.d+'-13':o.d;
@@ -940,21 +942,21 @@ $('#sagaForm').onsubmit=async e=>{ e.preventDefault(); const S=sagaCtx; if(!S) r
   render(); toast(plural(made.length,'titre ajouté','titres ajoutés')); sagaCtx=null; };
 
 /* export / import */
-/* widget iPhone (Scriptable) : la clé est créée ici, montrée une seule fois dans le code copié, jamais gardée par la page */
-let widCode='';
-const widReset=()=>{ widCode=''; const b=$('#widGo'); b.textContent='Préparer mon widget'; b.disabled=false; };
+/* widgets iPhone (Scriptable) : une clé par widget, créée ici, montrée une seule fois dans le code copié, jamais gardée par la page */
+let widCode={};
+const widB=()=>[...document.querySelectorAll('#widDlg [data-wid]')], widReset=b=>(b?[b]:widB()).forEach(x=>{ delete widCode[x.dataset.wid]; x.textContent='Préparer'; x.disabled=false; });
 $('#widBtn').onclick=()=>{ widReset(); $('#widDlg').showModal(); };
 $('#widClose').onclick=()=>$('#widDlg').close();
 $('#widDlg').addEventListener('click',e=>{ if(e.target===$('#widDlg')) $('#widDlg').close(); });
-$('#widDlg').addEventListener('close',widReset);
-$('#widGo').onclick=async()=>{ const b=$('#widGo');
-  if(widCode){ try{ await navigator.clipboard.writeText(widCode); b.textContent='Copié ✓ (copier encore)'; }catch(e){ toast('Copie refusée par le navigateur'); } return; }
+$('#widDlg').addEventListener('close',()=>widReset());
+widB().forEach(b=>{ b.onclick=async()=>{ const q=b.dataset.wid;
+  if(widCode[q]){ try{ await navigator.clipboard.writeText(widCode[q]); widB().forEach(x=>{ if(widCode[x.dataset.wid]) x.textContent='Copier le code'; }); b.textContent='Copié ✓'; }catch(e){ toast('Copie refusée par le navigateur'); } return; }
   b.disabled=true; b.textContent='Un instant…';
-  let k=null; try{ const {data,error}=await sb.rpc('widget_new_key'); if(!error) k=data; }catch(e){}
-  if(!/^[0-9a-f]{64}$/.test(k||'')){ widReset(); toast('Impossible de préparer le widget'); return; }
-  widCode=$('#widSrc').textContent.trim().replace('__URL__',SB_URL).replace('__APP__',SB_KEY).replace('__CLE__',k);
-  b.disabled=false; b.textContent='Copier le code'; };
-$('#widOff').onclick=async()=>{ if(!confirm('Couper l’accès du widget ? Il n’affichera plus rien.')) return;
+  let k=null; try{ const {data,error}=await sb.rpc('widget_new_key',{sorte:q}); if(!error) k=data; }catch(e){}
+  if(!/^[0-9a-f]{64}$/.test(k||'')){ widReset(b); toast('Impossible de préparer le widget'); return; }
+  widCode[q]=$('#widSrc').textContent.trim().replace('__URL__',SB_URL).replace('__APP__',SB_KEY).replace('__CLE__',k).replace('__SORTE__',q);
+  b.disabled=false; b.textContent='Copier le code'; }; });
+$('#widOff').onclick=async()=>{ if(!confirm('Couper l’accès des deux widgets ? Ils n’afficheront plus rien.')) return;
   let ok=false; try{ ok=!(await sb.rpc('widget_off')).error; }catch(e){} if(ok) widReset(); toast(ok?'Accès coupé':'Échec, réessaie'); };
 $('#exportBtn').onclick=async()=>{
   const data=JSON.stringify({app:'pandora-watchlist',v:1,date:new Date().toISOString(),items:[...items.entries()].map(([id,o])=>({id,...o}))},null,1);

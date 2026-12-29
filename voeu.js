@@ -77,12 +77,12 @@ function toile(cv){
   let n = 0, asp = 1; const tab = (p, L, pasOct) => { let o = 0; for (const [k, s] of L) { const a = p.a(k); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, s, gl.FLOAT, false, pasOct, o * 4); o += s; } };
   const G = { get ok(){ return !gl.isContextLost(); }, get vie(){ return vie; }, fait:() => F.fait() && Q.fait() && L.fait(), bon:() => F.bon() && Q.bon() && L.bon(),
     taille(w, h, k){ const a = Math.max(2, Math.round(w * k)), b = Math.max(2, Math.round(h * k)); asp = w / h; if (cv.width !== a || cv.height !== b) { cv.width = a; cv.height = b; } gl.viewport(0, 0, a, b); },
-    texture(src){ const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, x); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); regle(gl.CLAMP_TO_EDGE); return { x, vie }; },
+    texture(src){ const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, x); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); regle(gl.CLAMP_TO_EDGE); return { x, vie, w:src.naturalWidth || src.width, h:src.naturalHeight || src.height }; },
     jette(z){ if (z && z.vie === vie) gl.deleteTexture(z.x); },
     temps(x){ temps = x; },
     fond(S){ n = 0; const U = F.U; gl.disable(gl.BLEND); gl.useProgram(F.p); gl.uniform1i(U.bruit, 0); gl.uniform2f(U.res, cv.width, cv.height); gl.uniform2f(U.vol, ...S.vol); gl.uniform2f(U.met, ...S.met); gl.uniform3f(U.col, ...S.col); gl.uniform3f(U.haut, ...S.haut); gl.uniform3f(U.bas, ...S.bas); gl.uniform4f(U.g, ...S.g); gl.uniform1f(U.t, temps); gl.uniform1f(U.m, S.m); gl.uniform1f(U.so, S.so); gl.uniform1f(U.pe, S.pe); gl.bindBuffer(gl.ARRAY_BUFFER, tri); tab(F, [["a", 2]], 0); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.BLEND); },
     /* une image : centre, demi-largeur, demi-hauteur, angle (unité : la hauteur de l'écran) */
-    image(z, x, y, w, h, an, o = {}){ if (!z || z.vie !== vie || o.al <= .002) return; G.vide(); const c = Math.cos(an), s = Math.sin(an), U = Q.U; for (let i = 0; i < 4; i++) { const X = (i & 1 ? 1 : -1) * w, Y = (i & 2 ? 1 : -1) * h; dq.set([x + X * c - Y * s, y + X * s + Y * c, i & 1 ? 1 : 0, i & 2 ? 0 : 1], i * 4); }
+    image(z, x, y, w, h, an, o = {}){ if (!z || z.vie !== vie || o.al <= .002) return; G.vide(); if (o.net) { const l = cv.width / asp, H = cv.height, a = Math.abs(w * 2 * l - z.w) < 3 ? z.w : Math.round(w * 2 * l), b = Math.abs(h * 2 * H - z.h) < 3 ? z.h : Math.round(h * 2 * H); x = (Math.round((x + asp / 2) * l - a / 2) + a / 2) / l - asp / 2; y = .5 - (Math.round((.5 - y) * H - b / 2) + b / 2) / H; w = a / 2 / l; h = b / 2 / H; } const c = Math.cos(an), s = Math.sin(an), U = Q.U; for (let i = 0; i < 4; i++) { const X = (i & 1 ? 1 : -1) * w, Y = (i & 2 ? 1 : -1) * h; dq.set([x + X * c - Y * s, y + X * s + Y * c, i & 1 ? 1 : 0, i & 2 ? 0 : 1], i * 4); }
       gl.useProgram(Q.p); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, z.x); gl.uniform1i(U.im, 1); gl.uniform1f(U.asp, asp); gl.uniform4f(U.br, ...(o.br || [0, 0, 0, 0])); gl.uniform2f(U.fo, ...(o.fo || [0, 0])); gl.uniform1f(U.al, o.al == null ? 1 : o.al); gl.uniform1f(U.lu, o.lu || 1); gl.bindBuffer(gl.ARRAY_BUFFER, vq); gl.bufferData(gl.ARRAY_BUFFER, dq, gl.DYNAMIC_DRAW); tab(Q, [["a", 2], ["b", 2]], 16); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); },
     /* un lutin : genre, centre, demi-largeur, demi-hauteur, angle, couleur, force, opacité (0 = lumière qui s'ajoute), hasard */
     met(ty, x, y, w, h, an, c, a, op = 0, gr = .5){ if (a <= .002) return; if (n >= MAX) G.vide(); const co = Math.cos(an), si = Math.sin(an); let k = n++ * 4 * N; for (let i = 0; i < 4; i++) { const u = i & 1 ? 1 : -1, v = i & 2 ? 1 : -1, X = u * w, Y = v * h; D[k++] = x + X * co - Y * si; D[k++] = y + X * si + Y * co; D[k++] = u; D[k++] = v; D[k++] = c[0]; D[k++] = c[1]; D[k++] = c[2]; D[k++] = a; D[k++] = ty; D[k++] = op; D[k++] = gr; } },
@@ -172,7 +172,7 @@ const embleme = g => (EMB.find(e => e[0].test(g || "")) || [0, ETOILE])[1];
 
 /* ---------- la scène ---------- */
 /* ph : 0 fermé, 1 le ciel, 2 la révélation, 3 on attend la photo */
-let V = null, X = null, O = {}, ph = 0, t0 = 0, av = 0, raf = 0, grains = [], brise = false, eclate = false, tE = 0, clic = -1e4, q1 = 1, lents = 0, vus = 0, jeton = 0, cache = 0, pair = 0;
+let V = null, X = null, O = {}, ph = 0, t0 = 0, av = 0, raf = 0, grains = [], brise = false, eclate = false, tE = 0, clic = -1e4, q1 = 1, lents = 0, vus = 0, avant = 0, fixe = false, repos = false, refaire = false, perdu = false, souffle = 30, jeton = 0, cache = 0;
 const S = { vol:[0, 0], met:[0, 0], col:[1, 1, 1], haut:[0, 0, 0], bas:[0, 0, 0], g:[0, 0, 0, 0], m:0, so:1, pe:0, art:{ x:0, y:0, w:.4, h:.3 }, ray:.4 };
 const DECORS = ["puits", "bancs", "bande"], im = {};
 
@@ -201,8 +201,10 @@ function touche(e){ const n = performance.now(), pose = n - clic > 650, b = e.ta
   if (v !== "croix" && (!pose || (b.parentNode === V.act && !(ph === 2 && eclate && n - tE > 300)))) return; if (O.choisi) O.choisi(v); }
 /* l'ombre s'éclaire tout de suite */
 function vite(){ t0 = performance.now() - X.te * 1000; SON.chut(.02); }
-const finesse = () => { const w = V.d.clientWidth, h = V.d.clientHeight; return Math.min(devicePixelRatio || 1, 2, 2000 / Math.max(w, h)); };
-function taille(){ if (V.G) V.G.taille(V.d.clientWidth, V.d.clientHeight, finesse() * q1); }
+/* pendant l'animation, la toile reste raisonnable ; au repos (net), elle suit l'écran point par point */
+const finesse = net => { const w = V.d.clientWidth || innerWidth, h = V.d.clientHeight || innerHeight; return Math.min(devicePixelRatio || 1, net ? 3 : 2, (net ? 2600 : 2000) / Math.max(w, h)); };
+/* retailler une toile l'efface : on le note seulement, et l'image suivante la retaille puis la redessine d'un coup, jamais de noir entre les deux */
+function taille(){ refaire = true; }
 
 /* où va la sortie : à droite du texte, ou en haut sur un téléphone tenu droit ; toujours la même place, quel que soit le texte */
 function aire(){ const W = V.d.clientWidth || innerWidth, H = V.d.clientHeight || innerHeight; return W < 760 && H > W ? [W * .03, 66, W * .97, H * (H < 740 ? .465 : .53), W, H] : [H <= 520 ? W * .485 : Math.max(W * .37, Math.min(W * .45, 400)), H * .07, W * .965, H * .90, W, H]; }
@@ -212,7 +214,7 @@ function place(){ if (!X) return; const [a, b, c, e, W, H] = aire(), [w, h] = ca
 
 /* la sortie devient une seule image prête à l'emploi : silhouette détourée, photo encadrée, ou emblème */
 function compose(x, photo, masque){
-  const [w, h] = cadre(x), k = Math.min(finesse() || 1, 1700 / Math.max(w, h)), c = document.createElement("canvas"), a = c.width = Math.max(2, Math.round(w * k)), b = c.height = Math.max(2, Math.round(h * k)), g = c.getContext("2d"); g.imageSmoothingQuality = "high";
+  const [w, h] = cadre(x), k = Math.min(finesse(true) || 1, 1700 / Math.max(w, h)), c = document.createElement("canvas"), a = c.width = Math.max(2, Math.round(w * k)), b = c.height = Math.max(2, Math.round(h * k)), g = c.getContext("2d"); g.imageSmoothingQuality = "high";
   if (masque) { const [bx, by, bw, bh] = x.boite, W = photo.naturalWidth, H = photo.naturalHeight; g.drawImage(photo, bx * W, by * H, bw * W, bh * H, 0, 0, a, b); g.globalCompositeOperation = "destination-in"; g.drawImage(masque, 0, 0, a, b); }
   else if (photo) { const e = borne(Math.min(a, b) * .085, 16, 80), l = Math.max(3, Math.min(a, b) * .010), forme = (m, e) => { g.beginPath(); g.moveTo(m + e, m); g.lineTo(a - m - e, m); g.arc(a - m, m, e, PI, PI / 2, true); g.lineTo(a - m, b - m - e); g.arc(a - m, b - m, e, -PI / 2, PI, true); g.lineTo(m + e, b - m); g.arc(m, b - m, e, 0, -PI / 2, true); g.lineTo(m, m + e); g.arc(m, m, e, PI / 2, 0, true); g.closePath(); };
     const d = g.createLinearGradient(0, 0, a, b); [[0, "#fff6dc"], [.35, CSS[x.rang]], [.62, "#8d6a3a"], [1, "#fff2cf"]].forEach(z => d.addColorStop(...z)); forme(1, e); g.fillStyle = d; g.fill(); forme(1 + l, e); g.save(); g.clip(); const f = Math.max(a / photo.naturalWidth, b / photo.naturalHeight), W = photo.naturalWidth * f, H = photo.naturalHeight * f; g.drawImage(photo, (a - W) / 2, (b - H) / 2, W, H); g.restore(); forme(1 + l * 2.4, e); g.strokeStyle = "rgba(255,246,220,.55)"; g.lineWidth = Math.max(1, l * .3); g.stroke(); }
@@ -312,11 +314,12 @@ function revel(T, dt){
   if (T > b0) { const p = (T - b0) / .75; if (p < 1) { const e = 1 - Math.pow(1 - p, 2.2); G.met(2, cx, cy, ra * (.45 + 1.15 * e), ra * (.45 + 1.15 * e), 0, cl, .34 * (1 - p)); } }
   if (!brise && T >= b0) { brise = true; const n = 38; for (let i = 0; i < n; i++) { const b = (i + R() * .9) / n * 6.283, v = ra * (2.5 + R() * 1.7), d = ra * (.30 + R() * .16), co = Math.cos(b), si = Math.sin(b); grille(cx + co * d, cy + si * d, co * v, si * v, .55 + R() * .42, ra * (.024 + R() * .026), R() < .28 ? c : R() < .4 ? BLANC : cl, 6, { e:3.2 + R() * 2.6, f:1.75, op:.75, h:R(), gr:2.0 }); if (i % 2) grille(cx + co * d, cy + si * d, co * v * .55 * R(), si * v * .55 * R() , .8 + R() * 1.4, .003 + R() * .007, cl, 1, { f:1.8 }); } }
   if (!eclate && E >= 0) eclat();
-  const calme = E < 0 ? 0 : pas(1.2, 3, E), zo = T < .26 ? 1 + 1.75 * Math.pow(1 - T / .26, 2.3) : 1, ay = y - (zo - 1) * .10 + calme * .006 * Math.sin(T * .9), brume = X.sol && X.masque && im.bande, pied = y - h + Math.min(w * .022, (h - w * .40) * .22);
+  if (X.toile && (!X.z || X.z.vie !== G.vie)) X.z = G.texture(X.toile);
+  const zo = T < .26 ? 1 + 1.75 * Math.pow(1 - T / .26, 2.3) : 1, ay = y - (zo - 1) * .10, brume = X.sol && X.masque && im.bande, pied = y - h + Math.min(w * .022, (h - w * .40) * .22);
   poudre(dt, G, 0);
   if (brume) nuage("bande", x - w * .10 + .02 * Math.sin(T * .13), pied + w * .05, w * 1.55, w * 1.55 * .15, 0, { al:(E < 0 ? .55 * pas(0, .3, T) : .75), br:[...c.map(v => v * (E < 0 ? .16 : .42)), E < 0 ? .93 : .62], fo:[.24, .55] });
   /* la sortie : noire, puis blanche, puis en couleur */
-  const fl = E < 0 ? 0 : E < .035 ? 1 : Math.exp(-(E - .035) * 8.5); G.image(X.z, x, ay, w * zo, h * zo, 0, { br:E < 0 ? [0, 0, 0, 1] : [1, 1, 1, fl], lu:1 + .55 * (E < 0 ? 0 : Math.exp(-E * 4)) });
+  const fl = E < 0 ? 0 : E < .035 ? 1 : Math.exp(-(E - .035) * 8.5); G.image(X.z, x, ay, w * zo, h * zo, 0, { net:zo === 1, br:E < 0 ? [0, 0, 0, 1] : [1, 1, 1, fl], lu:1 + .55 * (E < 0 ? 0 : Math.exp(-E * 4)) });
   if (brume) nuage("bande", x + w * .06 - .03 * Math.sin(T * .11 + 1), pied - w * .012, w * 1.42, w * 1.42 * .125, 0, { al:(E < 0 ? pas(0, .3, T) : 1) * .96, br:[...(E < 0 ? c.map(v => v * .10) : c.map(v => mel(v, 1, .30) * .62)), E < 0 ? .96 : .50], fo:[.22, .50] });
   if (E >= 0) { const p = E / .62; if (p < 1) { const e = 1 - Math.pow(1 - p, 2.4); G.met(11, cx, cy, ra * (1.15 + 1.5 * e), ra * (1.15 + 1.5 * e), E * .4, c, 1.5 * (1 - p), .25 * (1 - p), R0); G.met(0, cx, cy, ra * 1.8, ra * 1.8, 0, cl, .85 * (1 - p) * (1 - p)); G.met(2, cx, cy, ra * (.4 + 2.0 * e), ra * (.4 + 2.0 * e), 0, BLANC, .7 * (1 - p)); G.met(10, cx, cy, ra * 2.6, ra * .10 * (1 - p), 0, cl, 1 - p); } }
   /* poussière d'étoiles, qui reste */
@@ -333,8 +336,10 @@ function attente(T, dt){ const G = V.G, c = TEINTE[X.rang], cl = CLAIR[X.rang], 
 /* ---------- le déroulé ---------- */
 function image(now){
   raf = requestAnimationFrame(image); const G = V.G, fait = av; if (!G || !G.ok) { av = now; secours(now); return; } if (!V.chaud) { av = now; t0 = now; return; }
-  /* au repos, une image sur deux suffit */
-  if (ph === 2 && eclate && now - tE > 9000 && (pair ^= 1)) return;
+  if (perdu) { perdu = false; refaire = true; V.d.classList.remove("plat"); if (!doux()) V.art.replaceChildren(); }
+  /* au repos, l'image est parfaitement nette et 30 images par seconde suffisent (moins encore si l'appareil peine, mais toujours nettes) */
+  const calme = ph === 2 && eclate && now - tE > 4000; if (calme !== repos) { repos = calme; refaire = true; souffle = 30; vus = lents = 0; }
+  if (refaire) { refaire = false; G.taille(V.d.clientWidth, V.d.clientHeight, repos ? finesse(true) : finesse() * q1); } else if (repos && now - fait < souffle) return;
   const dt = Math.min(.05, Math.max(0, (now - fait) / 1000)); av = now; let T = Math.max(0, (now - t0) / 1000); G.temps(now / 1000 % 900);
   if (ph === 1) { /* les nuages arrivent du réseau la toute première fois : on reste dans le blanc un instant */ if (!X.parti) { if (now < t0 || (!V.nuages && now - t0 < 1600)) { S.m = 0; G.fond(S); G.voile(BLANC, 1); G.vide(); return; } X.parti = true; t0 = now; T = 0; SON.joue("ciel", X.rang, now); }
     /* photo pas encore arrivée : le ciel reste vide et calme, la chute attend */ if (!X.pret && T > T1.chute - .06) { t0 = now - (T1.chute - .06) * 1000; T = T1.chute - .06; X.attendu = true; } else if (X.attendu) { X.attendu = false; SON.chut(); SON.joue("ciel", X.rang, t0); }
@@ -342,9 +347,12 @@ function image(now){
     if (T < T1.passe) puits(T); else if (T < T1.eclat) mer(T, dt); else if (T < T1.vide) { if (!X.vol) { X.vol = true; brise = false; } envol(T, dt); } else chute(T, dt); }
   else if (ph === 2) revel(T, dt); else if (ph === 3) attente(T, dt); else return;
   G.vide();
-  /* appareil lent : l'image s'allège toute seule */
-  if (dt > 0 && ++vus > 12) { lents = lents * .92 + dt * 1000 * .08; if (vus > 45 && lents > 24 && q1 > .45) { q1 *= .78; vus = 0; lents = 0; taille(); } } }
-function secours(now){ if (ph === 1) revele(true); else if (ph === 2 && !eclate && now - t0 >= X.te * 1000) eclat(); }
+  if (dt > 0 && ++vus > 12) { lents = lents * .92 + dt * 1000 * .08; if (vus > 45) {
+    if (repos) { if (lents > souffle + 14 && souffle < 200) souffle *= 2; vus = 12; }
+    /* appareil lent pendant l'animation : l'image s'allège ; si ça ne va pas plus vite, c'est l'écran qui est bridé (économie d'énergie) et on garde la belle image */
+    else if (lents > 24 && !fixe) { if (avant && lents > avant * .88) { q1 = Math.min(1, q1 / .78); fixe = true; taille(); } else if (q1 > .45) { avant = lents; q1 *= .78; taille(); } vus = lents = 0; } else if (lents <= 24) avant = 0; } } }
+/* la carte graphique a lâché la toile : la sortie s'affiche sans elle, le temps qu'elle revienne */
+function secours(now){ if (ph === 2 && V.G && !perdu) { perdu = true; V.d.classList.add("plat"); if (X.toile && !V.art.firstChild) { V.art.classList.remove("tombe"); V.art.replaceChildren(X.toile); } } if (ph === 1) revele(true); else if (ph === 2 && !eclate && now - t0 >= X.te * 1000) eclat(); }
 
 function revele(saute){
   if (ph === 2) return; if (!X.pret) { X.attend = true; ph = 3; t0 = av = performance.now(); V.passer.hidden = true; V.d.classList.remove("ciel"); return; }
@@ -357,11 +365,11 @@ function revele(saute){
 function tire(x, o){
   monte(); O = o || {}; const moi = ++jeton, d = V.d, neuf = d.hidden, p = apprete(x); if (p.pret) X = p.y; else X = { ...x }; X = Object.assign(X, { pret:p.pret, complet:!!O.complet && !doux() && !!V.G && V.G.ok, parti:false, vol:false, attend:false, attendu:false }); SON.voix(); SON.chut();
   if (!p.pret) p.fini.then(y => { if (moi !== jeton) return; Object.assign(X, y, { pret:true }); if (X.attend) revele(true); avance(O.suivants); }); else avance(O.suivants);
-  boutons(); if (neuf) { d.hidden = false; d.classList.add("ouvre"); setTimeout(() => d.classList.remove("ouvre"), 320); document.documentElement.style.overflow = "hidden"; taille(); clic = -1e4; } d.style.setProperty("--tt", CSS[X.rang]); vus = 0; lents = 0; place();
+  boutons(); if (neuf) { d.hidden = false; d.classList.add("ouvre"); setTimeout(() => d.classList.remove("ouvre"), 320); document.documentElement.style.overflow = "hidden"; taille(); clic = -1e4; } d.style.setProperty("--tt", CSS[X.rang]); vus = lents = avant = 0; place();
   if (X.complet) { ph = 1; grains = []; brise = eclate = false; S.vol = [R() * 6, R() * 6]; d.classList.remove("la", "barre"); d.classList.add("ciel"); V.dit.innerHTML = ""; V.cred.textContent = ""; V.passer.hidden = false; V.passer.focus({ preventScroll:true }); t0 = av = performance.now() + (neuf ? 200 : 0); }
   else { ph = 0; if (neuf) d.classList.remove("la", "barre"); if (!X.pret) { d.classList.remove("la"); grains = []; } revele(true); }
   cancelAnimationFrame(raf); raf = requestAnimationFrame(image); }
 function ferme(){ if (!V || V.d.hidden) return; const moi = ++jeton; ph = 0; cancelAnimationFrame(raf); grains = []; SON.chut(); SON.dort(); const d = V.d; d.classList.add("part"); setTimeout(() => { if (moi !== jeton) { d.classList.remove("part"); return; } d.hidden = true; d.classList.remove("part", "la", "barre", "ciel"); V.dit.innerHTML = ""; V.art.replaceChildren(); for (const v of pres.values()) if (V.G && v.pret) V.G.jette(v.y.z); pres.clear(); X = null; }, 240); if (![...document.querySelectorAll(".xov")].some(x => !x.hidden)) document.documentElement.style.overflow = ""; }
 
-return { prepare:monte, tire, avance, ferme, ouvert:() => !!V && !V.d.hidden && !V.d.classList.contains("part"), _:{ SON, T1, T2, get ph(){ return ph; }, get eclate(){ return eclate; }, get q(){ return q1; }, get T(){ return (performance.now() - t0) / 1000; }, fige:x => { t0 = performance.now() - x * 1000; } } };
+return { prepare:monte, tire, avance, ferme, ouvert:() => !!V && !V.d.hidden && !V.d.classList.contains("part"), _:{ SON, T1, T2, get ph(){ return ph; }, get eclate(){ return eclate; }, get q(){ return q1; }, get souffle(){ return souffle; }, get T(){ return (performance.now() - t0) / 1000; }, fige:x => { t0 = performance.now() - x * 1000; } } };
 })();

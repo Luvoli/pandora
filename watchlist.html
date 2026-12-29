@@ -70,6 +70,7 @@
 #widDlg{width:min(520px,100%)}
 #widDlg .sheet{max-height:min(88vh,820px);overflow-y:auto;overscroll-behavior:contain}
 #widDlg ol{margin:0 0 14px;padding-left:22px;line-height:1.45} #widDlg li{margin:0 0 14px} #widDlg li .btn{margin-top:8px} #widDlg a{color:inherit}
+#widDlg .wch{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}#widDlg .wch>div{display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:12px;background:var(--pan2)}#widDlg .wch small{color:var(--mut);font-size:13px;line-height:1.3}#widDlg .wch .btn{margin-top:auto;width:100%;padding-inline:8px}#widDlg .wch small{margin-bottom:10px}
 #widDlg .wnote{font-size:13px;color:var(--mut);margin:0 0 14px}
 #cineDlg{width:min(560px,100%)}
 #cineDlg .sheet{max-height:min(88vh,820px);overflow-y:auto;overscroll-behavior:contain}
@@ -534,7 +535,7 @@ dialog .sheet{overflow-x:hidden}
   <div class="list" id="list"></div></div>
   <div class="pied">
     <button data-recap="">Notre année</button>
-    <button id="widBtn" hidden>Widget iPhone</button>
+    <button id="widBtn" hidden>Widgets iPhone</button>
     <button id="exportBtn">Sauvegarder la liste</button>
     <button id="importBtn">Importer une sauvegarde</button>
     <input type="file" id="importFile" accept="application/json,.json" hidden>
@@ -589,29 +590,33 @@ dialog .sheet{overflow-x:hidden}
 <dialog id="trailerDlg" aria-label="Bande-annonce"><div class="tbox"><div class="tframe" id="tFrame"></div><div class="tbar"><span id="tCap"></span><button type="button" id="tNext" hidden></button><a id="tYt" target="_blank" rel="noopener">YouTube ↗</a><button type="button" id="tClose">Fermer</button></div></div></dialog>
 <dialog id="recapDlg" aria-label="Notre année"><div class="sheet" id="recapBody"></div></dialog>
 <dialog id="widDlg" aria-labelledby="widTitle"><div class="sheet">
-  <h2 id="widTitle">Widget iPhone</h2>
+  <h2 id="widTitle">Widgets iPhone</h2>
   <ol>
     <li>Installe l’appli gratuite <a href="https://apps.apple.com/fr/app/scriptable/id1405459188" target="_blank" rel="noopener">Scriptable ↗</a></li>
-    <li>Prépare ton widget, puis copie-le.<br><button type="button" class="btn primary" id="widGo">Préparer mon widget</button></li>
-    <li>Dans Scriptable, touche <b>+</b> en haut à droite et colle. Touche le nom en haut pour l’appeler « Pandora », puis <b>Done</b>.</li>
+    <li>Prépare le widget que tu veux, puis copie-le.
+      <div class="wch"><div><b>Sorties</b><small>Bientôt et Déjà sortis</small><button type="button" class="btn" data-wid="sorties">Préparer</button></div><div><b>En salle</b><small>Les films de la liste au cinéma</small><button type="button" class="btn" data-wid="salle">Préparer</button></div></div></li>
+    <li>Dans Scriptable, touche <b>+</b> en haut à droite et colle. Touche le nom en haut pour l’appeler « Pandora Sorties » ou « Pandora En salle », puis <b>Done</b>.</li>
     <li>Sur l’écran d’accueil, appuie longtemps, puis <b>Modifier</b>, <b>Ajouter un widget</b>, <b>Scriptable</b>, et prends le format du milieu.</li>
-    <li>Appuie longtemps sur ce widget, <b>Modifier le widget</b>, et choisis « Pandora » à la ligne <b>Script</b>.</li>
+    <li>Appuie longtemps sur ce widget, <b>Modifier le widget</b>, et choisis son nom à la ligne <b>Script</b>.</li>
     <li>Touche le widget : il doit ouvrir l’app Pandora. S’il affiche une erreur, écris <b>safari</b> à la ligne <b>Parameter</b>, juste en dessous de Script.</li>
+    <li>Pour les empiler, appuie longtemps sur un widget et fais-le glisser sur l’autre. Ensuite, balaie vers le haut pour changer.</li>
   </ol>
-  <p class="wnote">Le code copié contient une clé qui permet seulement de lire les titres, dates et affiches des sorties. Ne le partage pas. En préparer un nouveau coupe l’ancien.</p>
+  <p class="wnote">Chaque code contient sa propre clé, qui permet seulement de lire ce que son widget affiche. Ne les partage pas. Refaire un widget coupe l’ancien du même nom, pas l’autre.</p>
   <div class="acts"><button type="button" class="btn link" id="widOff">Couper l’accès</button><span class="grow"></span><button type="button" class="btn" id="widClose">Fermer</button></div>
 </div></dialog>
 <script type="text/plain" id="widSrc">// Pandora · widget Scriptable. Ne partage pas ce texte : il contient ta clé.
 const URL_ = "__URL__", APP = "__APP__", CLE = "__CLE__";
+// « sorties » = Bientôt et Déjà sortis ; « salle » = les films de la liste qui passent au cinéma
+const SALLE = "__SORTE__" === "salle";
 // Toucher le widget ouvre l'app Pandora de l'écran d'accueil (iOS 26).
 // Si ça ne marche pas : Modifier le widget, ligne « Parameter », écrire safari.
 const SAFARI = /safari/i.test(String(args.widgetParameter || ""));
 const SITE = SAFARI ? "https://luvoli.github.io/pandora/watchlist.html" : "webapp://luvoli.github.io/pandora/";
-const C = { fond: ["#241014", "#141210"], encre: "#efe8dc", gris: "#a59b8e", cine: "#ff5b72", stream: "#8f9bff" };
-const fm = FileManager.local(), dossier = fm.cacheDirectory(), cache = fm.joinPath(dossier, "pandora-widget.json");
+const C = { fond: ["#241014", "#141210"], encre: "#efe8dc", gris: "#a59b8e", cine: "#ff5b72", stream: "#8f9bff", or: "#f2c46d" };
+const fm = FileManager.local(), dossier = fm.cacheDirectory(), cache = fm.joinPath(dossier, SALLE ? "pandora-widget-salle.json" : "pandora-widget.json");
 
 async function charger() {
-  const r = new Request(URL_ + "/rest/v1/rpc/widget_feed");
+  const r = new Request(URL_ + "/rest/v1/rpc/" + (SALLE ? "widget_salle" : "widget_feed"));
   r.method = "POST"; r.timeoutInterval = 10;
   r.headers = { apikey: APP, "Content-Type": "application/json" };
   r.body = JSON.stringify({ k: CLE });
@@ -648,6 +653,21 @@ function quand(s) {
   if (n < 0 && n >= -30) return "il y a " + -n + " j";
   return j + " " + MOIS[m - 1] + (a !== t0.getFullYear() && Math.abs(n) > 300 ? " " + a : "");
 }
+// jours où il reste une séance, comme sur le site : « 5 jours », « 7 jours et + » si la suite n'est pas encore annoncée
+const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+function enSalle(films) {
+  const ici = iso(t0), h = String(t0.getHours()).padStart(2, "0") + ":" + String(t0.getMinutes()).padStart(2, "0");
+  const L = films.map((f, i) => ({ ...f, i, j: (f.j || []).filter(x => x[0] > ici || (x[0] === ici && x[1] > h)).map(x => x[0]) })).filter(f => f.j.length);
+  const N = {}; for (const f of L) for (const x of f.j) N[x] = (N[x] || 0) + 1;
+  const m = Math.max(0, ...Object.values(N)), fin = Object.keys(N).filter(x => N[x] >= Math.max(Math.min(2, m), m / 4)).sort().pop() || "";
+  L.sort((a, b) => b.k - a.k || (a.c === "cine") - (b.c === "cine") || (a.j[0] < b.j[0] ? -1 : a.j[0] > b.j[0] ? 1 : a.i - b.i));
+  return L.map(f => {
+    const n = f.j.length, [a, m, j] = f.j[0].split("-").map(Number), q = jour(f.j[0]) - auj;
+    return { ...f, l: [q === 0 ? "" : q === 1 ? "demain" : ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."][new Date(a, m - 1, j).getDay()] + " " + j,
+      n + (n > 1 ? " jours" : " jour") + ((n > 1 || f.c === "cine") && f.j.includes(fin) ? " et +" : ""), f.k ? C.or : C.encre] };
+  });
+}
+const sortie = f => ({ ...f, l: [quand(f.d), f.c === "cine" ? "ciné" : "streaming", f.c === "cine" ? C.cine : C.stream] });
 function texte(ou, s, taille, couleur, gras) {
   const t = ou.addText(s); t.textColor = new Color(couleur); t.lineLimit = 1;
   t.font = gras ? Font.semiboldSystemFont(taille) : Font.systemFont(taille); return t;
@@ -655,8 +675,7 @@ function texte(ou, s, taille, couleur, gras) {
 async function colonne(ou, titre, films, nb, large, vide, ph) {
   const c = ou.addStack(); c.layoutVertically(); c.size = new Size(large, 0);
   const pw = Math.round(ph / 1.5), t1 = ph > 38 ? 13 : 12, t2 = ph > 38 ? 11 : 10;
-  const h = c.addStack(); texte(h, titre, 13, C.encre, true); h.addSpacer();
-  c.addSpacer(5);
+  if (titre) { const h = c.addStack(); texte(h, titre, 13, C.encre, true); h.addSpacer(); c.addSpacer(5); }
   const L = films.slice(0, nb), im = await Promise.all(L.map(f => affiche(f.p)));
   if (!L.length) texte(c, vide, 11, C.gris);
   L.forEach((f, i) => {
@@ -667,8 +686,8 @@ async function colonne(ou, titre, films, nb, large, vide, ph) {
     const x = r.addStack(); x.layoutVertically();
     texte(x, String(f.t), t1, C.encre, true);
     const s = x.addStack(); s.spacing = 4;
-    texte(s, quand(f.d), t2, C.gris);
-    texte(s, f.c === "cine" ? "ciné" : "streaming", t2, f.c === "cine" ? C.cine : C.stream, true);
+    if (f.l[0]) texte(s, f.l[0], t2, C.gris);
+    texte(s, f.l[1], t2, f.l[2], true);
     r.addSpacer();
   });
 }
@@ -676,21 +695,35 @@ async function construire(taille) {
   const w = new ListWidget(), g = new LinearGradient();
   g.colors = C.fond.map(x => new Color(x)); g.locations = [0, 1]; w.backgroundGradient = g;
   w.setPadding(12, 14, 12, 14); w.url = SITE;
-  w.refreshAfterDate = new Date(Date.now() + 3 * 36e5);
+  w.refreshAfterDate = new Date(Date.now() + (SALLE ? 1 : 3) * 36e5);
   const d = await charger();
   if (d.erreur) { texte(w, "Pandora", 15, C.encre, true); w.addSpacer(4); texte(w, d.erreur, 12, C.gris).lineLimit = 3; return w; }
-  // l'heure du téléphone décide : un film passe tout seul de « Bientôt » à « Déjà sortis », même sans réseau
-  const tout = [...(d.bientot || []), ...(d.sortis || [])];
-  const avant = tout.filter(f => jour(f.d) > auj).sort((a, b) => a.d < b.d ? -1 : 1);
-  const apres = tout.filter(f => jour(f.d) <= auj).sort((a, b) => a.d > b.d ? -1 : 1);
   const e = Device.screenSize(), lp = Math.min(e.width, e.height);
   const total = lp >= 428 ? 364 : lp >= 402 ? 349 : lp >= 390 ? 338 : 321, nb = taille === "large" ? 7 : 3;
   // hauteur du widget selon l'iPhone, moins les marges, le titre et les espaces
   const haut = lp >= 428 ? 170 : lp >= 402 ? 162 : lp >= 390 ? 158 : 148, ph = taille === "large" ? 38 : Math.min(40, Math.floor((haut - 24 - 16 - 5 - 8) / 3));
+  const col = Math.floor((total - 42) / 2);
+  if (SALLE) {
+    const L = enSalle(d.films || []), seul = taille === "small", place = seul ? nb : nb * 2;
+    // plus de films que de place : ils défilent, une nouvelle série à chaque heure
+    const de = L.length > place ? Math.floor(Date.now() / 36e5) * place % L.length : 0, V = [...L.slice(de), ...L.slice(0, de)].slice(0, place);
+    if (V.length >= nb) w.addSpacer();
+    const h = w.addStack(); h.spacing = 6; h.centerAlignContent();
+    texte(h, seul ? "En salle" : "En salle en ce moment", 13, C.encre, true); if (L.length) texte(h, String(L.length), 12, C.gris, true); h.addSpacer();
+    w.addSpacer(5);
+    if (!L.length) texte(w, "Aucun film de ta liste pour l'instant", 11, C.gris).lineLimit = 2;
+    else if (seul) await colonne(w, "", V, nb, 126, "", ph);
+    else { const l = w.addStack(); l.topAlignContent(); await colonne(l, "", V.filter((f, i) => i % 2 === 0), nb, col, "", ph); l.addSpacer(14); if (V.length > 1) await colonne(l, "", V.filter((f, i) => i % 2), nb, col, "", ph); else l.addSpacer(); }
+    w.addSpacer(); return w;
+  }
+  // l'heure du téléphone décide : un film passe tout seul de « Bientôt » à « Déjà sortis », même sans réseau
+  const tout = [...(d.bientot || []), ...(d.sortis || [])].map(sortie);
+  const avant = tout.filter(f => jour(f.d) > auj).sort((a, b) => a.d < b.d ? -1 : 1);
+  const apres = tout.filter(f => jour(f.d) <= auj).sort((a, b) => a.d > b.d ? -1 : 1);
   // autant de vide en haut qu'en bas ; une liste courte reste en haut
   if (taille === "small") { if (avant.length >= nb) w.addSpacer(); await colonne(w, "Bientôt", avant, nb, 126, "Rien de prévu", ph); w.addSpacer(); return w; }
   if (Math.max(avant.length, apres.length) >= nb) w.addSpacer();
-  const l = w.addStack(), col = Math.floor((total - 42) / 2); l.topAlignContent();
+  const l = w.addStack(); l.topAlignContent();
   await colonne(l, "Bientôt", avant, nb, col, "Rien de prévu", ph);
   l.addSpacer(14);
   await colonne(l, "Déjà sortis", apres, nb, col, "Tout est vu !", ph);
