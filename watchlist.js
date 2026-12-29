@@ -648,7 +648,7 @@ let curColl=0, curAni=null;
 async function pickTMDB(r){
   const tv=r.media_type==='tv'; curColl=0; curAni=null;
   if(!editId&&!tv){ const own=ownedTm(r); if(own){ toast('« '+own.t+' » est déjà dans la liste'+(own.v?' (déjà vu)':'')); return; } }
-  $('#fT').value=tv?r.name:r.title; hideSug(); toast('Remplissage…');
+  $('#fT').value=tv?r.name:r.title; hideSug();
   try{
     if(tv){
       const d=await tmdb('/tv/'+r.id);
@@ -677,7 +677,7 @@ async function pickTMDB(r){
     if(tv){ const want=pendingSe&&tvInfo.seasons.some(x=>x.n===pendingSe)?pendingSe:0; if(want) applySeason(want); else drawSeasons(); } else { tvInfo=null; fSe=0; drawSeasons(); }
     pendingSe=0; drawForm();
     const ownTv=tv&&[...items.values()].find(o=>o.tm==='t'+r.id);
-    toast(ownTv&&!fSe?'Déjà dans la liste : choisis la saison à ajouter à part':tv&&tvInfo.seasons.length>1&&!fSe?'Rempli : choisis une saison si tu veux':'Rempli, vérifie et ajoute');
+    if(ownTv&&!fSe) toast('Déjà dans la liste : choisis la saison à ajouter à part');
   }catch(e){ pendingSe=0; curTm=(tv?'t':'m')+r.id; curP=r.poster_path||''; drawForm(); toast('Détails indisponibles, complète à la main'); }
 }
 $('#fT').addEventListener('input',drawSugT);
@@ -996,7 +996,9 @@ $('#importFile').onchange=async e=>{
   }catch(err){ toast('Fichier non reconnu'); }
 };
 
-let tt; function toast(m,act,fn,link){ if(Date.now()<quiet) return; const t=$('#toast'); t.textContent=''; const sp=document.createElement('span'); sp.textContent=m; t.appendChild(sp); t.classList.toggle('act',!!act); t.classList.toggle('lb',!!link);
+/* une fenêtre ouverte passe devant toute la page : le message va dedans, sinon il est caché derrière */
+addEventListener('close',e=>{ const t=$('#toast'); if(e.target.contains&&e.target.contains(t)) document.body.append(t); },true);
+let tt; function toast(m,act,fn,link){ if(Date.now()<quiet) return; const t=$('#toast'), d=[...document.querySelectorAll('dialog[open]')].pop()||document.body; if(t.parentNode!==d) d.append(t); t.textContent=''; const sp=document.createElement('span'); sp.textContent=m; t.appendChild(sp); t.classList.toggle('act',!!act); t.classList.toggle('lb',!!link);
   if(link){ const a=document.createElement('a'); a.className='lbk'; a.href=link; a.target='_blank'; a.rel='noopener'; a.textContent='Letterboxd ↗'; a.onclick=()=>setTimeout(()=>t.classList.remove('show','act'),300); t.appendChild(a); }
   if(act){ const b=document.createElement('button'); b.textContent=act; b.onclick=()=>{ t.classList.remove('show','act'); fn(); }; t.appendChild(b); }
   t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show','act'),link?9000:act?5000:2200); }
