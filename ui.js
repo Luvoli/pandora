@@ -112,6 +112,10 @@ window.UI = (() => {
   /* lieu fermé du jour « du » au jour « au » (x.ko = [premier jour fermé, dernier jour fermé], vide = sans limite) : jamais proposé au hasard */
   const clos = (x, du, au) => { const k = x && x.ko; return Array.isArray(k) && (!k[0] || k[0] <= du) && (!k[1] || k[1] >= (au || du)); };
 
+  /* ordre des films en salle (Films, accueil ; même règle pour le widget, supabase/widget.sql) : carte UGC d'abord, puis ceux qui partent bientôt (dernier jour connu, puis le moins de jours),
+     puis les anciens films avant les nouveautés, puis la prochaine séance. x = { k carte, j jours de séance triés, c catégorie } */
+  const salle = (a, b) => { const s = (x, y) => x < y ? -1 : x > y ? 1 : 0; return !!b.k - !!a.k || s(a.j[a.j.length - 1], b.j[b.j.length - 1]) || a.j.length - b.j.length || (a.c === 'cine') - (b.c === 'cine') || s(a.j[0], b.j[0]); };
+
   /* ---------- petit choix multiple : une liste à cocher sous un bouton ---------- */
   function cocher(b, L, sel, fait){ const O = $('#choix'); if (O) { O.remove(); if (O._b === b) return; }
     const d = document.createElement('div'); d.id = 'choix'; d._b = b; d.setAttribute('role', 'group'); d.setAttribute('aria-label', b.getAttribute('aria-label') || b.textContent); b.setAttribute('aria-expanded', 'true');
@@ -185,5 +189,5 @@ window.UI = (() => {
   addEventListener('load', () => { if (monte) { presence(); nouvelles(); } });
   /* fondu entre deux pages : si le navigateur y renonce, ce n'est pas une erreur */
   ['pageswap', 'pagereveal'].forEach(n => addEventListener(n, e => { const v = e.viewTransition; if (v) ['ready', 'finished', 'updateCallbackDone'].forEach(k => v[k] && v[k].catch(() => {})); }));
-  return { voix, son, chut, canal, ecouter, ico, monter, demonter, aller, pret, fait, moi, autre, esc, nrm, lieu, lieux, vue, credit, clos, cocher };
+  return { voix, son, chut, canal, ecouter, ico, monter, demonter, aller, pret, fait, moi, autre, esc, nrm, lieu, lieux, vue, credit, clos, salle, cocher };
 })();

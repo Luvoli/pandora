@@ -282,7 +282,7 @@ function jourLab(d,long){ const n=Math.round((new Date(d+'T12:00')-new Date(toda
   const k=d+!!long; if(!JOURS[k]) JOURS[k]=new Date(d+'T12:00').toLocaleDateString('fr-FR',long?{weekday:'long',day:'numeric',month:'long'}:{weekday:'short',day:'numeric'}); return JOURS[k]; }
 function enSalle(){ if(!SEANCES) return [];
   return SEANCES.films.map(f=>({f,o:items.get(f.id),j:joursDe(f)})).filter(x=>x.o&&!x.o.v&&whoOk(x.o)&&x.j.length)
-    .sort((a,b)=>(b.f.k-a.f.k)||((a.o.c==='cine')-(b.o.c==='cine'))||(a.j[0]<b.j[0]?-1:a.j[0]>b.j[0]?1:0)||cmp([a.f.id,a.o],[b.f.id,b.o])); }
+    .sort((a,b)=>UI.salle({k:a.f.k,j:a.j,c:a.o.c},{k:b.f.k,j:b.j,c:b.o.c})||cmp([a.f.id,a.o],[b.f.id,b.o])); }
 /* films de la liste qui passent en ce moment : id → {ugc, j: jours où il reste une séance} ; pastille sur l'affiche, dans la liste et sur la fiche */
 const auCine=()=>new Map(!SEANCES?[]:SEANCES.films.map(f=>[f.id,{ugc:!!f.k,j:joursDe(f)}]).filter(([id,x])=>x.j.length&&items.has(id)&&!items.get(id).v));
 function cineMot(x){ const n=Math.round((new Date(x.j[0]+'T12:00')-new Date(today()+'T12:00'))/864e5); return n<2?'En ce moment au ciné':'Au ciné '+jourLab(x.j[0],1); }

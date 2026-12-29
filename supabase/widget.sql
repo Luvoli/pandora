@@ -58,7 +58,7 @@ begin
   if k is null or length(k) <> 64 then return null; end if;
   select x.who into me from private.widget_keys x where x.sorte = 'salle' and x.hash = encode(sha256(convert_to(k, 'UTF8')), 'hex');
   if me is null then return null; end if;
-  return (select jsonb_build_object('films', coalesce(jsonb_agg(jsonb_build_object('t', a.t, 'p', a.p, 'c', a.c, 'k', a.k, 'j', a.j) order by a.r, a.t), '[]'))
+  return (select jsonb_build_object('films', coalesce(jsonb_agg(jsonb_build_object('t', a.t, 'p', a.p, 'c', a.c, 'k', a.k, 'j', a.j) order by a.k desc, a.j->(-1)->>0, jsonb_array_length(a.j), (a.c = 'cine'), a.j->0->>0, a.r, a.t), '[]')) -- même ordre que UI.salle (ui.js)
     from (select i.data->>'t' t, i.data->>'p' p, i.data->>'c' c, case when f->>'k' = '1' then 1 else 0 end k,
         case when i.data->>'r' ~ '^-?[0-9.]+$' then (i.data->>'r')::numeric else 1e12 end r,
         (select jsonb_agg(jsonb_build_array(d.key, (select max(lpad(h, 5, '0')) from jsonb_array_elements(d.value) s, jsonb_array_elements_text(s->'h') h)) order by d.key)

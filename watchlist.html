@@ -656,12 +656,11 @@ function quand(s) {
   if (n < 0 && n >= -30) return "il y a " + -n + " j";
   return j + " " + MOIS[m - 1] + (a !== t0.getFullYear() && Math.abs(n) > 300 ? " " + a : "");
 }
-// jours où il reste une séance, comme sur le site
+// jours où il reste une séance, comme sur le site ; l'ordre est celui que la base envoie (les films qui partent bientôt d'abord)
 const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 function enSalle(films) {
   const ici = iso(t0), h = String(t0.getHours()).padStart(2, "0") + ":" + String(t0.getMinutes()).padStart(2, "0");
-  const L = films.map((f, i) => ({ ...f, i, j: (f.j || []).filter(x => x[0] > ici || (x[0] === ici && x[1] > h)).map(x => x[0]) })).filter(f => f.j.length);
-  L.sort((a, b) => b.k - a.k || (a.c === "cine") - (b.c === "cine") || (a.j[0] < b.j[0] ? -1 : a.j[0] > b.j[0] ? 1 : a.i - b.i));
+  const L = films.map(f => ({ ...f, j: (f.j || []).filter(x => x[0] > ici || (x[0] === ici && x[1] > h)).map(x => x[0]) })).filter(f => f.j.length);
   return L.map(f => {
     const n = f.j.length, [a, m, j] = f.j[0].split("-").map(Number), q = jour(f.j[0]) - auj;
     return { ...f, l: [q === 0 ? "" : q === 1 ? "demain" : ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."][new Date(a, m - 1, j).getDay()] + " " + j,
