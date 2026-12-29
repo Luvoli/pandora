@@ -299,6 +299,8 @@ const recents=()=>{ const t=today(); return [...items.entries()].filter(([,o])=>
 
 /* ---------- render ---------- */
 // remplace le contenu en gardant les affiches déjà chargées (sinon chaque image refait un flash noir) et la position des bandeaux
+/* rien n'a changé : on ne touche pas à la page (chaque retouche réveille les extensions du navigateur) */
+const ecrire=(el,html,garde)=>{ if(el._h===html&&el.firstChild) return; if(garde) swapHtml(el,html); else el.innerHTML=html; el._h=html; };
 function swapHtml(el,html){
   const old=new Map(); el.querySelectorAll('img').forEach(i=>{ const k=i.getAttribute('src'); if(k){ if(!old.has(k)) old.set(k,[]); old.get(k).push(i); } });
   const sl=[...el.querySelectorAll('.strip')].map(x=>x.scrollLeft);
@@ -326,11 +328,11 @@ function render(){ pellicule();
   document.body.classList.toggle('sorting',sorting);
   const cnt={all:0,up:0};
   items.forEach(o=>{ if(o.v!==(st.status==='seen')||!whoOk(o)) return; cnt[o.c]=(cnt[o.c]||0)+1; if(UP(o.c)) cnt.up++; else cnt.all++; });
-  $('#tabs').innerHTML=CATS.filter(([k])=>!UP(k)).map(([k,l])=>`<button class="tab${st.cat===k?' on':''}" data-k="${k}">${l}<sup>${cnt[k]||0}</sup></button>`).join('')
-  ; $('#upTab').classList.toggle('on',st.cat==='up'); $('#upTab').innerHTML=`<span class="cal" aria-hidden="true"></span>À venir<sup>${cnt.up}</sup>`;
+  ecrire($('#tabs'),CATS.filter(([k])=>!UP(k)).map(([k,l])=>`<button class="tab${st.cat===k?' on':''}" data-k="${k}">${l}<sup>${cnt[k]||0}</sup></button>`).join(''));
+  $('#upTab').classList.toggle('on',st.cat==='up'); ecrire($('#upTab'),`<span class="cal" aria-hidden="true"></span>À venir<sup>${cnt.up}</sup>`);
   document.querySelectorAll('#who button').forEach(b=>b.classList.toggle('on',b.dataset.v===st.who));
   document.querySelectorAll('#status button').forEach(b=>b.classList.toggle('on',b.dataset.v===st.status));
-  const mur=wall&&!sorting; $('#list').classList.toggle('mur',mur); $('#wallBtn').hidden=sorting; $('#wallBtn').setAttribute('aria-label',mur?'Afficher en liste':'Afficher en affiches'); $('#wallBtn').innerHTML=mur?'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h14M1 8h14M1 13h14" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Liste</span>':'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z" fill="currentColor"/></svg><span>Affiches</span>';
+  const mur=wall&&!sorting; $('#list').classList.toggle('mur',mur); $('#wallBtn').hidden=sorting; $('#wallBtn').setAttribute('aria-label',mur?'Afficher en liste':'Afficher en affiches'); ecrire($('#wallBtn'),mur?'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h14M1 8h14M1 13h14" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Liste</span>':'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z" fill="currentColor"/></svg><span>Affiches</span>');
   $('#sortBtn').hidden=sorting; $('#sortBtn').classList.toggle('off',!canSort());
 
   const rk=rankMap(), q=norm(st.q.trim()), nbc={}; items.forEach(o=>{ if(!o.v) nbc[o.c]=(nbc[o.c]||0)+1; });
@@ -383,7 +385,7 @@ function render(){ pellicule();
     if(sorting||el._h!==html||!el.firstChild){ swapHtml(el,html); el._h=html; } mesure(); suite(); }
   dessinCine(); tenir();
   document.querySelectorAll('.cols .stripw .strip').forEach(sw=>{ const upd=()=>{ const w=sw.parentNode; w.querySelector('.sarr.l').hidden=sw.scrollLeft<4; w.querySelector('.sarr.r').hidden=sw.scrollLeft+sw.clientWidth>=sw.scrollWidth-4; };
-    sw.addEventListener('scroll',upd,{passive:true}); requestAnimationFrame(upd); });
+    if(!sw._u){ sw._u=1; sw.addEventListener('scroll',upd,{passive:true}); } requestAnimationFrame(upd); });
   if(lastMoved){ const el=ligne(lastMoved); if(el&&sorting){ const r=el.getBoundingClientRect(); if(r.top<170||r.bottom>innerHeight-20) el.scrollIntoView({block:'center'}); } lastMoved=null; }
 }
 
@@ -835,9 +837,11 @@ function salleHtml(L){ return `<section class="q large" data-q="salle" aria-labe
 function carreHtml(k,L,large){ const col=k==='suites'?(innerWidth>=1280?2:1):large?2:1, n=(k==='suites'?bas:lignes)*col, P=Math.max(1,Math.ceil(L.length/n)), pg=pages[k]=Math.max(0,Math.min(pages[k]||0,P-1)), t=LISTES[k];
   return `<section class="q${large?' large':''}${k==='suites'?' bas':''}" data-q="${k}" aria-label="${t}"><div class="qt"><h2>${t}<small>${L.length}</small></h2>${P>1?fleches(pg,pg<P-1,t,'data-pg'):''}</div><div class="ql">`
     +L.slice(pg*n,pg*n+n).map(x=>`<div class="qr"><button type="button" class="qf" ${x.a} title="${esc(x.t)}">${affi(x)}<span class="qx"><b>${esc(x.t)}</b><small><i class="${x.b[0]}">${esc(x.b[1])}</i>${x.s?' · '+esc(x.s):''}</small></span></button>${x.su?`<button type="button" class="qno" data-suno="${esc(x.su)}" aria-label="Ne plus proposer ${esc(x.t)}">✕</button><button type="button" class="qa" data-suadd="${esc(x.su)}"${suAdding.has(x.su)?' disabled':''} aria-label="Ajouter ${esc(x.t)} à la liste"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button>`:''}</div>`).join('')+`</div></section>`; }
-let pellOk=false; function pellicule(){ if(pellOk||!items.size) return; const L=[...items.values()].filter(o=>/^\/[\w-]+\.(jpg|png)$/.test(o.p||'')).sort(()=>Math.random()-.5).slice(0,wide.matches?18:9); if(L.length<6) return; pellOk=true;
+/* les affiches du bandeau changent chaque jour, pas à chaque visite : déjà sur l'appareil, elles s'affichent tout de suite */
+const jourH=s=>{ let h=2166136261; for(const c of today()+s) h=Math.imul(h^c.charCodeAt(0),16777619); return h>>>0; };
+let pellOk=false; function pellicule(){ if(pellOk||!items.size) return; const L=[...items.values()].filter(o=>/^\/[\w-]+\.(jpg|png)$/.test(o.p||'')).map(o=>[jourH(o.p),o]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).slice(0,wide.matches?18:9); if(L.length<6) return; pellOk=true;
   $('#pell').innerHTML='<div>'+L.map(o=>'<img src="https://image.tmdb.org/t/p/w185'+esc(o.p)+'" alt="" decoding="async" fetchpriority="low">').join('')+'</div>'; }
-const dessinCine=()=>swapHtml($('#cine'),cineHtml(st.cat==='all'&&st.status==='todo'&&!norm(st.q.trim()))); addEventListener('resize',tenir);
+const dessinCine=()=>ecrire($('#cine'),cineHtml(st.cat==='all'&&st.status==='todo'&&!norm(st.q.trim())),true); addEventListener('resize',tenir);
 const tourne=(k,d)=>{ pages[k]=(pages[k]||0)+d; dessinCine(); const q=$(`#cine [data-q="${k}"]`); q.classList.add(d>0?'av':'ar'); return q; };
 /* Récents, Bientôt, Suites : un balayage de côté (pavé tactile ou doigt) = une page, comme la flèche ; l'élan du pavé n'en tourne pas une deuxième */
 { const c=$('#cine'); let cumul=0, pris=false, avant=0, dernier=0, t=null;
