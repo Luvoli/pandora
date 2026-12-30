@@ -168,7 +168,7 @@ $("#page").addEventListener("pointerdown", () => { tenu = true; }, true); addEve
 $("#page").addEventListener("focusout", () => setTimeout(() => { const a = document.activeElement; if ($("#page")._due && !($("#page").contains(a) && a.matches("input"))) render(); }, 0));
 /* sur téléphone, toucher un bouton laisse le champ actif : on le quitte (ce qui est tapé est enregistré), sinon la page ne se redessinerait pas */
 const lache = () => { const a = document.activeElement; if (a && a.matches("input") && $("#page").contains(a)) a.blur(); };
-function onglet(k, haut){ lache(); tab = k; render(); try { sessionStorage.setItem("pandora:chat", k); } catch (e) {} const b = $('#onglets [aria-selected="true"]'); if (b) { const T = $("#onglets"); T.scrollTo({ left:b.offsetLeft - T.offsetLeft - (T.clientWidth - b.offsetWidth) / 2, behavior:"smooth" }); } if (haut) { const y = $("#onglets").getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(document.body).paddingTop); if (scrollY > y) scrollTo(0, y); } }
+function onglet(k, haut){ lache(); tab = k; render(); const b = $('#onglets [aria-selected="true"]'); if (b) { const T = $("#onglets"); T.scrollTo({ left:b.offsetLeft - T.offsetLeft - (T.clientWidth - b.offsetWidth) / 2, behavior:"smooth" }); } if (haut) { const y = $("#onglets").getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(document.body).paddingTop); if (scrollY > y) scrollTo(0, y); } }
 const eclaire = e => { if (!e) return; e.scrollIntoView({ block:"center", behavior:"smooth" }); e.classList.remove("flash"); void e.offsetWidth; e.classList.add("flash"); };
 /* « t:… » une tâche, « rubrique/bloc », « rubrique », ou l'identifiant d'un achat */
 function va(q){ q = String(q || ""); const t = state.taches.find(x => x.id === q.replace(/^t:/, "")); if (t) { if (t.ok) ouverts.add("_fait"); ouverts.add(t.id); if (t.n === "petit") { const x = semDe(t.d); if (x.au < today()) ouverts.add("_pas"); semO.set(x.k, true); while (!semaines().some(y => y.k === x.k) && plusS < 60 && t.d > debut()) plusS++; onglet("jours"); } else onglet("faire"); return eclaire($(`#page [data-t="${CSS.escape(t.id)}"]`)); }
@@ -228,6 +228,9 @@ $("#logoutBtn").onclick = async () => { await sb.auth.signOut(); location.replac
 
 /* ---------- départ : la copie de l'appareil d'abord ---------- */
 if (!sb) { badge(); return; }
-quickNames(); { const c = LOC.get(ID); try { const k = sessionStorage.getItem("pandora:chat"); if (k) tab = k; } catch (e) {} if (c && c.state) { base = C.norm(c.state); replay(); mode = "cache"; render(); badge(); } }
+// revenir sur la page = toujours « Aujourd’hui », en haut, même avec le bouton Retour (page gardée en mémoire par le navigateur)
+try { history.scrollRestoration = "manual"; } catch (e) {}
+addEventListener("pageshow", e => { if (e.persisted) { jourVu = ""; onglet("auj"); scrollTo({ top:0, behavior:"instant" }); } });
+quickNames(); { const c = LOC.get(ID); if (c && c.state) { base = C.norm(c.state); replay(); mode = "cache"; render(); badge(); } }
 let pose = 0; LOC.start(sb); connect().then(() => { if (!loaded) return; NICHE.depart(state.nom, () => { $("#page")._h = ""; render(); if (!pose) { pose = 1; NICHE.marche(); } }); fete(); }); let attend = 0; UI.pret(g => { const go = () => { if (!state.nom) { if (attend++ < 80) setTimeout(go, 100); return; } if (g.n != null) { editer(g.k === "a" ? "a" : "t"); const i = $("#dEd [name=n],#dEd [name=t]"); if (i) i.value = g.n; } else if (g.id) va(g.id); else if (g.a === "auj") onglet("auj"); }; if (g.n != null && !loaded) { const w = () => { if (!loaded) { if (attend++ < 80) setTimeout(w, 100); return; } go(); }; w(); } else go(); });
 })();
