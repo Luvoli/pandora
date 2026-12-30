@@ -64,7 +64,7 @@ async function startSync(){
   try{ await loadAll(); }catch(e){ offline(); return; }
   loadSeances().catch(()=>{}); lireSuites().catch(()=>{}); dvLire().then(render).catch(()=>{});
   whoAmI().then(loadMatch).then(()=>{ subMatch(); matchDot(); }).catch(()=>{});
-  setTimeout(async()=>{ await graduateCine(); await refreshFromTMDB(); render(); whoAmI().then(m=>{ $('#widBtn').hidden=m!=='w'; }).catch(()=>{}); await enrichMeta(); checkSuites().catch(()=>{}); dvTout().catch(()=>{}); },1500);
+  setTimeout(async()=>{ await graduateCine(); await refreshFromTMDB(); render(); whoAmI().then(m=>{ $('#widBtn').hidden=m!=='w'; }).catch(()=>{}); await enrichMeta(); await dvTout().catch(()=>{}); checkSuites().catch(()=>{}); },1500);
   if(chan) sb.removeChannel(chan);
   chan=UI.canal('items-live').on('postgres_changes',{event:'*',schema:'public',table:'items'},p=>{
     if(p.eventType==='DELETE'){ if(p.old&&p.old.id) items.delete(p.old.id); }
@@ -258,7 +258,7 @@ const LISTES={salle:'En salle',rec:'Récents',up:'Bientôt',suites:'Suites'};
 function fiches(k){ const t=today();
   if(k==='salle') return enSalle().map(({f,o,j})=>({a:'data-cine="'+esc(f.id)+'"',p:o.p,t:o.t,b:[f.k?'seance':'sans',jourLab(j[0])],s:j.length+(j.length>1?' jours':' jour')}));
   if(k==='rec') return recents().map(([id,o])=>{ const n=Math.round((new Date(t)-new Date(o.d))/864e5); return {a:'data-goto="'+esc(id)+'"',p:o.p,t:o.t,b:['new',n===0?'aujourd’hui':n===1?'hier':'il y a '+n+' j'],s:o.c==='cine'?'au ciné':'en streaming'}; });
-  if(k==='suites') return suites().map(p=>{ const di=p.date?dinfo(p.date):null, y=(p.date||'').slice(0,4), pr=di&&p.date<=t; return {a:'data-suite="'+esc(suKey(p))+'"',su:suKey(p),p:p.poster,t:p.title,b:[pr?'dj':'su',pr?'déjà sorti':di?di.day+' '+di.mon+(y!==t.slice(0,4)?' '+y:''):'sans date'],s:''}; });
+  if(k==='suites') return suites().map(p=>{ const di=p.date?dinfo(p.date):null, y=(p.date||'').slice(0,4), pr=di&&p.date<=t; return {a:'data-suite="'+esc(suKey(p))+'"',su:suKey(p),p:p.poster,t:p.title,b:[pr?'dj':'su',pr?'déjà sorti':di?(p.flou===1?y:(p.flou?'':di.day+' ')+di.mon+(y!==t.slice(0,4)||p.flou?' '+y:'')):'sans date'],s:''}; });
   const cle=o=>!o.d?'9999':o.d.length===4?o.d+'-13':o.d;
   return [...items.entries()].filter(([,o])=>UP(o.c)&&!o.v&&whoOk(o)&&(!o.d||fullD(o.d)>t)).sort((a,b)=>cle(a[1])<cle(b[1])?-1:cle(a[1])>cle(b[1])?1:0).map(([id,o])=>{ const di=o.d?dinfo(o.d):null;
     return {a:'data-goup="'+esc(id)+'"',p:o.p,t:o.t,b:[o.c,!di?'date à venir':di.out?(di.rel==='aujourd’hui'?'aujourd’hui':'sorti'):di.rel.replace(' jours',' j')],s:[di?di.day+' '+di.mon:'',o.c==='cine'?'ciné':'streaming'].filter(Boolean).join(' · ')}; }); }
@@ -325,9 +325,8 @@ addEventListener('scroll',suite,{passive:true}); addEventListener('resize',()=>{
 function render(){ pellicule();
   if(!canSort()) sorting=false;
   document.body.classList.toggle('sorting',sorting);
-  const cnt={all:0,up:0};
-  items.forEach(o=>{ if(o.v!==(st.status==='seen')||!whoOk(o)) return; cnt[o.c]=(cnt[o.c]||0)+1; if(UP(o.c)) cnt.up++; else cnt.all++; });
-  const vus=st.status==='seen'?dvRangs():[]; vus.forEach(([,o])=>{ if(whoOk(o)){ cnt[o.c]=(cnt[o.c]||0)+1; cnt.all++; } });
+  viFaire(); const cnt={all:0,up:0}, LS=st.status==='seen'?[...vusListe(),...dvRangs()]:[...items].filter(([,o])=>!o.v);
+  LS.forEach(([,o])=>{ if(!whoOk(o)) return; cnt[o.c]=(cnt[o.c]||0)+1; if(UP(o.c)) cnt.up++; else cnt.all++; });
   ecrire($('#tabs'),CATS.filter(([k])=>!UP(k)).map(([k,l])=>`<button class="tab${st.cat===k?' on':''}" data-k="${k}">${l}<sup>${cnt[k]||0}</sup></button>`).join(''));
   $('#upTab').classList.toggle('on',st.cat==='up'); ecrire($('#upTab'),`<span class="cal" aria-hidden="true"></span>À venir<sup>${cnt.up}</sup>`);
   document.querySelectorAll('#who button').forEach(b=>b.classList.toggle('on',b.dataset.v===st.who));
@@ -337,7 +336,7 @@ function render(){ pellicule();
 
   const rk=rankMap(), q=norm(st.q.trim()), nbc={}; items.forEach(o=>{ if(!o.v) nbc[o.c]=(nbc[o.c]||0)+1; });
   const isUp=st.cat==='up', inCat=o=>isUp ? UP(o.c)&&(st.upf==='all'||o.c===st.upf) : st.cat==='all' ? (!UP(o.c)||!!q) : o.c===st.cat;
-  let rows=[...items.entries(),...vus].filter(([,o])=>o.v===(st.status==='seen')&&whoOk(o)&&inCat(o)&&(!q||norm(o.t+' '+o.n+' '+o.y+' '+o.i+' '+o.g).includes(q)));
+  let rows=LS.filter(([,o])=>whoOk(o)&&inCat(o)&&(!q||norm(o.t+' '+o.n+' '+o.y+' '+o.i+' '+o.g).includes(q)));
   const sk=d=>!d?'9999':d.length===4?d+'-13':d; const upCmp=(a,b)=>{ const x=sk(a[1].d), y=sk(b[1].d); return x<y?-1:x>y?1:cmp(a,b); };
   rows.sort((a,b)=> isUp ? upCmp(a,b) : st.cat==='all' ? (CATORDER.indexOf(a[1].c)-CATORDER.indexOf(b[1].c))||(UP(a[1].c)?upCmp(a,b):cmp(a,b)) : cmp(a,b));
   if(st.status==='seen') rows.sort((a,b)=>(st.cat==='all'?CATORDER.indexOf(a[1].c)-CATORDER.indexOf(b[1].c):0)||(b[1].vt||0)-(a[1].vt||0)||a[1].t.localeCompare(b[1].t,'fr',{numeric:true}));
@@ -424,8 +423,7 @@ $('#list').onclick=e=>{
     const yr=yearNum(o);
     $('#posterCap').innerHTML=`<b>${esc(o.t)}</b>${yr?`<small>${yr}</small>`:''}<div class="plinks">${o.tm?`<button type="button" class="ptr" data-tr="${id}">▶ Bande-annonce</button>`:''}${o.tm?`<a href="${tmdbUrl(o.tm,o.se)}" target="_blank" rel="noopener">TMDB ↗</a>`:''}${lienSuivi(o)}</div>`; $('#posterDlg').showModal(); return; }
   const p=e.target.closest('.who button');
-  if(p){ const k=p.dataset.p, other=k==='w'?'s':'w';
-    if(o[k]&&!o[other]){ toast('Il faut au moins une personne'); return; } patch(id,{[k]:!o[k]}); return; }
+  if(p){ basculeQui(id,p.dataset.p); return; }
   if(e.target.closest('[data-seen]')){ toggleSeen(id); return; }
   if(e.target.closest('.dots')){ openMenu(id); return; }
   const mv=e.target.closest('.arrows button');
@@ -434,13 +432,13 @@ $('#list').onclick=e=>{
 };
 
 /* fiche d'un titre, ouverte depuis les affiches */
-function openFiche(id){ const o=items.get(id); if(!o) return; const d=$('#ficheDlg'), r=rankMap().get(id), up=UP(o.c), no=!o.v&&up&&o.d&&!approx(o.d)&&o.d>today(), sa=auCine().get(id);
-  const L=[CAT1[o.c]+(o.se?' · saison '+o.se:'')+(yearNum(o)?' · '+yearNum(o):''),o.i,o.g?'Saga '+o.g:'',up&&o.d?dinfo(o.d).full+(o.de?' (date estimée)':''):'',o.v?'':dvDe(o),!o.v&&!up&&r?'N° '+r+' de la liste':'',o.n].filter(Boolean);
+function openFiche(id){ const o=items.has(id)&&vuPar(items.get(id)); if(!o) return; const d=$('#ficheDlg'), r=rankMap().get(id), up=UP(o.c), no=!o.v&&up&&o.d&&!approx(o.d)&&o.d>today(), sa=auCine().get(id);
+  const L=[CAT1[o.c]+(o.se?' · saison '+o.se:'')+(yearNum(o)?' · '+yearNum(o):''),o.i,o.g?'Saga '+o.g:'',up&&o.d?dinfo(o.d).full+(o.de?' (date estimée)':''):'',o.v?dvSaisons(o):dvDe(o),!o.v&&!up&&r?'N° '+r+' de la liste':'',o.n].filter(Boolean);
   $('#ficheBody').innerHTML=`<div class="fi">${o.p?`<img src="https://image.tmdb.org/t/p/w342${esc(o.p)}" alt="">`:''}<div><h2 id="ficheT">${esc(o.t)}</h2>${L.map(x=>`<p>${esc(x)}</p>`).join('')}${sa?`<button type="button" class="cib${sa.ugc?'':' sans'}" data-f="cine">${esc(cineMot(sa))}${chev(1)}</button>`:''}<div class="who">${['s','w'].map(k=>`<button type="button" class="${o[k]?'on':''}" data-p="${k}" aria-pressed="${!!o[k]}" aria-label="${esc(NAMES[k]||k.toUpperCase())}">${k.toUpperCase()}</button>`).join('')}</div></div></div>
     <div class="fa">${no?'':`<button type="button" class="btn primary" data-f="seen">${o.v?'Remettre à voir':'On l’a vu'}</button>`}${o.v?lienSuivi(o,'btn'):''}${o.tm?'<button type="button" class="btn" data-f="tr">Bande-annonce</button>':''}<button type="button" class="btn" data-f="menu">Options</button><button type="button" class="btn link" data-f="x">Fermer</button></div>`;
   d.dataset.id=id; if(!d.open) d.showModal(); }
 $('#ficheDlg').addEventListener('click',e=>{ const d=$('#ficheDlg'), id=d.dataset.id||''; if(id.startsWith('dv:')){ if(e.target!==d) dvClic(e,id); return; } const o=items.get(id), p=e.target.closest('[data-p]'), f=e.target.closest('[data-f]'); if(!o){ d.close(); return; }
-  if(p){ const k=p.dataset.p; if(o[k]&&!o[k==='w'?'s':'w']){ toast('Il faut au moins une personne'); return; } patch(id,{[k]:!o[k]}); openFiche(id); return; }
+  if(p){ if(basculeQui(id,p.dataset.p)) openFiche(id); return; }
   if(!f) return; d.close(); if(f.dataset.f==='seen') toggleSeen(id); else if(f.dataset.f==='cine') openCine(id); else if(f.dataset.f==='tr') openTrailer(id); else if(f.dataset.f==='menu') openMenu(id); });
 /* menu */
 let menuId=null;
@@ -583,21 +581,22 @@ function searchTMDB(raw){
 /* doublons : même fiche TMDB (et même saison), ou même titre */
 function findDup(tm,se,t,exceptId){ const k=snorm(t);
   for(const [id,o] of items){ if(id===exceptId) continue;
+    if(!exceptId&&vuSeul(o)) continue; // vu par un seul : l'autre peut le mettre dans « À voir »
     if(tm&&o.tm===tm&&(o.se||0)===(se||0)) return o;
     if(k&&snorm(o.t)===k&&!(tm&&o.tm&&o.tm!==tm)) return o; } // même titre mais autre fiche TMDB : pas un doublon
   return null; }
-function ownedTm(r){ const tm=(r.media_type==='tv'?'t':'m')+r.id; return [...items.values()].find(o=>o.tm===tm&&!(o.se>0)); }
+function ownedTm(r){ const tm=(r.media_type==='tv'?'t':'m')+r.id; return [...items.values()].find(o=>o.tm===tm&&!(o.se>0)&&!vuSeul(o)); }
 function resBtn(r,k,src){
   const tv=r.media_type==='tv', t=tv?r.name:r.title, o=tv?r.original_name:r.original_title, y=yearOf(tv?r.first_air_date:r.release_date);
   const img=r.poster_path?`<img class="sp" src="${IMG}w92${esc(r.poster_path)}" alt="" loading="lazy">`:'<span class="sp"></span>';
-  const own=ownedTm(r), vu=own?null:DV.get(DVT.get((tv?'t':'m')+r.id));
-  return `<button type="button" data-src="${src}" data-k="${k}"${own?' class="own"':''}>${img}<span class="st"><b>${esc(t)}</b><small>${esc([y||'à venir',vu?dvMot(vu):o&&o!==t?o:''].filter(Boolean).join(' · '))}</small></span><span class="tag">${own?(own.v?'déjà vu':'déjà ajouté'):vu?'déjà vu':CATTAG[guessCat(r)]}</span></button>`;
+  const own=ownedTm(r), q=vuQui({tm:(tv?'t':'m')+r.id,se:0}), vu=own?'':dvDe({tm:(tv?'t':'m')+r.id,se:0});
+  return `<button type="button" data-src="${src}" data-k="${k}"${own?' class="own"':''}>${img}<span class="st"><b>${esc(t)}</b><small>${esc([y||'à venir',vu||(o&&o!==t?o:'')].filter(Boolean).join(' · '))}</small></span><span class="tag">${own?(own.v?'déjà vu':'déjà ajouté'):q.w&&q.s?'déjà vu':CATTAG[guessCat(r)]}</span></button>`;
 }
 function drawSugT(){
   const raw=$('#fT').value.trim(), q=snorm(raw), box=$('#sugT');
   if(q.length<2||editId){ box.hidden=true; return; }
   searchTMDB(raw);
-  const loc=[...items.values()].filter(o=>snorm(o.t).includes(q)).slice(0,4);
+  const loc=[...items.values()].filter(o=>snorm(o.t).includes(q)&&!vuSeul(o)).slice(0,4);
   let h='';
   if(loc.length) h+='<h6>Déjà dans la liste</h6>'+loc.map(o=>`<button type="button" data-own="1">${o.p?`<img class="sp" src="${IMG}w92${esc(o.p)}" alt="">`:'<span class="sp"></span>'}<span class="st"><b>${esc(o.t)}</b><small>${esc([o.y,o.i,o.v?'déjà vu':CATTAG[o.c]].filter(Boolean).join(' · '))}</small></span></button>`).join('');
   if(tmBusy||!tmRes) h+='<div class="msg" style="display:flex;gap:10px;align-items:center"><span class="spin"></span>Recherche…</div>';
@@ -676,7 +675,7 @@ async function pickTMDB(r){
     curTm=(tv?'t':'m')+r.id; curP=r.poster_path||'';
     if(tv){ const want=pendingSe&&tvInfo.seasons.some(x=>x.n===pendingSe)?pendingSe:0; if(want) applySeason(want); else drawSeasons(); } else { tvInfo=null; fSe=0; drawSeasons(); }
     pendingSe=0; drawForm();
-    const ownTv=tv&&[...items.values()].find(o=>o.tm==='t'+r.id);
+    const ownTv=tv&&[...items.values()].find(o=>o.tm==='t'+r.id&&!vuSeul(o));
     if(ownTv&&!fSe) toast('Déjà dans la liste : choisis la saison à ajouter à part');
   }catch(e){ pendingSe=0; curTm=(tv?'t':'m')+r.id; curP=r.poster_path||''; drawForm(); toast('Détails indisponibles, complète à la main'); }
 }
@@ -790,8 +789,8 @@ async function offerSaga(cid,addedId,ctx){
    sw / ss = saisons vues par chacun ; ck = fiche TMDB déjà lue (titre français, affiche). */
 let DV=new Map(), DVT=new Map(), dvLu=false;
 const dvNum=L=>Array.isArray(L)?[...new Set(L.filter(n=>Number.isInteger(n)&&n>0&&n<200))].sort((a,b)=>a-b).slice(0,60):[];
-const dvClean=o=>({...clean({...o,v:true,vt:0,n:'',se:0}),c:UP(o.c)||!CAT1[o.c]?'film':o.c,sw:dvNum(o.sw),ss:dvNum(o.ss),dv:1});
-const dvPack=o=>{ const r={t:o.t,c:o.c,y:o.y,w:o.w?1:0,s:o.s?1:0}; if(o.w&&o.sw.length) r.sw=o.sw; if(o.s&&o.ss.length) r.ss=o.ss; for(const k of ['tm','p','al','ns','lg','ck']) if(o[k]) r[k]=o[k]; if(o.ge.length) r.ge=o.ge; return r; };
+const dvClean=o=>({...clean({...o,v:true,vt:0,n:'',se:0}),c:UP(o.c)||!CAT1[o.c]?'film':o.c,co:Number.isInteger(o.co)&&o.co>=-1&&o.co<1e9?o.co:0,sw:dvNum(o.sw),ss:dvNum(o.ss),dv:1});
+const dvPack=o=>{ const r={t:o.t,c:o.c,y:o.y,w:o.w?1:0,s:o.s?1:0}; if(o.w&&o.sw.length) r.sw=o.sw; if(o.s&&o.ss.length) r.ss=o.ss; for(const k of ['tm','p','al','ns','lg','ck','co']) if(o[k]) r[k]=o[k]; if(o.ge.length) r.ge=o.ge; return r; };
 function dvState(x){ const L=x&&typeof x==='object'&&x.L&&typeof x.L==='object'&&!Array.isArray(x.L)?x.L:{}; return new Map(Object.entries(L).filter(([k,o])=>k.length<80&&o&&typeof o==='object'&&!Array.isArray(o)&&typeof o.t==='string'&&o.t&&(o.w||o.s)).map(([k,o])=>[k,dvClean(o)])); }
 function dvMettre(m){ DV=m; DVT=new Map([...m].filter(([,o])=>o.tm).map(([k,o])=>[o.tm,k])); }
 const dvCopie=()=>({v:1,L:Object.fromEntries([...DV].map(([k,o])=>[k,dvPack(o)]))});
@@ -807,9 +806,27 @@ function dvMot(o,se){ const tv=dvTv(o)&&!(o.ns===1&&!o.sw.concat(o.ss).some(n=>n
   if(a&&b) return x===y?(x?'Vous avez vu tous les deux : '+x:'Vu par vous deux'):[['s',y],['w',x]].map(([k,t])=>dvNom(k)+(t?' : '+t:' : tout')).join(' · ');
   const k=a?'w':'s', t=a?x:y; return 'Vu par '+dvNom(k)+(t?' : '+t:''); }
 const dvSous=o=>{ if(!dvTv(o)||o.ns===1) return ''; const t=!o.s?dvSai(o.sw):!o.w?dvSai(o.ss):dvSai(o.sw)===dvSai(o.ss)?dvSai(o.sw):''; return t.charAt(0).toUpperCase()+t.slice(1); };
+/* qui a vu un titre : sa ligne, sa fiche « déjà vu » et une autre ligne du même titre comptent ensemble */
+let VI=new Map(); function viFaire(){ VI=new Map(); items.forEach((o,id)=>{ if(!o.v||!o.tm) return; const L=VI.get(o.tm); if(L) L.push([id,o]); else VI.set(o.tm,[[id,o]]); }); }
+const dvVu=(d,k,se)=>!!(d&&d[k]&&(!se||!d['s'+k].length||d['s'+k].includes(se)));
+function vuQui(o){ if(!o.tm) return {w:false,s:false}; const d=DV.get(DVT.get(o.tm)); let w=dvVu(d,'w',o.se), s=dvVu(d,'s',o.se); for(const [,x] of VI.get(o.tm)||[]) if(!x.se||x.se===o.se){ w=w||x.w; s=s||x.s; } return {w,s}; }
+const vuPar=o=>{ if(!o.v||o.dv||!o.tm) return o; const q=vuQui(o); return (q.w&&!o.w)||(q.s&&!o.s)?{...o,w:o.w||q.w,s:o.s||q.s}:o; };
+/* série entière cochée vue : ce que « déjà vu » sait des saisons de l'autre */
+const dvSaisons=o=>{ const d=o.tm&&!o.se&&DV.get(DVT.get(o.tm)), v=d&&(VI.get(o.tm)||[]).filter(([,x])=>!x.se).map(x=>x[1]); if(!d||!dvTv(d)) return ''; const T=['s','w'].filter(k=>o[k]).map(k=>[k,v.some(x=>x[k])?'':dvSai(d['s'+k])]); return T.some(x=>x[1])?T.map(([k,t])=>dvNom(k)+' : '+(t||'tout')).join(' · '):''; };
+/* « Vus » : une seule ligne par titre, la plus récente, même si chacun l'a coché de son côté */
+function vusListe(){ const R=new Map(); items.forEach((o,id)=>{ if(!o.v) return; const k=o.tm?o.tm+':'+o.se:id, a=R.get(k); if(!a||(o.vt||0)>(a[1].vt||0)) R.set(k,[id,vuPar(o)]); }); return [...R.values()]; }
+/* vu par un seul des deux : on peut l'ajouter à « À voir » comme n'importe quel titre */
+const vuSeul=o=>{ if(!o.v) return false; const q=vuPar(o); return !(q.w&&q.s); };
+const quiMot=q=>q.w&&q.s?'Vu par vous deux':q.w||q.s?'Vu par '+dvNom(q.w?'w':'s'):'';
+const dvAppl=async(fn,voir=render)=>{ if(blocked()) return; fn(DV); dvMettre(DV); voir(); try{ await dvChange(fn); }catch(x){ dbFail(x); await dvLire().catch(()=>{}); } voir(); };
+/* bouton S ou W ; pour un titre vu, il agit partout où c'est noté */
+function basculeQui(id,k){ const o=items.get(id), q=o&&vuPar(o), a=k==='w'?'s':'w'; if(!o) return false; if(q[k]&&!q[a]){ toast('Il faut au moins une personne'); return false; } if(!q[k]||!o.v){ patch(id,{[k]:!q[k]}); return true; }
+  const dk=DVT.get(o.tm), d=DV.get(dk); if(dvVu(d,k,o.se)) dvAppl(m=>{ const x=m.get(dk); if(!x) return; if(x[k==='w'?'s':'w']){ x[k]=false; x['s'+k]=[]; } else m.delete(dk); });
+  for(const [i,x] of VI.get(o.tm)||[]) if(x[k]&&(!x.se||x.se===o.se)) patch(i,{[k]:false,[a]:true});
+  return true; }
 /* un titre de la liste déjà vu par l'un ou l'autre */
-const dvDe=o=>{ const d=o.tm&&DV.get(DVT.get(o.tm)); return d?dvMot(d,o.se):''; };
-const dvCourt=o=>{ const d=o.tm&&DV.get(DVT.get(o.tm)); if(!d||!dvMot(d,o.se)) return ''; const a=d.w&&(!o.se||!d.sw.length||d.sw.includes(o.se)), b=d.s&&(!o.se||!d.ss.length||d.ss.includes(o.se)); return 'vu par '+(a&&b?'vous deux':dvNom(a?'w':'s')); };
+const dvDe=o=>{ const q=vuQui(o), d=o.tm&&DV.get(DVT.get(o.tm)); return d&&dvVu(d,'w',o.se)===q.w&&dvVu(d,'s',o.se)===q.s?dvMot(d,o.se):quiMot(q); };
+const dvCourt=o=>{ const m=quiMot(vuQui(o)); return m&&m.charAt(0).toLowerCase()+m.slice(1); };
 /* sans ceux que la liste montre déjà dans « Vus » */
 function dvRangs(){ const V=new Set(); items.forEach(o=>{ if(o.v&&o.tm&&!o.se) V.add(o.tm); }); return [...DV].filter(([,o])=>!o.tm||!V.has(o.tm)).map(([k,o])=>['dv:'+k,o]); }
 const dvOuvrir=id=>{ const o=DV.get(id.slice(3)); if(!o) return; const d=$('#ficheDlg'), tv=dvTv(o), N=Math.min(60,Math.max(o.ns||0,...o.sw,...o.ss,1)), dans=o.tm&&[...items].find(([,x])=>x.tm===o.tm&&!x.v);
@@ -818,8 +835,8 @@ const dvOuvrir=id=>{ const o=DV.get(id.slice(3)); if(!o) return; const d=$('#fic
     <div class="fa">${dans?'':'<button type="button" class="btn primary" data-f="revoir">À revoir</button>'}${lienSuivi(o,'btn')}${o.tm?'<button type="button" class="btn" data-f="tr">Bande-annonce</button>':''}<button type="button" class="btn" data-f="ote">Retirer</button><button type="button" class="btn link" data-f="x">Fermer</button></div>`;
   d.dataset.id=id; if(!d.open) d.showModal(); };
 async function dvClic(e,id){ const d=$('#ficheDlg'), k=id.slice(3), o=DV.get(k), p=e.target.closest('[data-p]'), s=e.target.closest('[data-sv]'), f=e.target.closest('[data-f]'); if(!o){ d.close(); return; }
-  // à l'écran tout de suite, puis enregistré ; si ça rate, on relit la base
-  const voir=()=>{ render(); if(d.open&&d.dataset.id===id) dvOuvrir(id); }, fait=async fn=>{ if(blocked()) return; fn(DV); dvMettre(DV); voir(); try{ await dvChange(fn); }catch(x){ dbFail(x); await dvLire().catch(()=>{}); } voir(); };
+// à l'écran tout de suite, puis enregistré ; si ça rate, on relit la base
+  const fait=fn=>dvAppl(fn,()=>{ render(); if(d.open&&d.dataset.id===id) dvOuvrir(id); });
   if(p){ const q=p.dataset.p; if(o[q]&&!o[q==='w'?'s':'w']){ toast('Il faut au moins une personne'); return; } const v=!o[q]; return fait(m=>{ const x=m.get(k); if(!x) return; if(!v&&!x[q==='w'?'s':'w']) return; if(x[q]===v) return; x[q]=v; x['s'+q]=v&&dvTv(x)?(x['s'+q].length?x['s'+q]:x['s'+(q==='w'?'s':'w')].slice()):[]; }); }
   if(s){ const q=s.dataset.sv[0], n=+s.dataset.sv.slice(1), on=!o['s'+q].includes(n); if(!on&&o['s'+q].length===1){ toast('Il faut au moins une saison'); return; } return fait(m=>{ const x=m.get(k); if(!x||!x[q]) return; const L=x['s'+q].filter(y=>y!==n); if(on) L.push(n); if(L.length) x['s'+q]=L.sort((a,b)=>a-b); }); }
   if(!f) return; if(f.dataset.f==='tr'){ d.close(); openTrailer(o); return; }
@@ -832,44 +849,75 @@ async function dvFiche(o){ const an=+yearNum(o), ok=d=>{ const y=+yearOf(d.relea
   if(tm){ d=await tmdb((tm[0]==='t'?'/tv/':'/movie/')+tm.slice(1)).catch(e=>{ if(/404/.test(e.message)) return null; throw e; }); if(d&&!d.id) pasLu(); if(!d||!ok(d)) d=null; }
   if(!d){ const tv=dvTv(o), j=await tmdb('/search/'+(tv?'tv':'movie'),{query:o.t}), R=(j.results||pasLu()).filter(x=>[x.title,x.name,x.original_title,x.original_name].some(t=>t&&snorm(t)===snorm(o.t))&&ok(x)); if(!an||R.length!==1) return {ck:Date.now(),tm:''}; tm=(tv?'t':'m')+R[0].id; d=await tmdb((tv?'/tv/':'/movie/')+R[0].id); if(!d||!d.id) pasLu(); }
   const tv=tm[0]==='t', m=metaFrom(d,tv), t=d.title||d.name||'', jp=m.lg==='ja', an2=m.ge.includes(16);
-  return {tm,ck:Date.now(),lg:m.lg,ge:m.ge,ns:m.ns,...(d.poster_path?{p:d.poster_path}:{}),...(t&&(latin(t)||!latin(o.t))?{t}:{}),y:String(yearOf(d.release_date||d.first_air_date)||o.y),c:!m.ge.length?o.c:an2?(jp||o.al>0?'anime':tv?'aserie':'afilm'):tv?'serie':'film'}; }
-let dvEn=false; async function dvTout(){ if(dvEn||mode!=='db'||!dvLu) return; const Q=[...DV].filter(([,o])=>!o.ck); if(!Q.length) return; dvEn=true; let F={}, stop=false;
-  const poser=async()=>{ const G=F; F={}; if(!Object.keys(G).length) return; await dvChange(m=>{ for(const k in G){ const x=m.get(k); if(x&&!x.ck) m.set(k,dvClean({...x,...G[k]})); } }); if(st.status==='seen') render(); };
-  const un=async()=>{ while(Q.length&&!stop){ const [k,o]=Q.shift(); try{ const r=await Promise.race([dvFiche(o),new Promise((_,non)=>setTimeout(non,20000,new Error('trop lent')))]); F[k]=r; }catch(e){ stop=true; } if(Object.keys(F).length>=40) await poser().catch(()=>{ stop=true; }); } };
+  return {tm,ck:Date.now(),co:tv?0:m.co||-1,lg:m.lg,ge:m.ge,ns:m.ns,...(d.poster_path?{p:d.poster_path}:{}),...(t&&(latin(t)||!latin(o.t))?{t}:{}),y:String(yearOf(d.release_date||d.first_air_date)||o.y),c:!m.ge.length?o.c:an2?(jp||o.al>0?'anime':tv?'aserie':'afilm'):tv?'serie':'film'}; }
+const dvManque=o=>!o.ck||(!!o.tm&&o.tm[0]==='m'&&!o.co);
+/* fiche déjà lue mais sans numéro de saga (importée avant qu'on s'en serve) */
+const dvSaga=async o=>{ let d; try{ d=await tmdb('/movie/'+o.tm.slice(1)); }catch(e){ if(/404/.test(e.message)) return {co:-1}; throw e; } if(!d||!d.id) pasLu(); return {co:(d.belongs_to_collection&&d.belongs_to_collection.id)||-1}; };
+let dvEn=false; async function dvTout(){ if(dvEn||mode!=='db'||!dvLu) return; const Q=[...DV].filter(([,o])=>dvManque(o)); if(!Q.length) return; dvEn=true; let F={}, stop=false, ko=0;
+  const poser=async()=>{ const G=F; F={}; if(!Object.keys(G).length) return; await dvChange(m=>{ for(const k in G){ const x=m.get(k); if(x&&dvManque(x)) m.set(k,dvClean({...x,...G[k]})); } }); if(st.status==='seen') render(); };
+  const un=async()=>{ while(Q.length&&!stop){ const [k,o]=Q.shift(); try{ const r=await Promise.race([o.ck?dvSaga(o):dvFiche(o),new Promise((_,non)=>setTimeout(non,20000,new Error('trop lent')))]); F[k]=r; }catch(e){ if(/40[13]|429/.test(e.message)||++ko>=5) stop=true; } if(Object.keys(F).length>=40) await poser().catch(()=>{ stop=true; }); } };
   await Promise.all([un(),un(),un(),un()]); await poser().catch(()=>{}); dvEn=false; }
 
 /* ---------- suites annoncées : nouvelles saisons et nouveaux films des sagas de la liste ----------
-   Vérifié une fois par semaine par le premier qui ouvre la page, résultat partagé dans lists « suites » (at, L, no = refusées) */
-let SUITES={at:0,L:[],no:[]}, suBusy=false;
+   Vérifié tous les deux jours par le premier qui ouvre la page, résultat partagé dans lists « suites » (at, L, no = refusées) */
+let SUITES={at:0,L:[],no:[],dv:0}, suBusy=false; // dv : relevé fait aussi à partir de « Vus »
+/* titre d'origine d'une suite : une ligne de la liste, ou une fiche « déjà vu » (dv:…) */
+const suBase=p=>{ const b=String(p.b||''); return b.startsWith('dv:')?DV.get(b.slice(3)):items.get(b); };
 const suKey=p=>p.kind+p.id+(p.se?':'+p.se:'');
-const suDe=(o,p)=>o.tm===p.kind+p.id&&(!p.se||o.se===p.se||(!o.se&&(!o.v||p.se===1||p.se<=(o.ns||0)))), suHave=p=>[...items.values()].some(o=>suDe(o,p));
-const suites=()=>SUITES.L.filter(p=>items.has(p.b)&&whoOk(items.get(p.b))&&!SUITES.no.includes(suKey(p))&&!suHave(p)&&!/^untitled\b/i.test(p.title||'')); // sans les projets qui n'ont pas encore de titre
+const suDe=(o,p)=>(p.al>0&&(o.al===p.al||snorm(o.t)===snorm(p.title)))||o.tm===p.kind+p.id&&(!p.se||o.se===p.se||(!o.se&&(!o.v||p.se===1||p.se<=(o.ns||0)))), suHave=p=>[...items.values()].some(o=>suDe(o,p))||(!p.se&&DVT.has(p.kind+p.id));
+const suites=()=>SUITES.L.filter(p=>{ const b=suBase(p); return b&&whoOk(b); }).filter(p=>!SUITES.no.includes(suKey(p))&&!suHave(p)&&!/^untitled\b/i.test(p.title||'')); // sans les projets qui n'ont pas encore de titre
 async function saveSuites(){ const {error}=await sb.from('lists').upsert({id:'suites',state:SUITES}); LOC.set('suites',SUITES); if(error) dbFail(error); }
-const suState=x=>x&&Array.isArray(x.L)?{at:+x.at||0,L:x.L.filter(p=>p&&/^[mt]$/.test(p.kind)&&Number.isInteger(p.id)),no:Array.isArray(x.no)?x.no:[]}:null;
+const suState=x=>x&&Array.isArray(x.L)?{at:+x.at||0,L:x.L.filter(p=>p&&/^[mta]$/.test(p.kind)&&Number.isInteger(p.id)),no:Array.isArray(x.no)?x.no:[],dv:x.dv===1?1:0}:null;
 async function lireSuites(){ const {data,error}=await sb.from('lists').select('state').eq('id','suites').maybeSingle(); if(error) return false; SUITES=suState(data&&data.state)||SUITES; LOC.set('suites',SUITES); render(); return true; }
 async function checkSuites(){
   if(suBusy||mode!=='db') return; suBusy=true;
   try{
     if(!await lireSuites()) return;
-    if(Date.now()-SUITES.at<2*864e5) return;
+    if(Date.now()-SUITES.at<2*864e5&&(SUITES.dv||!dvLu)) return;
     const t=today(), old=isoOf(new Date(Date.now()-120*864e5)), tv=new Map(), co=new Map(), all=[...items.entries()], L=[]; let fail=0;
     // une ligne de référence par série / saga : la saison la plus avancée, le film le plus récent
     for(const [id,o] of all){ if(o.tm&&o.tm[0]==='t'){ const c=tv.get(o.tm); if(!c||(o.se||0)>c.se) tv.set(o.tm,{id,se:o.se||0}); }
       if(o.co){ const c=co.get(o.co); if(!c||relKey(o)>relKey(items.get(c.id))) co.set(o.co,{id}); } }
-    const jobs=[...[...tv].map(([tm,b])=>async()=>{ const d=await tmdb('/tv/'+tm.slice(1)), o=items.get(b.id); if(!o) return;
+    // … et tout ce qui est dans « Vus » : la saison la plus avancée, le film le plus récent de la saga
+    for(const [k,o] of [...DV].sort((a,b)=>(+yearNum(b[1])||0)-(+yearNum(a[1])||0))){ const id='dv:'+k; if(!o.tm) continue;
+      if(o.tm[0]==='t'){ const se=Math.max(1,...o.sw,...o.ss), c=tv.get(o.tm); if(!c) tv.set(o.tm,{id,se}); else if(se>c.se) c.se=se; } else if(o.co>0&&!co.has(o.co)) co.set(o.co,{id}); }
+    const jobs=[...[...tv].map(([tm,b])=>async()=>{ const d=await tmdb('/tv/'+tm.slice(1)), o=suBase({b:b.id}); if(!d||!d.id) pasLu(); if(!o) return;
         for(const x of d.seasons||[]){ if(!x.season_number||x.season_number<=b.se||(x.air_date&&x.air_date<old)) continue;
           // sans date : seulement la saison juste après la dernière diffusée (les fiches vides sont fréquentes)
-          if(!x.air_date&&x.season_number!==((d.last_episode_to_air||{}).season_number||0)+1) continue;
-          L.push({kind:'t',id:d.id,se:x.season_number,title:tvBase(o)+' · Saison '+x.season_number,date:x.air_date||'',poster:x.poster_path||d.poster_path||'',b:b.id}); } }),
-      ...[...co].map(([cid,b])=>async()=>{ const d=await tmdb('/collection/'+cid);
-        for(const x of d.parts||[]){ if(!x.id||(x.release_date&&x.release_date<old)) continue; L.push({kind:'m',id:x.id,title:x.title,date:x.release_date||'',poster:x.poster_path||'',b:b.id}); } })];
+          if(!x.air_date&&(x.season_number!==((d.last_episode_to_air||{}).season_number||0)+1||(o.v&&/^(Ended|Canceled)$/.test(d.status||'')))) continue;
+          L.push({kind:'t',id:d.id,se:x.season_number,title:tvBase(o)+' · Saison '+x.season_number,date:x.air_date||'',poster:x.poster_path||d.poster_path||'',b:b.id,...(x.season_number===b.se+1?{di:1}:{})}); } }),
+      ...[...co].map(([cid,b])=>async()=>{ const d=await tmdb('/collection/'+cid); if(!d||!d.id) pasLu();
+        for(const x of d.parts||[]){ if(!x.id||(x.release_date&&x.release_date<old)) continue; L.push({kind:'m',id:x.id,title:x.title,date:x.release_date||'',poster:x.poster_path||'',b:b.id,co:cid,g:cleanSaga(d.name)}); } })];
     let i=0; const worker=async()=>{ while(i<jobs.length&&fail<8){ const j=jobs[i++]; try{ await j(); }catch(e){ if(!/404/.test(e.message||'')) fail++; } } };
     await Promise.all([worker(),worker(),worker()]); if(fail>=8) return; // relevé incomplet : on réessaiera à la prochaine ouverture
-    // l'autre a pu refuser une suite pendant le relevé
+    await suAnimes(L,old).catch(()=>{ L.push(...SUITES.L.filter(p=>p.al&&!L.some(x=>suKey(x)===suKey(p)))); });
+    // l'autre a pu refuser une suite pendant le relevé, ou finir le sien avant
     const again=suState(((await sb.from('lists').select('state').eq('id','suites').maybeSingle()).data||{}).state);
-    SUITES={at:Date.now(),L:L.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')),no:[...new Set([...SUITES.no,...(again?again.no:[])])]};
-    await saveSuites(); render();
+    if(again&&again.at>SUITES.at&&again.dv){ SUITES=again; render(); return; }
+    const no=new Set([...SUITES.no,...(again?again.no:[])]);
+    /* une série déjà vue annonce la saison d'après : elle va toute seule dans « À voir », une seule fois (notée dans « no » : supprimée, elle ne revient pas) */
+    const auto=dvLu?L.filter(p=>p.di&&(suBase(p)||{}).v&&!no.has(suKey(p))&&!suHave(p)&&!/^untitled\b/i.test(p.title||'')).slice(0,30):[];
+    SUITES={at:Date.now(),L:L.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')),no:[...no,...auto.map(suKey)],dv:dvLu&&[...DV.values()].filter(dvManque).length<10?1:0};
+    await saveSuites(); render(); const mis=[], rate=[];
+    for(const p of auto){ try{ const o=vuPar(suBase(p)); await addSuggested(p,{ctx:{...suCtx(p,o),...suQui(o)}}); mis.push(p.title); }catch(e){ rate.push(suKey(p)); } }
+    if(rate.length){ SUITES.no=SUITES.no.filter(k=>!rate.includes(k)); await saveSuites(); }
+    if(mis.length){ render(); toast(mis.length===1?'Suite annoncée : « '+mis[0]+' » est dans À venir':mis.length+' suites annoncées sont dans À venir'); }
   }finally{ suBusy=false; } }
+/* suites d'animés : TMDB range souvent une nouvelle saison dans l'ancienne fiche, AniList l'annonce à part.
+   lists « dejavu-al » { m:{ numéro AniList : clé de « déjà vu » } } = toutes les saisons déjà vues, pas seulement la première */
+const alJour=m=>{ const s=m.startDate||{}, z=n=>String(n).padStart(2,'0'); return !s.year?['',0]:!s.month?[fullD(''+s.year),1]:!s.day?[fullD(s.year+'-'+z(s.month)),2]:[s.year+'-'+z(s.month)+'-'+z(s.day),0]; };
+async function suAnimes(L,old){
+  const {data,error}=await sb.from('lists').select('state').eq('id','dejavu-al').maybeSingle(); if(error) throw error; const M=(data&&data.state&&data.state.m)||{}, de=new Map();
+  for(const a in M) if(DV.has(M[a])) de.set(+a,'dv:'+M[a]);
+  DV.forEach((o,k)=>{ if(o.al>0&&!de.has(o.al)) de.set(o.al,'dv:'+k); }); items.forEach((o,id)=>{ if(o.v&&o.al>0) de.set(o.al,id); });
+  const ids=[...de.keys()], faits=new Set();
+  for(let i=0;i<ids.length;i+=50){ const d=await anilist(`query($i:[Int]){Page(perPage:50){media(id_in:$i,type:ANIME){id relations{edges{relationType node{status ${AL_FIELDS}}}}}}}`,{i:ids.slice(i,i+50)});
+    for(const m of (d.Page&&d.Page.media)||[]) for(const e of (m.relations&&m.relations.edges)||[]){ const n=e.node, b=de.get(m.id), o=b&&suBase({b});
+      if(e.relationType!=='SEQUEL'||!n||n.type!=='ANIME'||!o||de.has(n.id)||faits.has(n.id)) continue; const [date,flou]=alJour(n), film=n.format==='MOVIE';
+      if(!(n.status==='NOT_YET_RELEASED'||(n.status==='RELEASING'&&date>=old))) continue; faits.add(n.id);
+      if(film?o.co>0&&L.some(p=>p.co===o.co):L.some(p=>p.kind==='t'&&p.se&&'t'+p.id===o.tm)) continue; // déjà trouvée sur TMDB
+      let t=await alToTmdb(n); if(t&&t.kind+t.id===o.tm) t=null; const x=t||{kind:'a',id:n.id,title:'',date:'',poster:''}; if(L.some(p=>suKey(p)===suKey(x))) continue;
+      L.push({kind:x.kind,id:x.id,al:n.id,title:String(x.title&&latin(x.title)?x.title:n.title.english||n.title.romaji||x.title).replace(/[\s:–-]*\b(?:Season (\d+)|(\d+)(?:st|nd|rd|th) Season)\b/i,(m,a,b)=>' · Saison '+(a||b)),date:x.date||date,...(!x.date&&flou?{flou}:{}),poster:x.poster||o.p,b,...(film?{film:1}:{di:1})}); } } }
 /* « En salle » d'abord, toujours visible. Ordinateur : tout, dans la colonne de droite. Plus étroit : un onglet à la fois, pour arriver vite aux films */
 let extra=''; const suAdding=new Set(), wide=matchMedia('(min-width:1100px)');
 wide.addEventListener('change',()=>render());
@@ -915,11 +963,13 @@ function cineHtml(top){ if(sorting||(!top&&!wide.matches)) return '';
   if(wide.matches){ const duo=X.filter(x=>x[0]==='rec'||x[0]==='up').length===2; return `<div class="colle">${X.map(([k,L])=>k==='salle'?salleHtml(L):carreHtml(k,L,k==='suites'||!duo)).join('')}</div>`; }
   const o=X.find(x=>x[0]===extra)||X[0];
   return `<div class="ctabs" role="tablist" aria-label="Au cinéma et prochaines sorties">${X.map(x=>`<button type="button" role="tab" data-extra="${x[0]}" aria-selected="${x===o}">${LISTES[x[0]]}<sup>${x[1].length}</sup></button>`).join('')}</div>${bandeHtml(o[0])}`; }
-const suCtx=(p,o)=>({w:o.w,s:o.s,g:p.kind==='m'?o.g:'',inf:o.i,tvb:{anim:o.c==='aserie'||o.c==='anime'||(o.ge||[]).includes(16),jp:o.c==='anime'||o.lg==='ja'},addedId:p.b,keepPos:true});
+/* une suite va à ceux qui ont vu la dernière saison vue, pas à qui s'est arrêté avant */
+const suQui=o=>{ if(!o.dv) return {w:o.w,s:o.s}; const n=Math.max(0,...o.sw,...o.ss), a=k=>!!o[k]&&(!o['s'+k].length||o['s'+k].includes(n)); return a('w')||a('s')?{w:a('w'),s:a('s')}:{w:o.w,s:o.s}; };
+const suCtx=(p,o)=>({w:o.w,s:o.s,g:p.kind==='m'?o.g||(p.g?canonSaga(p.g):''):'',inf:o.i,tvb:{anim:o.c==='aserie'||o.c==='anime'||(o.ge||[]).includes(16),jp:o.c==='anime'||o.lg==='ja'},addedId:p.b,keepPos:true});
 async function addSuite(k){ if(suAdding.has(k)||blocked()) return; const p=suites().find(x=>suKey(x)===k); if(!p) return; suAdding.add(k); render();
-  try{ const id=await addSuggested(p,{ctx:suCtx(p,items.get(p.b))}); render(); toast('« '+p.title+' » est dans la liste','Annuler',async()=>{ await remove(id); render(); }); } finally{ suAdding.delete(k); render(); } }
-function openSuite(k){ const p=suites().find(x=>suKey(x)===k); if(!p) return; const o=items.get(p.b), L=suites().filter(x=>x.b===p.b);
-  sugOpen(L.length>1?'Ajouter ces suites ?':'Ajouter cette suite ?','La suite de « '+tvBase(o)+' », déjà dans la liste.',L.map(x=>({...x,off:suKey(x)!==k})),suCtx(p,o)); }
+  try{ const id=await addSuggested(p,{ctx:suCtx(p,vuPar(suBase(p)))}); render(); toast('« '+p.title+' » est dans la liste','Annuler',async()=>{ await remove(id); render(); }); } finally{ suAdding.delete(k); render(); } }
+function openSuite(k){ const p=suites().find(x=>suKey(x)===k); if(!p) return; const o=vuPar(suBase(p)), L=suites().filter(x=>x.b===p.b);
+  sugOpen(L.length>1?'Ajouter ces suites ?':'Ajouter cette suite ?','La suite de « '+tvBase(o)+' », '+(o.v?'déjà vu.':'déjà dans la liste.'),L.map(x=>({...x,off:suKey(x)!==k})),suCtx(p,o)); }
 async function noSuite(k){ const p=SUITES.L.find(x=>suKey(x)===k); if(!p) return; SUITES.no.push(k); render(); await saveSuites();
   toast('« '+p.title+' » ne sera plus proposé','Annuler',()=>{ SUITES.no=SUITES.no.filter(x=>x!==k); render(); saveSuites(); }); }
 
@@ -995,24 +1045,25 @@ $('#sagaAll').onclick=()=>{ const all=[...$('#sagaList').querySelectorAll('input
 $('#sagaNo').onclick=()=>$('#sagaDlg').close();
 async function addSuggested(p,S){
   const t=today(); let c,d='',y='',inf='';
+  if(p.kind==='a'){ c=p.film?'cine':'stream'; d=p.date||''; y=yearOf(d); if(d&&d<=t) c='anime'; } else
   if(p.se){ const b=S.ctx.tvb||{}; y=yearOf(p.date); inf=S.ctx.inf||'';
     if(!p.date||p.date>t){ c='stream'; d=p.date?fullD(p.date):''; } else c=b.anim?(b.jp?'anime':'aserie'):'serie'; }
   else if(p.kind==='t'){ let tv=null; try{ tv=await tmdb('/tv/'+p.id); }catch(e){}
     const fa=(tv&&tv.first_air_date)||p.date||'', y1=yearOf(fa), y2=tv?yearOf(tv.last_air_date):'', ended=tv&&(tv.status==='Ended'||tv.status==='Canceled');
     y=!y1?'':ended?(y2&&y2!==y1?y1+'–'+y2:y1):y1+'–'; inf=tv?((tv.created_by||[]).map(c=>c.name).join(', ')||((tv.production_companies||[])[0]||{}).name||''):'';
     const anim=tv?(tv.genres||[]).some(g=>g.id===16):true, jp=tv?(tv.original_language==='ja'||(tv.origin_country||[]).includes('JP')):true;
-    if(fa&&fa>t){ c='stream'; d=fullD(fa); } else c=anim?(jp?'anime':'aserie'):'serie';
+    if(fa?fa>t:p.al>0){ c='stream'; d=fullD(fa); } else c=anim?(jp?'anime':'aserie'):'serie';
   } else { let info=null; try{ info=await movieInfo(p.id); }catch(e){}
     const dd=info?info.d:{}, rel=(info&&info.date)||p.date||'', anim=(dd.genres||[]).some(g=>g.id===16)||!info, jp=(dd.original_language||'ja')==='ja';
     const fut=!rel||rel>t, so=info?streamOnly(dd.release_dates):false; c=fut?(so?'stream':'cine'):(anim?(jp?'anime':'afilm'):'film'); d=fut&&rel?fullD(rel):'';
     y=yearOf(dd.release_date)||yearOf(p.date)||yearOf(rel); inf=info?info.dirs:''; }
   const id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-  await put(id,{t:p.title||'',se:p.se||0,c,k:'',w:S.ctx.w,s:S.ctx.s,d,de:d&&d.endsWith('-12-31')?1:0,n:'',y,i:inf,g:S.ctx.g||'',tm:p.kind+p.id,p:p.poster||'',r:lastRank(c)+1000,v:false,a:Date.now()},true);
+  await put(id,{t:p.title||'',se:p.se||0,c,k:'',w:S.ctx.w,s:S.ctx.s,d,de:d&&(d.endsWith('-12-31')||(p.flou&&d===p.date))?1:0,n:'',y,i:inf,g:S.ctx.g||'',tm:p.kind==='a'?'':p.kind+p.id,al:p.al||0,p:p.poster||'',r:lastRank(c)+1000,v:false,a:Date.now()},true);
   return id; }
 $('#sagaForm').onsubmit=async e=>{ e.preventDefault(); const S=sagaCtx; if(!S) return;
   const pick=[...$('#sagaList').querySelectorAll('input:checked')].map(x=>S.entries[+x.dataset.k]); $('#sagaDlg').close(); if(!pick.length) return;
   toast('Ajout de '+plural(pick.length,'titre','titres')+'…'); const made=[];
-  for(const p of pick){ if([...items.values()].some(o=>o.tm===p.kind+p.id&&(o.se||0)===(p.se||0))) continue; made.push(await addSuggested(p,S)); }
+  for(const p of pick){ if([...items.values()].some(o=>(o.tm===p.kind+p.id&&(o.se||0)===(p.se||0)&&!vuSeul(o))||(p.al>0&&o.al===p.al))) continue; made.push(await addSuggested(p,S)); }
   // range ce qui vient d'être ajouté dans l'ordre de sortie, catégorie par catégorie
   const grp=[...made,...(S.ctx.keepPos?[]:[S.ctx.addedId])].filter(id=>items.has(id)&&!UP(items.get(id).c));
   const byCat={}; grp.forEach(id=>{ const o=items.get(id); (byCat[o.c]=byCat[o.c]||[]).push(id); });
@@ -1313,13 +1364,15 @@ document.addEventListener('keydown',e=>{ if(!$('#nightDlg').open||nView!=='match
 const seenAll=y=>[...items.values()].filter(o=>o.v&&o.vt&&new Date(o.vt).getFullYear()===y);
 const seenIn=y=>seenAll(y).filter(o=>o.w&&o.s);
 // du 1er au 15 janvier, on garde l'année qui vient de se finir
-function recapDefault(){ const d=new Date(); return d.getMonth()===0&&d.getDate()<=15?d.getFullYear()-1:d.getFullYear(); }
-function recapYears(){ const s=new Set([...items.values()].filter(o=>o.v&&o.vt).map(o=>new Date(o.vt).getFullYear())); s.add(new Date().getFullYear()); s.add(recapDefault()); return [...s].sort((a,b)=>b-a); }
-function recapBanner(){ const y=recapDefault(), n=seenIn(y).length, late=y<new Date().getFullYear();
+const RECAP=2027, recapOff=()=>new Date().getFullYear()<RECAP; // 2026 n'a pas de récap : le site est arrivé en cours d'année
+function recapDefault(){ const d=new Date(); return Math.max(RECAP,d.getMonth()===0&&d.getDate()<=15?d.getFullYear()-1:d.getFullYear()); }
+function recapYears(){ const s=new Set([...items.values()].filter(o=>o.v&&o.vt).map(o=>new Date(o.vt).getFullYear()).filter(y=>y>=RECAP)); s.add(recapDefault()); if(!recapOff()) s.add(new Date().getFullYear()); return [...s].sort((a,b)=>b-a); }
+function recapBanner(){ if(recapOff()) return ''; const y=recapDefault(), n=seenIn(y).length, late=y<new Date().getFullYear();
   return `<button type="button" class="rbanner" data-recap="${y}"><span class="ri">✦</span><span><b>Notre année ${y}</b><small>${late?'Encore ici jusqu\'au 15 janvier · ':''}${n?plural(n,'titre vu','titres vus')+' ensemble':'Le récap se remplit avec ce que vous voyez à deux'}</small></span><span class="rgo">Voir ›</span></button>`; }
+document.querySelector('.pied [data-recap]').hidden=recapOff();
 function topOf(arr,k=1){ const m=new Map(); arr.forEach(x=>{ if(x) m.set(x,(m.get(x)||0)+1); }); return [...m.entries()].sort((a,b)=>b[1]-a[1]).slice(0,k); }
 function openRecap(y){
-  y=+y||recapDefault(); const L=seenIn(y).sort((a,b)=>a.vt-b.vt), d=$('#recapDlg'), ys=recapYears();
+  if(recapOff()) return; y=Math.max(RECAP,+y||recapDefault()); const L=seenIn(y).sort((a,b)=>a.vt-b.vt), d=$('#recapDlg'), ys=recapYears();
   const solo=k=>seenAll(y).filter(o=>o[k]&&!(o.w&&o.s)).sort((a,b)=>b.vt-a.vt);
   // mini récap solo : ce que chacun a vu de son côté, à part du récap commun
   const soloCard=k=>{ const S=solo(k); if(!S.length) return ''; const f=S.filter(o=>!isTv(o)), se=S.filter(o=>isTv(o)&&o.c!=='anime'), an=S.filter(o=>o.c==='anime');
@@ -1364,7 +1417,7 @@ document.addEventListener('click',e=>{ const r=e.target.closest('[data-recap]');
 $('#recapDlg').addEventListener('click',e=>{ const d=$('#recapDlg'); if(e.target===d||e.target.closest('#rClose')){ d.close(); return; } const y=e.target.closest('[data-ry]'); if(y) openRecap(y.dataset.ry); });
 UI.pret(g=>{ let n=0; const go=()=>{ if(g.a==='match'){ if(items.size&&mode==='db'){ openNight(); openMatch(); } else if(n++<80) setTimeout(go,100); return; }
   if(g.su){ const p=SUITES.L.find(x=>suKey(x)===g.su); if(p&&items.size&&suites().includes(p)) openSuite(g.su); else if(mode!=='db'&&n++<80) setTimeout(go,100); // déjà ajoutée ou refusée : sa fiche, sinon celle du titre d'origine
-    else if(p){ const h=[...items].filter(([,o])=>suDe(o,p)).map(x=>x[0])[0]||p.b; if(items.has(h)) openFiche(h); } return; }
+    else if(p){ const h=[...items].filter(([,o])=>suDe(o,p)).map(x=>x[0])[0]||p.b; if(items.has(h)) openFiche(h); else if(DV.has(String(h).slice(3))) dvOuvrir(h); } return; }
   if(g.cine){ if(openCine(g.cine)) return; if((mode!=='db'||!seLu)&&n++<80) setTimeout(go,100); else if(items.has(g.cine)) openFiche(g.cine); return; } // de retour au ciné : ses séances ; plus à l'affiche : sa fiche
   if(g.id){ if(items.has(g.id)) openFiche(g.id); else if(mode!=='db'&&n++<80) setTimeout(go,100); return; }
   if(g.a==='nuit'){ if(items.size) openNight(); else if(n++<80) setTimeout(go,100); return; }

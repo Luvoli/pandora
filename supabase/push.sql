@@ -136,7 +136,7 @@ create trigger push_item after insert on public.items for each row execute funct
 
 -- même règle que la page Films (suHave) : une suite déjà couverte par une ligne de la liste (la saison, ou la série entière) n'est pas une nouvelle
 create or replace function private.push_neuve(x jsonb) returns boolean language sql stable set search_path to '' as $$
-  select coalesce(x->>'title', '') !~* '^untitled\y' and not exists (select 1 from public.items h where h.data->>'tm' = (x->>'kind')||(x->>'id') and (coalesce(x->>'se','0') = '0' or coalesce(h.data->>'se','0') = x->>'se'
+  select coalesce(x->>'title', '') !~* '^untitled\y' and not exists (select 1 from public.items h where (coalesce(x->>'al','0') <> '0' and h.data->>'al' = x->>'al') or h.data->>'tm' = (x->>'kind')||(x->>'id') and (coalesce(x->>'se','0') = '0' or coalesce(h.data->>'se','0') = x->>'se'
     or (coalesce(h.data->>'se','0') = '0' and (coalesce(h.data->>'v','') <> 'true' or x->>'se' = '1' or (x->>'se')::int <= coalesce(substring(h.data->>'ns' from '^\d{1,3}')::int, 0))))) $$;
 create or replace function private.push_on_list() returns trigger language plpgsql security definer set search_path to '' as $$
 declare p text; t jsonb;
@@ -149,8 +149,9 @@ begin
             and not exists (select 1 from jsonb_array_elements(old.state->'films') g where g->>'id' = f->>'id' and g->>'k' = '1');
         if t is not null then perform private.push_put(p, 'cine', case when jsonb_array_length(t) = 1 then 'De retour au ciné avec la carte UGC' else jsonb_array_length(t)||' films de retour au ciné avec la carte UGC' end, t); end if;
       elsif new.id = 'suites' and coalesce((old.state->>'at')::numeric, 0) > 0 then
-        select jsonb_agg(jsonb_build_object('t', (x->>'title')||coalesce(' ('||substring(x->>'date' from '^\d{4}')||')', ''), 'p', x->>'poster', 's', (x->>'kind')||(x->>'id')||coalesce(':'||nullif(x->>'se','0'), '')) order by x->>'date') into t from jsonb_array_elements(new.state->'L') x join public.items i on i.id = x->>'b'
-          where i.data->>p = 'true' and not coalesce(new.state->'no', '[]') ? ((x->>'kind')||(x->>'id')||coalesce(':'||nullif(x->>'se','0'), ''))
+        select jsonb_agg(jsonb_build_object('t', (x->>'title')||coalesce(' ('||substring(x->>'date' from '^\d{4}')||')', ''), 'p', x->>'poster', 's', (x->>'kind')||(x->>'id')||coalesce(':'||nullif(x->>'se','0'), '')) order by x->>'date') into t from jsonb_array_elements(new.state->'L') x left join public.items i on i.id = x->>'b'
+          left join public.lists j on x->>'b' like 'dv:%' and j.id = 'dejavu' and old.state->>'dv' = '1' -- titre d'origine dans « Vus » : pas au tout premier relevé
+          where (i.data->>p = 'true' or j.state->'L'->substr(x->>'b', 4)->>p in ('1','true')) and not coalesce(new.state->'no', '[]') ? ((x->>'kind')||(x->>'id')||coalesce(':'||nullif(x->>'se','0'), ''))
             and not exists (select 1 from jsonb_array_elements(old.state->'L') y where y->>'kind' = x->>'kind' and y->>'id' = x->>'id' and coalesce(y->>'se','0') = coalesce(x->>'se','0'))
             and private.push_neuve(x);
         if t is not null then perform private.push_put(p, 'suite', case when jsonb_array_length(t) = 1 then 'Une suite est annoncée' else jsonb_array_length(t)||' suites annoncées' end, t); end if;
