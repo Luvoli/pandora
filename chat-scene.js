@@ -3,7 +3,7 @@
 window.NICHE = (() => {
 "use strict";
 const $ = s => document.querySelector(s), doux = matchMedia("(prefers-reduced-motion:reduce)"), esc = UI.esc;
-const okI = u => typeof u === "string" && /^data:image\/webp;base64,/.test(u) && !/["'<>\s]/.test(u.slice(0, 400)), okV = u => typeof u === "string" && /^data:video\/mp4;base64,/.test(u);
+const okI = u => typeof u === "string" && /^data:image\/webp;base64,/.test(u) && !/["'<>\s]/.test(u), okV = u => typeof u === "string" && /^data:video\/mp4;base64,/.test(u);
 let X = null, nom = "", dedans = false;
 const film = async (id, v) => { const s = await UI.prive(id, v); if (!okV(s)) throw 0; const b = atob(s.slice(s.indexOf(",") + 1)), n = b.length, o = new Uint8Array(n); for (let i = 0; i < n; i++) o[i] = b.charCodeAt(i); return URL.createObjectURL(new Blob([o], { type:"video/mp4" })); };
 
@@ -19,12 +19,21 @@ function ronron(on){ if (on && !son) { const A = window.AudioContext || window.w
 
 /* ---------- le hublot. Le film tourne en rond : il regarde (0 → a), s'endort (a → b), dort (b → c), se réveille (c → fin). Une caresse l'endort et il dort tant qu'on continue ---------- */
 let V = null, fin = 0, horl = 0, der = null, presse = false; const COEUR = '<svg viewBox="0 0 24 24"><path d="M12 21C5 15.500 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7.500-10 13z"/></svg>', PATTE = '<svg viewBox="0 0 24 24"><path d="M12 11.500c3 0 5.800 3.200 5.800 6 0 2-1.500 2.900-3.200 2.900-1.100 0-1.600-.5-2.600-.5s-1.500.5-2.600.5c-1.700 0-3.200-.9-3.200-2.900 0-2.800 2.800-6 5.800-6z"/><ellipse cx="5" cy="10.800" rx="2" ry="2.700" transform="rotate(-24 5 10.800)"/><ellipse cx="9.300" cy="6.500" rx="2.100" ry="2.900" transform="rotate(-8 9.300 6.500)"/><ellipse cx="14.700" cy="6.500" rx="2.100" ry="2.900" transform="rotate(8 14.700 6.500)"/><ellipse cx="19" cy="10.800" rx="2" ry="2.700" transform="rotate(24 19 10.800)"/></svg>';
-function coeur(x, y){ const N = $("#niche"); if (N.querySelectorAll(".coeur").length > 13) return; const c = document.createElement("i"), d = (Math.random() - .5) * 70, k = .7 + Math.random() * .7; c.className = "coeur"; c.innerHTML = COEUR; c.style.left = x + "px"; c.style.top = y + "px"; N.append(c);
+function coeur(x, y, N = $("#niche")){ if (N.querySelectorAll(".coeur").length > 13) return; const c = document.createElement("i"), d = (Math.random() - .5) * 70, k = .7 + Math.random() * .7; c.className = "coeur"; c.innerHTML = COEUR; c.style.left = x + "px"; c.style.top = y + "px"; N.append(c);
   c.animate([{ transform:"translate(-50%,-50%) scale(.2)", opacity:0 }, { transform:`translate(-50%,-90%) scale(${k})`, opacity:1, offset:.18 }, { transform:`translate(calc(-50% + ${d}px),-${130 + Math.random() * 70}px) scale(${k * .85}) rotate(${d / 3}deg)`, opacity:0 }], { duration:1500 + Math.random() * 600, easing:"cubic-bezier(.2,.7,.4,1)" }).onfinish = () => c.remove(); }
 function caresse(e){ const N = $("#niche"), R = N.getBoundingClientRect(), x = e.clientX - R.left, y = e.clientY - R.top, n = performance.now(); if (!V || !X) return;
   if (!der || Math.hypot(x - der[0], y - der[1]) > 34 || n - der[2] > 420) { der = [x, y, n]; coeur(x, y); } const deja = fin > n; fin = n + (presse ? 2600 : 1500); if (deja) return; N.classList.add("aime"); const [, a, b, , z] = X.hero.t, t = V.currentTime;
   if (doux.matches) V.currentTime = b + .5; else { if (V.paused) V.play().catch(() => {}); if (t < a - .1) V.currentTime = a + .02; else if (t > X.hero.t[3]) V.currentTime = Math.max(a, a + (z - t)); }
   clearInterval(horl); horl = setInterval(() => { const c = X.hero.t[3]; if (presse && performance.now() > fin - 300) fin = performance.now() + 300; if (performance.now() < fin && document.visibilityState === "visible") { if (!doux.matches && V.currentTime > c - .16 && V.currentTime < c + .4) V.currentTime = b + .04; return; } clearInterval(horl); fin = 0; der = null; N.classList.remove("aime"); ronron(false); if (doux.matches) V.currentTime = 0; }, 70); }
+
+/* ses découpes (allongé sur le bord d'un encadré, assis au bout des empreintes) : un câlin = des cœurs et un petit ronron */
+const coupe = n => X && X.coupes && okI(X.coupes[n]) ? X.coupes[n] : ""; let calT = 0;
+function calin(el, e){ const R = el.getBoundingClientRect(), x = e && e.detail ? e.clientX - R.left : R.width / 2, y = e && e.detail ? e.clientY - R.top : R.height / 3; for (let i = 0; i < 5; i++) setTimeout(() => { if (el.isConnected) coeur(x + (Math.random() - .5) * 40, y + (Math.random() - .5) * 20, el); }, i * 130); ronron(true); clearTimeout(calT); calT = setTimeout(() => { if (!presse) ronron(false); }, 2600); }
+document.addEventListener("click", e => { const b = e.target.closest("[data-calin]"); if (b) calin(b, e); });
+/* photos en grand dans la page : la petite d'abord, la vraie dès qu'elle est lue, puis gardée en mémoire */
+const GR = new Map(); const grand = () => document.querySelectorAll("img[data-grand]").forEach(i => { const k = i.dataset.grand, m = GR.get(k); if (m) { if (i.src !== m) i.src = m; return; } if (i._d) return; i._d = 1; UI.prive("chat-" + k).then(s => { if (!okI(s)) return; GR.set(k, s); grand(); }).catch(() => {}); });
+/* les empreintes se posent une à une, à l'ouverture seulement */
+const marche = () => { if (!doux.matches) document.querySelectorAll(".piste .pa").forEach((b, i) => b.animate([{ opacity:0, scale:"1.35" }, { opacity:1, scale:"1" }], { duration:260, delay:120 + i * 75, fill:"backwards", easing:"cubic-bezier(.2,1.4,.4,1)" })); };
 
 /* le pompon : un vrai balancier, qu'on pousse au passage */
 let an = 0, vit = 0, tic = 0, anT = 0; const pousse = v => { vit = Math.max(-9, Math.min(9, vit + v)); if (!tic) { anT = 0; tic = requestAnimationFrame(bal); } };
@@ -46,7 +55,11 @@ const L = () => (X && Array.isArray(X.L) ? X.L : []).filter(x => x && /^[a-z]\d+
 const tuile = (x, i) => `<button type="button" class="ph1${x.k === "v" ? " film" : ""}" data-vue="${x.id}" aria-label="${x.k === "v" ? "Film" : "Photo"} ${i + 1}"><img src="${x.m}" alt="" draggable="false"></button>`;
 /* sur la ficelle : quatre qui changent chaque jour, les mêmes pour tous les deux */
 function ficelle(){ const F = $("#ficelle"), A = L(), n = A.length; if (!F || n < 4) return; const d = jour() * 4, Q = [0, 1, 2, 3].map(i => A[(d + i) % n]); F.innerHTML = '<svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 1Q50 26 100 3" vector-effect="non-scaling-stroke"/></svg>' + Q.map(x => tuile(x, A.indexOf(x))).join(""); F.hidden = false; }
-const bande = () => { const A = L(); return A.length ? `<section class="bl album"><h2>${esc(nom)} en images</h2><div class="rail">${A.map((x, i) => tuile(x, (jour() * 4 + i) % A.length)).join("")}</div></section>` : ""; };
+/* l'album : une bande à faire glisser sur téléphone, un mur de deux rangées sur ordinateur (la première photo prend quatre places) */
+const bande = () => { const A = L(), n = A.length; if (!n) return ""; const pr = duJour(); let g = 0; for (let i = 0; i < n; i++) { g = (jour() + i) % n; if (A[g].k !== "v" && !(pr && pr[0] === A[g])) break; } const B = [A[g], ...A.filter((x, i) => i !== g)]; return `<section class="bl album"><h2>${esc(nom)} en images</h2><div class="rail" style="--c:${Math.ceil((n + 3) / 2)}">${B.map((x, i) => { const t = tuile(x, A.indexOf(x)); return !i && x.k !== "v" ? t.replace("<img ", `<img data-grand="${x.id}" `) : t; }).join("")}</div></section>`; };
+/* une photo où on le voit bien, différente chaque jour : [numéro, endroit à cadrer] */
+const duJour = () => { const A = L(), Q = [["p10", 27], ["p9", 42], ["p1", 60], ["p11", 44], ["p0", 33]].map(([k, y]) => [A.find(x => x.id === k), y]).filter(q => q[0]); return Q.length ? Q[jour() % Q.length] : null; };
+const portrait = () => { const q = duJour(); if (!q) return ""; const [x, y] = q; return `<button type="button" class="portrait" data-vue="${x.id}" aria-label="Voir la photo en grand"><img src="${x.m}" data-grand="${x.id}" alt="" draggable="false" style="object-position:50% ${y}%"></button>`; };
 let vuI = 0, vuU = "", vuN = 0; const dV = () => { let d = $("#dVue"); if (d) return d; d = document.createElement("dialog"); d.id = "dVue"; d.setAttribute("aria-label", "En images"); const fl = n => `<button type="button" class="fl" data-n="${n}" aria-label="${n < 0 ? "Précédente" : "Suivante"}"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="${n < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"}"/></svg></button>`;
   d.innerHTML = `<div class="im"></div>${fl(-1)}${fl(1)}<p></p><button type="button" class="bt" data-x>Fermer</button>`; document.body.append(d); let x0 = null, y0 = 0;
   d.addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.dataset.n) return montre(vuI + +b.dataset.n); if ((b && "x" in b.dataset) || (!b && !e.target.closest("img,video"))) d.close(); });
@@ -67,5 +80,5 @@ function pattes(){ if (doux.matches || $(".trace")) return; const T = document.c
 /* départ : la copie de l'appareil d'abord, puis la base si elle a changé */
 async function depart(n, maj){ nom = n || nom; const pose = x => { if (!x || !x.hero) return; X = x; poser(); ficelle(); maj(); }; pose(X); const lu = await UI.prive("chat", 1); let c = null; try { c = JSON.parse(lu); } catch (e) {} pose(c);
   try { const { data } = await sb.from("lists").select("updated_at").eq("id", "photo:chat").maybeSingle(); if (data && (!c || c.at !== data.updated_at)) { const r = await sb.from("lists").select("state,updated_at").eq("id", "photo:chat").maybeSingle(); if (r.data && r.data.state) { const x = { ...r.data.state, at:r.data.updated_at }; UI.prive("chat", 1, JSON.stringify(x)); pose(x); } } } catch (e) {} }
-return { depart, bande, pattes, PATTE };
+return { depart, bande, pattes, PATTE, coupe, grand, marche, portrait };
 })();
