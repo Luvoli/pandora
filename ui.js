@@ -4,7 +4,8 @@ window.UI = (() => {
     watchlist:['Films','M3 8.5A1.5 1.5 0 0 1 4.5 7h15A1.5 1.5 0 0 1 21 8.5v1.8a1.8 1.8 0 0 0 0 3.4v1.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 15.5v-1.8a1.8 1.8 0 0 0 0-3.4zM14.5 7v2.2M14.5 11v2M14.5 14.8V17'],
     paris:['Paris','M12 2.5V6M10.6 6h2.8M10.8 6 9.4 13.5M13.2 6l1.4 7.5M8.4 13.5h7.2M9.4 13.5 6.4 21M14.6 13.5l3 7.5M9 21c.1-2.2 1.3-3.6 3-3.6s2.9 1.4 3 3.6'],
     monde:['Monde','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3.4 9.5h17.2M3.4 14.5h17.2M12 3c-5 5.4-5 12.6 0 18M12 3c5 5.4 5 12.6 0 18'],
-    table:['À table','M3.5 11.5h17a8.5 8.5 0 0 1-5 7.7V21H8.5v-1.8a8.5 8.5 0 0 1-5-7.7zM9 8c-.9-1.1.9-2.2 0-3.5M13.5 8c-.9-1.1.9-2.2 0-3.5'] };
+    table:['À table','M3.5 11.5h17a8.5 8.5 0 0 1-5 7.7V21H8.5v-1.8a8.5 8.5 0 0 1-5-7.7zM9 8c-.9-1.1.9-2.2 0-3.5M13.5 8c-.9-1.1.9-2.2 0-3.5'],
+    chat:['Chat','M5 4.300v8.700a7 7 0 0 0 14 0V4.300l-4.200 3a10 10 0 0 0-5.600 0zM9.300 12.300v.6M14.700 12.300v.6M10.800 16.200q1.200.9 2.400 0'] };
   const LOUPE = '<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>';
   const CLOCHE = '<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.8h-15zM10 21a2.2 2.2 0 0 0 4 0M12 5V3.2"/></svg>';
   const LOGO = '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="lgp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2fffd"/><stop offset=".45" stop-color="#9ff6ec"/><stop offset=".8" stop-color="#6fb6ff"/><stop offset="1" stop-color="#a98bff"/></linearGradient></defs><rect width="100" height="100" rx="24" fill="#0a2338"/><path fill="url(#lgp)" fill-rule="evenodd" d="M30 82 L30 18 L54 18 Q76 18 76 40 Q76 62 54 62 L44 62 L44 82 Z M44 31 L44 49 L53 49 Q62 49 62 40 Q62 31 53 31 Z"/><circle cx="80" cy="76" r="4.5" fill="#7af7ea"/><circle cx="70" cy="86" r="2.6" fill="#7aa8ff"/></svg>';
@@ -13,12 +14,14 @@ window.UI = (() => {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   const nrm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const ico = p => `<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="${P[p][1]}"/></svg>`;
-  const lien = p => `<a href="${url(p)}"${p === ici ? ' aria-current="page"' : ''}>${ico(p)}${P[p][0]}</a>`;
+  /* le nom de la page du chat est privé : il vient de la copie de l'appareil, jamais du code */
+  const nomChat = () => { const c = LOC.get('chat'), n = c && c.state && c.state.nom; P.chat[0] = typeof n === 'string' && n ? n.slice(0, 14) : 'Chat'; document.querySelectorAll('#sh nav a[href="chat.html"],#tb a[href="chat.html"]').forEach(a => { a.lastChild.data = P.chat[0]; }); return P.chat[0]; };
+  const lien = p => `<a href="${url(p)}"${p === ici ? ' aria-current="page"' : ''}>${ico(p)}${esc(P[p][0])}</a>`;
   let monte = false, chan = null, ditT = null, eux = [], cle = Math.random().toString(36).slice(2, 8);
 
   /* ---------- barre du haut, barre du bas ---------- */
   function monter(){
-    if (monte || !document.body || !(window.LOC && LOC.uid())) return; monte = true; document.body.classList.add('in');
+    if (monte || !document.body || !(window.LOC && LOC.uid())) return; monte = true; document.body.classList.add('in'); nomChat();
     const h = document.createElement('header'); h.id = 'sh';
     h.innerHTML = `<div class="in"><a class="logo" href="./" aria-label="Accueil">${LOGO}</a><nav aria-label="Pages">${Object.keys(P).map(lien).join('')}</nav><div class="sp"><span class="dit" role="status"></span></div>
       <button type="button" class="cher" aria-label="Chercher partout">${LOUPE}<span>Chercher partout</span><kbd>Ctrl K</kbd></button><button type="button" class="clo" aria-label="Nouveautés">${CLOCHE}<b hidden></b></button><button type="button" class="duo2" aria-label="Qui est là ?"><i data-k="s"></i><i data-k="w"></i></button></div>`;
@@ -43,6 +46,10 @@ window.UI = (() => {
   function son(n){ if (!ac || !prets[n]) return; chut(); const k = tourS, t = performance.now(); // pas prêt à temps : on se tait plutôt que de sonner en retard
     Promise.all([prets[n], ac.state === 'running' ? 0 : ac.resume()]).then(([b]) => { if (!b || k !== tourS || performance.now() - t > 400) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.connect(g); g.connect(ac.destination); s.start(); joue = { s, g }; dort(b.duration * 1000 + 1200); }).catch(() => {}); }
   function chut(){ tourS++; if (!joue) return; const { s, g } = joue; joue = null; try { g.gain.setTargetAtTime(0, ac.currentTime, .05); s.stop(ac.currentTime + .3); } catch (e) {} }
+
+  /* une image, un film ou un texte privé (ligne « photo:<n> ») : l'appareil d'abord, la base ensuite. v = version ; met = remplace la copie */
+  async function prive(n, v = 1, met){ let c = null; const u = new URL('photo/' + n + '@' + v, location.href).href; try { c = await caches.open('pandora-photos'); if (met) { await c.put(u, new Response(met)); return met; } const h = await c.match(u); if (h) return await h.text(); } catch (e) {} if (met || n === 'chat' || !sb()) return met || '';
+    const { data } = await sb().from('lists').select('state').eq('id', 'photo:' + n).maybeSingle(), s = data && data.state && data.state.src; if (typeof s !== 'string') return ''; if (c) c.put(u, new Response(s)).catch(() => {}); return s; }
 
   const CLIN = 'pandora:clin', clinLu = () => { try { return JSON.parse(sessionStorage.getItem(CLIN)) || [0, 0]; } catch (e) { return [0, 0]; } }, clinNote = n => { try { sessionStorage.setItem(CLIN, JSON.stringify([n, Date.now()])); } catch (e) {} };
   function clin(){ setTimeout(() => clinNote(0), 700); if (window.MJ) return MJ(); const s = document.createElement('script'); s.src = 'mj.js'; s.onload = () => MJ(); s.onerror = () => s.remove(); document.head.append(s); }
@@ -70,7 +77,7 @@ window.UI = (() => {
   /* « a ajouté Hope » : prévient l'autre tout de suite s'il est sur le site */
   const fait = t => { if (chan && eux.length) chan.send({ type:'broadcast', event:'dit', payload:{ k:moi(), t:String(t).slice(0, 120) } }); };
   function qui(maj){ const old = $('#pop'); if (old) { old.remove(); if (!maj) return; } const d = document.createElement('div'); d.id = 'pop'; const o = eux[0], a = autre();
-    d.innerHTML = `<p class="on">${esc(NAMES[moi()] || 'Toi')}<small>toi</small></p>${a ? `<p class="${o ? 'on' : ''}">${esc(NAMES[a] || '')}<small>${o ? 'sur ' + (o.p === 'index' ? 'l’accueil' : P[o.p][0]) : 'pas sur le site'}</small></p>` : ''}${o && o.p !== ici ? `<a class="bt fort" href="${url(o.p)}">Rejoindre</a>` : ''}`;
+    d.innerHTML = `<p class="on">${esc(NAMES[moi()] || 'Toi')}<small>toi</small></p>${a ? `<p class="${o ? 'on' : ''}">${esc(NAMES[a] || '')}<small>${o ? 'sur ' + (o.p === 'index' ? 'l’accueil' : esc(P[o.p][0])) : 'pas sur le site'}</small></p>` : ''}${o && o.p !== ici ? `<a class="bt fort" href="${url(o.p)}">Rejoindre</a>` : ''}`;
     document.body.append(d); }
   document.addEventListener('click', e => { const p = $('#pop'); if (p && !p.contains(e.target)) p.remove(); });
 
@@ -82,7 +89,7 @@ window.UI = (() => {
   /* le même nombre sur l'icône de Pandora (écran d'accueil du téléphone) ; sw.js le met aussi à jour quand un message arrive */
   const pastille = n => { try { const p = n ? navigator.setAppBadge && navigator.setAppBadge(n) : navigator.clearAppBadge && navigator.clearAppBadge(); if (p) p.catch(() => {}); } catch (e) {} };
   async function nouvelles(vite){ if (!monte || !sb() || (!vite && Date.now() - nvT < 4000)) return; if (nvEn) { nvEncore = nvEncore || !!vite; return; } nvEn = true; nvT = Date.now();
-    try { const { data, error } = await sb().rpc('nouvelles'), d = error ? null : nvLu(data); nvKo = !d; if (monte) { if (d) { NV = d; LOC.set('news', d); } if (nvOuvert()) { nvDessin(); nvVues(); } cloche(); if (d) pastille(NV.n); } } catch (e) { nvKo = true; }
+    try { const { data, error } = await sb().rpc('nouvelles'), d = error ? null : nvLu(data); nvKo = !d; if (monte) { if (d) { NV = d; LOC.set('news', d); } if (nvOuvert()) { nvDessin(); nvVues(); } cloche(); if (d) pastille(NV.n); /* sur la page du chat, ses rappels du jour sont déjà sous les yeux */ if (d && d.n && ici === 'chat' && document.visibilityState === 'visible' && NV.l.every(a => !a.neuf || a.k === 'chat')) nvVues(); } } catch (e) { nvKo = true; }
     nvEn = false; if (nvEncore) { nvEncore = false; nouvelles(true); } }
   function nvVues(){ if (!NV || !NV.n || !sb()) return; NV.l.forEach(a => { a.neuf = false; }); NV.n = 0; LOC.set('news', NV); cloche(); pastille(0); sb().rpc('nouvelles_vues', { h:NV.h }).then(r => { if (r && r.error) nvT = 0; }, () => { nvT = 0; }); }
   const nvJour = t => { const d = new Date(t), z = x => new Date(x.getFullYear(), x.getMonth(), x.getDate(), 12), n = Math.round((z(new Date()) - z(d)) / 864e5); return n <= 0 ? 'aujourd’hui' : n === 1 ? 'hier' : d.toLocaleDateString('fr-FR', n < 7 ? { weekday:'long' } : { day:'numeric', month:'long' }); };
@@ -93,7 +100,7 @@ window.UI = (() => {
   function nvDessin(){ const d = $('#nvd'), R = d && d.querySelector('.res'); if (!R) return; const L = NV ? NV.l : []; L.forEach(a => { if (a.neuf) nvNeuf.add(a.id); });
     let vieux = false; const A = [], bouton = (o, cl, corps) => o ? (A.push(o), `<button type="button" class="${cl}" data-i="${A.length - 1}">${corps}</button>`) : `<span class="${cl}">${corps}</span>`;
     const H = L.map(a => { const neuf = nvNeuf.has(a.id), sep = !neuf && !vieux && nvNeuf.size ? '<h3>Avant</h3>' : ''; if (!neuf) vieux = true;
-      const corps = a.k === 'match' ? bouton(['watchlist', { a:'match' }], 'nl', esc(a.x[0].t)) : a.k === 'soiree' ? bouton(nvJour(a.at) === 'aujourd’hui' && ['index', { a:'boite' }], 'nl', esc(a.x.map(x => x.t).join(', '))) : a.k === 'resa' ? a.x.map(x => bouton(x.m && ['monde', { id:x.m }], 'nl', esc(x.t))).join('')
+      const corps = a.k === 'match' ? bouton(['watchlist', { a:'match' }], 'nl', esc(a.x[0].t)) : a.k === 'soiree' ? bouton(nvJour(a.at) === 'aujourd’hui' && ['index', { a:'boite' }], 'nl', esc(a.x.map(x => x.t).join(', '))) : a.k === 'resa' || a.k === 'chat' ? a.x.map(x => bouton(x.m && [a.k === 'chat' ? 'chat' : 'monde', { id:x.m }], 'nl', esc(x.t))).join('')
         : a.k === 'vu' ? '<div class="nvg">' + a.x.map(x => { const v = suivi({ ...x.v, t:x.t, c:x.c }), im = nvIm(x), i = x.i ? A.push(['watchlist', { id:x.i }]) - 1 : -1; return v ? `<a class="nf" href="${esc(v.u)}" target="_blank" rel="noopener noreferrer">${im}<small>${v.n} ↗</small></a>` : i < 0 ? `<span class="nf">${im}</span>` : `<button type="button" class="nf" data-i="${i}">${im}</button>`; }).join('') + '</div>'
         : '<div class="nvg">' + a.x.map(x => bouton(x.i ? ['watchlist', a.k === 'cine' ? { cine:x.i } : { id:x.i }] : x.s && ['watchlist', { su:x.s }], 'nf', `${nvIm(x)}${x.y ? `<small>${esc(x.y)}</small>` : ''}`)).join('') + '</div>';
       return sep + `<section${neuf ? ' class="neuf"' : ''}><h4><span>${esc(nvTitre(a))}</span><small>${esc(nvQuand(a.at))}</small></h4>${corps}</section>`; }).join('') || `<p class="vide">${NV ? 'Rien de nouveau pour l’instant.' : nvKo ? 'Impossible de lire les nouveautés : pas de réseau ?' : 'Un instant…'}</p>`; R._A = A; if (R._h !== H) { R._h = H; R.innerHTML = H; } }
@@ -153,17 +160,21 @@ window.UI = (() => {
     const add = (x, id, gid) => { if (G[gid] && x.n && !z('removed')[id] && !z('deleted')[id]) o.push({ id, t:x.n, s:[G[gid], x.place].filter(Boolean).join(' · '), n:x.note || '', v:!!z('done')[id] }); };
     ((l && l.seed) || []).forEach(g => (g.items || []).forEach(i => { const e = z('edits')[i.n] || {}; add({ ...i, ...e }, i.n, e.g || g.id); })); (s.custom || []).forEach(i => add(i, i.id, i.g)); return o; };
   async function charger(){
-    const C = { l:LOC.get('liste'), p:LOC.get('paris'), m:LOC.get('monde'), t:LOC.get('table') };
-    const manque = [!C.p && 'paris', !C.m && 'monde', !C.t && 'table'].filter(Boolean);
+    const C = { l:LOC.get('liste'), p:LOC.get('paris'), m:LOC.get('monde'), t:LOC.get('table'), c:LOC.get('chat') };
+    const manque = [!C.p && 'paris', !C.m && 'monde', !C.t && 'table', !C.c && 'chat'].filter(Boolean);
     try { if (manque.length) { const { data } = await sb().from('lists').select('id,state,seed').in('id', manque); (data || []).forEach(r => { C[r.id[0]] = r; }); }
       if (!Array.isArray(C.l)) { C.l = []; for (let f = 0;; f += 1000) { const { data, error } = await sb().from('items').select('id,data').range(f, f + 999); if (error) break; C.l.push(...data.map(r => [r.id, r.data])); if (data.length < 1000) break; } } } catch (e) {}
     const A = [], m = (p, x) => A.push({ p, ...x, q:' ' + nrm([x.t, x.s, x.n].join(' ')), k:nrm(x.t) });
     (C.l || []).forEach(([id, o]) => m('watchlist', { id, t:o.t, s:[CAT[o.c] || '', o.se ? 'saison ' + o.se : '', o.y, o.i].filter(Boolean).join(' · '), n:o.g || '', i:/^\/[\w-]+\.(jpg|png)$/.test(o.p || '') ? o.p : '', v:!!o.v }));
     fiches(C.p).forEach(x => m('paris', x)); fiches(C.m).forEach(x => m('monde', x));
     ((C.t && C.t.state && C.t.state.items) || []).forEach(x => x && x.n && m('table', { id:x.id, t:x.n, s:[x.k === 'r' ? 'Resto' : 'Recette', x.c, x.q].filter(Boolean).join(' · '), n:(x.ing || []).join(' '), v:!!x.d }));
+    { const s = (C.c && C.c.state) || {}, nu = x => String(x || '').replace(/\*\*/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1'), jj = d => { const x = new Date(d + 'T12:00'); return isNaN(x) ? '' : x.toLocaleDateString('fr-FR', { day:'numeric', month:'long' }); };
+      (s.taches || []).forEach(x => x && x.t && m('chat', { id:'t:' + x.id, t:nu(x.t), s:['À faire', jj(x.d), x.p].filter(Boolean).join(' · '), n:nu(x.x), v:!!x.ok }));
+      (s.achats || []).forEach(x => x && x.n && m('chat', { id:x.id, t:x.n, s:['Achat', +x.p > 0 ? (+x.p).toLocaleString('fr-FR', { minimumFractionDigits:x.p % 1 ? 2 : 0 }) + ' €' : ''].filter(Boolean).join(' · '), n:nu(x.s), v:x.st === 'recu', w:'reçu' }));
+      (s.rubriques || []).forEach(r => (r.blocs || []).forEach(b => b && b.t && m('chat', { id:r.id + '/' + b.id, t:b.t, s:r.t, n:nu([b.x, ...(b.L || []).map(l => typeof l === 'string' ? l : Object.values(l || {}).filter(v => typeof v === 'string').join(' '))].join(' ')) }))); }
     IDX = A; }
   const RAC = [['index', 'boite', 'Lancer la Poké Ball', 'Une soirée tirée au sort'], ['watchlist', 'nuit', 'Tirer un film', 'Ce soir, on regarde quoi ?'], ['paris', 'week', 'Tirer une sortie', 'Ce week-end à Paris'], ['table', 'r', 'Tirer un resto', 'On va où ?'], ['table', 'c', 'Tirer une recette', 'On cuisine quoi ?']];
-  const FAIT = { watchlist:'vu', paris:'fait', monde:'fait', table:'testé' };
+  const FAIT = { watchlist:'vu', paris:'fait', monde:'fait', table:'testé', chat:'fait' };
   function resultats(){
     const d = $('#chd'); if (!d) return; const brut = d.querySelector('input').value.trim(), q = nrm(brut), R = d.querySelector('.res'), L = [];
     let h = '';
@@ -172,7 +183,7 @@ window.UI = (() => {
     else if (!IDX) h = '<p class="vide">Un instant…</p>';
     else { const w = q.split(' '), T = IDX.map(x => { if (!w.every(m => x.q.includes(' ' + m) || (m.length > 3 && x.q.includes(m)))) return null; return { x, n:(x.k === q ? 0 : x.k.startsWith(q) ? 1 : (' ' + x.k).includes(' ' + q) ? 2 : 3) + (x.v ? .5 : 0) }; }).filter(Boolean).sort((a, b) => a.n - b.n);
       const par = Object.keys(P).slice(1).map(p => [p, T.filter(y => y.x.p === p)]).filter(y => y[1].length).sort((a, b) => a[1][0].n - b[1][0].n);
-      h = par.map(([p, l]) => `<h3>${P[p][0]}</h3>` + l.slice(0, 6).map(({ x }) => li({ p, id:x.id }, `<span class="v">${x.i ? `<img src="https://image.tmdb.org/t/p/w92${esc(x.i)}" alt="">` : ico(p)}</span><span><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span>${x.v ? `<em>${FAIT[p]}</em>` : ''}`)).join('')).join('') || `<p class="vide">Rien dans vos listes pour « ${esc(brut)} ».</p>`; }
+      h = par.map(([p, l]) => `<h3>${esc(P[p][0])}</h3>` + l.slice(0, 6).map(({ x }) => li({ p, id:x.id }, `<span class="v">${x.i ? `<img src="https://image.tmdb.org/t/p/w92${esc(x.i)}" alt="">` : ico(p)}</span><span><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span>${x.v ? `<em>${x.w || FAIT[p]}</em>` : ''}`)).join('')).join('') || `<p class="vide">Rien dans vos listes pour « ${esc(brut)} ».</p>`; }
     R.innerHTML = h; R._L = L; sel = 0; surligner(); R.scrollTop = 0;
     const plus = d.querySelector('.plus'); plus.hidden = !q; if (q) plus.querySelector('span').textContent = 'Ajouter « ' + brut.slice(0, 60) + ' » dans :';
   }
@@ -182,7 +193,7 @@ window.UI = (() => {
   function chercher(){
     if (!monte) return; let d = $('#chd');
     if (!d) { d = document.createElement('dialog'); d.id = 'chd'; d.setAttribute('aria-label', 'Chercher partout');
-      d.innerHTML = `<div class="haut">${LOUPE}<input type="search" placeholder="Un film, un lieu, un pays, un plat…" autocomplete="off" aria-label="Chercher partout" enterkeyhint="go"><button type="button" class="bt nu" data-x>Fermer</button></div><div class="res" role="listbox" aria-label="Résultats"></div><div class="plus" hidden><span></span>${[['watchlist', '', 'Films'], ['paris', '', 'Paris'], ['monde', '', 'Monde'], ['table', 'r', 'Restos'], ['table', 'c', 'Recettes']].map(([p, k, t]) => `<button type="button" class="bt" data-p="${p}" data-k="${k}">${t}</button>`).join('')}</div>`;
+      d.innerHTML = `<div class="haut">${LOUPE}<input type="search" placeholder="Un film, un lieu, un pays, un plat…" autocomplete="off" aria-label="Chercher partout" enterkeyhint="go"><button type="button" class="bt nu" data-x>Fermer</button></div><div class="res" role="listbox" aria-label="Résultats"></div><div class="plus" hidden><span></span>${[['watchlist', '', 'Films'], ['paris', '', 'Paris'], ['monde', '', 'Monde'], ['table', 'r', 'Restos'], ['table', 'c', 'Recettes'], ['chat', 't', esc(P.chat[0])]].map(([p, k, t]) => `<button type="button" class="bt" data-p="${p}" data-k="${k}">${t}</button>`).join('')}</div>`;
       document.body.append(d); const i = d.querySelector('input'); let t = null;
       i.oninput = () => { clearTimeout(t); t = setTimeout(resultats, 60); };
       i.onkeydown = e => { const n = d.querySelectorAll('.li').length; if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (n) { sel = (sel + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; surligner(); } } else if (e.key === 'Enter') { e.preventDefault(); clearTimeout(t); const v = sel; resultats(); choisir(v); } };
@@ -199,5 +210,5 @@ window.UI = (() => {
   addEventListener('load', () => { if (monte) { presence(); nouvelles(); } });
   /* fondu entre deux pages : si le navigateur y renonce, ce n'est pas une erreur */
   ['pageswap', 'pagereveal'].forEach(n => addEventListener(n, e => { const v = e.viewTransition; if (v) ['ready', 'finished', 'updateCallbackDone'].forEach(k => v[k] && v[k].catch(() => {})); }));
-  return { voix, son, chut, canal, ecouter, ico, monter, demonter, aller, pret, fait, moi, autre, esc, nrm, lieu, lieux, vue, credit, clos, salle, anime, suivi, cocher };
+  return { prive, nomChat, voix, son, chut, canal, ecouter, ico, monter, demonter, aller, pret, fait, moi, autre, esc, nrm, lieu, lieux, vue, credit, clos, salle, anime, suivi, cocher };
 })();

@@ -60,15 +60,17 @@ body.in #sky::after{content:"";position:absolute;left:0;right:0;bottom:0;height:
 .fi{flex:0 0 clamp(118px,9.4vw,158px);scroll-snap-align:start;padding:0;border:0;background:none;text-align:left;display:block}.fi .v{position:relative;display:grid;place-items:center;aspect-ratio:2/3;border-radius:14px;overflow:hidden;background:var(--pan);color:var(--acct);margin-bottom:9px}.fi .v>svg{width:44%;stroke-width:1.2}.fi img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}@media(hover:hover){.fi:hover img{transform:scale(1.04)}}
 .fi b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:650;font-size:15px;line-height:1.25}.fi>span:last-child{display:block;color:var(--mut);font-size:13.5px;margin-top:3px}.fi .ug{position:absolute;left:8px;top:8px;padding:5px 9px;border-radius:8px;background:#f2c46d;color:#1a1206;font:700 12.5px/1 var(--f)}
 /* les quatre pièces */
-.pieces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}@media(max-width:1099px){.pieces{grid-template-columns:1fr 1fr}}@media(max-width:699px){.pieces{gap:14px 12px}}
+.pieces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}@media(min-width:1100px){.pieces.cinq{grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}.cinq .ttl{font-size:clamp(23px,1.9vw,31px)}}@media(max-width:1099px){.pieces{grid-template-columns:1fr 1fr}}@media(max-width:699px){.pieces{gap:14px 12px}}
 .card{display:block;text-decoration:none;color:inherit;border-radius:var(--R);background:var(--pan);overflow:hidden;transition:transform .25s cubic-bezier(.2,.8,.2,1),background .2s}@media(hover:hover){.card:hover{transform:translateY(-4px);background:var(--pan2)}}
 .poster{position:relative;aspect-ratio:2/1.08;overflow:hidden}.poster svg.deco{position:absolute;inset:0;width:100%;height:100%}.deco.tall{display:none}
 .ttl{position:absolute;left:18px;bottom:14px;font:800 clamp(25px,2.2vw,33px)/1 var(--f);font-stretch:80%;letter-spacing:-.015em}.ttl em{font-style:normal}
 .wl .poster{background:#f3eee4}.wl .ttl{color:#171412;bottom:36px}.pa .poster{background:linear-gradient(180deg,#0d1030 0%,#2a1b4a 40%,#7a3b5e 75%,#e0866b 100%)}.pa .ttl em{color:#ffd992}
 .mo .poster{background:radial-gradient(120% 70% at 50% 110%,rgba(255,170,130,.6),transparent 55%),linear-gradient(180deg,#040a1a 0%,#081d3a 40%,#0d4458 80%,#2b6a73 100%)}.mo .ttl em{color:#8df5dd}
 .ta .poster{background:linear-gradient(180deg,#5a2430,#1f0f15)}.ta .ttl em{color:#ffc787}.ta .bol{transform:translate(222px,96px) scale(.72)}.ta .nap{display:none}
+.ch .poster{background:#2a2f42}.ch img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 34%}.ch .poster::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 42%,rgba(13,15,24,.82))}.ch .ttl{z-index:1;color:#fff}
+@media(max-width:1099px){.ch{grid-column:1/-1}.ch .poster{aspect-ratio:2.1/1}.ch img{object-position:50% 52%}}@media(max-width:699px){.ch .prog p span+span{display:inline}}
 .vap path{opacity:0;animation:vap 4.8s ease-in-out infinite}@keyframes vap{0%{opacity:0;transform:translateY(12px)}45%{opacity:.6}100%{opacity:0;transform:translateY(-14px)}}
-.prog{padding:14px 18px 15px}.prog .bar{height:5px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}.prog .bar i{display:block;height:100%;width:0;border-radius:9px;background:var(--pc);transition:width 1s cubic-bezier(.2,.8,.2,1)}.wl{--pc:#ff5c74}.pa{--pc:#f5c772}.mo{--pc:#6ff0d2}.ta{--pc:#ffb866}
+.prog{padding:14px 18px 15px}.prog .bar{height:5px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}.prog .bar i{display:block;height:100%;width:0;border-radius:9px;background:var(--pc);transition:width 1s cubic-bezier(.2,.8,.2,1)}.wl{--pc:#ff5c74}.pa{--pc:#f5c772}.mo{--pc:#6ff0d2}.ta{--pc:#ffb866}.ch{--pc:#b9c6ff}
 .prog p{display:flex;justify-content:space-between;gap:8px;margin:9px 0 0;color:var(--mut);font-size:14.5px;line-height:1.3}.prog p b{color:var(--ink);font-weight:700}
 @media(max-width:699px){.poster{aspect-ratio:1/.82}.deco.tall{display:block}.deco.wide{display:none}.wl .deco text{display:none}.ttl{left:14px;right:8px;bottom:12px;font-size:25px}.wl .ttl{bottom:26px}.ta .bol{transform:translate(214px,104px) scale(.74)}.prog{padding:11px 14px 12px}.prog p{font-size:13.5px}.prog p span+span{display:none}}
 
@@ -191,6 +193,7 @@ body.boot #porte{visibility:hidden}
           <path d="M-34 6 A34 34 0 0 0 34 6 Z" fill="#ff7a59"/><path d="M-26 6 q6 -18 13 0 q6 -20 13 0 q6 -18 13 0 q5 -14 11 0" fill="none" stroke="#f0b44c" stroke-width="6" stroke-linecap="round"/><path d="M2 -4 L46 -46 M12 0 L56 -36" stroke="#6b3a22" stroke-width="5" stroke-linecap="round"/><g class="vap" fill="none" stroke="#fff3e6" stroke-width="5" stroke-linecap="round"><path d="M-26 -84q-8 -9 0 -18t0 -18"/><path d="M0 -88q-8 -9 0 -18t0 -18" style="animation-delay:-1.6s"/><path d="M26 -84q-8 -9 0 -18t0 -18" style="animation-delay:-3.1s"/></g></g>
         <g class="nap"><rect y="360" width="300" height="40" fill="#fbf3e4"/><rect y="360" width="300" height="40" fill="url(#nap)"/></g>
       </svg><div class="ttl">À <em>table</em></div></div><div class="prog"><div class="bar"><i id="pta"></i></div><p id="tta"><span>…</span></p></div></a>
+<a class="card ch" href="chat.html" hidden><div class="poster"><img id="chIm" alt="" hidden><div class="ttl" id="chT"></div></div><div class="prog"><div class="bar"><i id="pch"></i></div><p id="tch"><span>…</span></p></div></a>
     </nav>
     <section class="bande" id="ajouts" hidden aria-labelledby="ajT"><header><h2 id="ajT">Derniers ajouts</h2></header><div class="file"></div></section>
   </main>
@@ -225,10 +228,12 @@ body.boot #porte{visibility:hidden}
     <label><input type="checkbox" value="ajout" checked><span>Nouvel ajout<small>L’autre a ajouté un titre pour toi</small></span></label>
     <label><input type="checkbox" value="suite" checked><span>Suite annoncée<small>Nouvelle saison ou nouveau film d’une saga</small></span></label>
     <label><input type="checkbox" value="resa" checked><span>À réserver pour un voyage<small>La veille et à l’ouverture des billets</small></span></label>
+    <label id="nfCh" hidden><input type="checkbox" value="chat" checked><span><b></b><small>Le matin, les choses à faire du jour ; la veille au soir pour les plus importantes</small></span></label>
   </div>
   <button type="button" class="bt fort" id="nfGo">Activer sur cet appareil</button>
   <div class="row"><button type="button" class="bt nu" id="nfOff" hidden>Désactiver</button><span></span><button type="button" class="bt nu" id="nfX">Fermer</button></div></div></dialog>
 <div id="toast" role="status"></div>
+<script src="chat-coeur.js"></script>
 <script src="index.js"></script>
 </body>
 </html>

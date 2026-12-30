@@ -17,7 +17,7 @@ window.LOC = (() => {
   if (!uid()) { wipe();
     /* pas connecté : retour à l'accueil avant d'avoir montré quoi que ce soit */
     const f = location.pathname.split('/').pop();
-    if (/^(watchlist|paris|monde|table)\.html$/.test(f)) { document.documentElement.style.visibility = 'hidden'; try { sessionStorage.setItem('pandora:next', f); } catch (e) {} location.replace('./'); } }
+    if (/^(watchlist|paris|monde|table|chat)\.html$/.test(f)) { document.documentElement.style.visibility = 'hidden'; try { sessionStorage.setItem('pandora:next', f); } catch (e) {} location.replace('./'); } }
   /* affiche ratée (réseau du téléphone) : nouvel essai après 1 s, 4 s, puis au retour du réseau ou sur la page */
   const TM = 'https://image.tmdb.org/', bad = new Set(), again = i => { const s = i.getAttribute('src'); if (s && s.startsWith(TM)) { i.removeAttribute('src'); i.setAttribute('src', s); } };
   document.addEventListener('error', e => { const i = e.target; if (!i || i.tagName !== 'IMG') return; const s = i.getAttribute('src') || ''; if (!s.startsWith(TM)) return;
