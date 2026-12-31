@@ -60,7 +60,7 @@ const tire = (L, n, sel) => { L = [...L].sort((a, b) => String(a.id) < String(b.
 function diapos(){
   const W = [], P = [], T = [], film = (id, o, l, s, c) => ({ k:'w', h:'watchlist', id, l, t:o.t, s, p:o.p || '', c }), lieu = x => ({ k:'p', h:'paris', id:x.id, t:x.n, v:UI.lieu('paris', x.id).i || UI.lieu('paris', 'Tour Eiffel').i || '' });
   const S = enSalle(), deja = new Set(S.map(f => f.id));
-  tire(S.filter(f => f.ugc), 3, 1).forEach(f => W.push(film(f.id, f.o, 'En salle en ce moment', (f.J[0] === t0 ? 'Séances aujourd’hui' : 'Prochaine séance ' + dans(f.J[0])) + ', carte UGC acceptée', '#f2c46d')));
+  tire(S.filter(f => f.ugc), 3, 1).forEach(f => W.push({ ci:1, ...film(f.id, f.o, 'En salle en ce moment', (f.J[0] === t0 ? 'Séances aujourd’hui' : 'Prochaine séance ' + dans(f.J[0])) + ', carte UGC acceptée', '#f2c46d') }));
   tire(aVoir().filter(o => !deja.has(o.id)), 1, 6).forEach(o => W.push(film(o.id, o, 'Et si on regardait ça ?', [o.y, (o.i || '').split(',')[0]].filter(Boolean).join(' · '), '#ff9dab')));
   const pa = idees(D.paris), fin = pa.filter(x => x.f && x.f >= t0 && (!x.d || x.d <= t0)).sort((a, b) => a.f < b.f ? -1 : 1)[0];
   if (fin) P.push({ ...lieu(fin), l:'Avant que ça parte', s:'Finit ' + dans(fin.f), c:'#ffb0bf' });
@@ -85,7 +85,7 @@ const uPz = () => { const z = $('#une .pz'); if (z) { z.innerHTML = `<svg viewBo
 function uShow(L){ if (!L.length) { $('#une').hidden = true; return; } const cur = UN[ui], same = JSON.stringify(L) === JSON.stringify(UN); $('#une').hidden = false; if (same) { uRun(); return; }
   const k = cur ? L.findIndex(x => x.id === cur.id && x.l === cur.l) : 0; UN = L; const B = $('#une .ud'); B.innerHTML = L.length > 1 ? L.map((x, i) => `<button type="button" data-u="${i}" aria-label="Idée ${i + 1} : ${esc(x.l)}"><i></i></button>`).join('') + '<button type="button" class="pz"></button>' : ''; uPz(); uGo(Math.max(0, k), 0); }
 { const u = $('#une'); let x0 = null, y0 = 0, glisse = false;
-  u.addEventListener('click', e => { if (glisse) { e.preventDefault(); glisse = false; return; } const b = e.target.closest('button'), a = e.target.closest('.us'); if (b) { if (b.dataset.u != null) { const n = +b.dataset.u; if (n !== ui) uGo(n, n > ui ? 1 : -1); } else { uStop = !uStop; uPz(); uRun(); } } else if (a && a._x && !e.ctrlKey && !e.metaKey && e.button === 0) { e.preventDefault(); UI.aller(a._x.h, { id:a._x.id }); } });
+  u.addEventListener('click', e => { if (glisse) { e.preventDefault(); glisse = false; return; } const b = e.target.closest('button'), a = e.target.closest('.us'); if (b) { if (b.dataset.u != null) { const n = +b.dataset.u; if (n !== ui) uGo(n, n > ui ? 1 : -1); } else { uStop = !uStop; uPz(); uRun(); } } else if (a && a._x && !e.ctrlKey && !e.metaKey && e.button === 0) { e.preventDefault(); UI.aller(a._x.h, a._x.ci ? { cine:a._x.id } : { id:a._x.id }); } });
   const hold = v => { uHold = v; uRun(); }; u.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') hold(true); }); u.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hold(false); }); u.addEventListener('focusin', () => { if (u.querySelector(':focus-visible')) hold(true); }); u.addEventListener('focusout', () => hold(false));
   u.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; glisse = false; }); u.addEventListener('pointerup', e => { if (x0 == null) return; const d = e.clientX - x0; x0 = null; if (Math.abs(d) > 40 && Math.abs(d) > Math.abs(e.clientY - y0)) { glisse = true; setTimeout(() => { glisse = false; }, 350); uGo(ui + (d < 0 ? 1 : -1), d < 0 ? 1 : -1); } }); u.addEventListener('pointercancel', () => { x0 = null; });
   document.addEventListener('visibilitychange', uRun); }
@@ -110,7 +110,7 @@ function dessine(){ if (!dedans) return; t0 = iso(new Date());
   const pl = plats(), fa = pl.filter(x => x.d).length, r = pl.filter(x => !x.d && x.k === 'r').length, c = pl.length - fa - r; if (pl.length) barre('ta', fa / pl.length, `<b>${r}</b> resto${r > 1 ? 's' : ''}, <b>${c}</b> recette${c > 1 ? 's' : ''}`, `${fa} testé${fa > 1 ? 's' : ''}`);
   chat(barre); uShow(diapos());
   const A = agenda(); $('#agenda').hidden = !A.length; maj('#agenda .ag', A.map(x => { const d = new Date(x.d + 'T12:00'); return `<li><button type="button" ${lien(x)}><span class="dt${jours(x.d) <= 3 ? ' vite' : ''}">${d.getDate()}<small>${d.toLocaleDateString('fr-FR', { month:'short' }).replace('.', '')}</small></span><span><b>${esc(x.t)}</b><span>${esc(x.s)}</span></span></button></li>`; }).join(''));
-  const S = enSalle(); $('#salle').hidden = !S.length; maj('#salle .file', S.slice(0, 24).map(f => `<button type="button" class="fi" data-h="watchlist" data-id="${esc(f.id)}"><span class="v">${tm(f.o.p, 342) ? `<img src="${tm(f.o.p, 342)}" alt="" loading="lazy">` : dess('watchlist')}${f.ugc ? '<span class="ug">UGC</span>' : ''}</span><b>${esc(f.o.t)}</b><span>${quandSalle(f.J)}</span></button>`).join(''));
+  const S = enSalle(); $('#salle').hidden = !S.length; maj('#salle .file', S.slice(0, 24).map(f => `<button type="button" class="fi" data-h="watchlist" data-cine="${esc(f.id)}"><span class="v">${tm(f.o.p, 342) ? `<img src="${tm(f.o.p, 342)}" alt="" loading="lazy">` : dess('watchlist')}${f.ugc ? '<span class="ug">UGC</span>' : ''}</span><b>${esc(f.o.t)}</b><span>${quandSalle(f.J)}</span></button>`).join(''));
   const N = nouveaux(); $('#ajouts').hidden = !N.length; maj('#ajouts .file', N.map(x => `<button type="button" class="fi" ${lien(x)}><span class="v">${tm(x.p, 342) ? `<img src="${tm(x.p, 342)}" alt="" loading="lazy">` : x.ph && PH[x.ph] ? `<img src="${PH[x.ph]}" alt="">` : dess(x.h)}</span><b>${esc(x.t)}</b><span>${x.q}</span></button>`).join(''));
   soiree(); photos(UN.map(x => x.ph).concat(N.map(x => x.ph))).then(ok => { if (ok && dedans) { $('#une .uv') && uGo(ui, 0); dessine(); } }).catch(() => {}); }
 /* la carte du chat : son nom, sa photo et ses dates viennent de la base, jamais du code */
@@ -125,7 +125,7 @@ function nouveaux(){ const depuis = Date.now() - 21 * 864e5, quand = a => { cons
   [['paris', D.paris], ['monde', D.monde]].forEach(([h, l]) => idees(l).forEach(x => { const a = h36(x.id, /^c([0-9a-z]{8})/); if (a > depuis) A.push({ a, h, id:x.id, t:x.n }); }));
   plats().forEach(x => { const a = h36(x.id, /^t([0-9a-z]{8})/); if (a > depuis && !x.d) A.push({ a, h:'table', id:x.id, t:x.n, ph:phK(x) }); });
   return A.sort((a, b) => b.a - a.a).slice(0, 14).map(x => ({ ...x, q:quand(x.a) })); }
-document.addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (b && dedans) UI.aller(b.dataset.h, { id:b.dataset.id, a:b.dataset.a }); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (b && dedans) UI.aller(b.dataset.h, b.dataset.cine ? { cine:b.dataset.cine } : { id:b.dataset.id, a:b.dataset.a }); });
 
 /* ---------- la boîte : une soirée tirée au sort ---------- */
 let ou = 'in', LOTS = [], roule = null;
