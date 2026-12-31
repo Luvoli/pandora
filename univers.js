@@ -135,16 +135,21 @@ const affiche = (u, x, plus = '') => { const p = image(u, x); return `<span clas
 let V = null, q = '', types = [], reste = false, vite = false, vueL = LOC.get('univers-vue') === 'liste' ? 'liste' : 'etagere', ouverts = new Set(), guet = null, SEC = [];
 const parcours = () => { const f = fichier(V.u, V.m); if (!f) return { t:'', L:[] }; const p = f.P.find(p => p.i === V.p); return p ? { ...p, L:p.L.map(i => f.A.get(i)).filter(Boolean) } : { i:'*', t:'', L:[...f.A.values()] }; };
 function couleurs(u){ const r = document.documentElement.style, c = u ? u.c : []; ['--ground', '--pan', '--pan2', '--acc', '--on', '--acct'].forEach((n, i) => { if (c[i]) r.setProperty(n, c[i]); else r.removeProperty(n); }); if (c[0]) { r.setProperty('--barre', c[0]); r.setProperty('--fen', c[1]); } else { r.removeProperty('--barre'); r.removeProperty('--fen'); } const t = $('meta[name=theme-color]'); t.content = c[0] || '#0b0d1d'; }
-const doux = f => { if (!document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches) return f(); const t = document.startViewTransition(f); ['ready', 'finished', 'updateCallbackDone'].forEach(k => t[k].catch(() => {})); };
+/* iPhone : une transition animée pendant que la page change de hauteur de défilement laisse les barres fixes à l'ancienne place (elles restent au milieu de l'écran).
+   Au doigt, on défile donc d'abord, on change la page ensuite, et le fondu ne touche que le contenu. */
+const doigt = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 1, calme = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+const doux = f => { if (doigt || !document.startViewTransition || calme()) { f(); if (doigt && !calme()) $('#page').animate([{ opacity:.25 }, { opacity:1 }], 200); return; } const t = document.startViewTransition(f); ['ready', 'finished', 'updateCallbackDone'].forEach(k => t[k].catch(() => {})); };
 const nomCarte = (u, n) => { const c = u && document.querySelector(`.un[data-u="${u}"] .sc`); if (c) c.style.viewTransitionName = n; };
 async function entrer(u, m, p, o = {}){ const U = UNI(u); if (!U) return accueil(o); if (m !== 'lire' && m !== 'voir') m = ''; if (!m) m = seulLire(u) ? 'lire' : (LOC.get('univers-ici') || {}).u === u ? (LOC.get('univers-ici').m || 'voir') : 'voir'; if (!(U.n[m] > 0)) m = m === 'lire' ? 'voir' : 'lire';
   const meme = V && V.u === u; q = ''; types = []; reste = false; ouverts = new Set(); if (!meme) nomCarte(u, 'scene'); await Promise.race([charge(u, m), new Promise(ok => setTimeout(ok, 260))]);
   const poseV = () => { const f = fichier(u, m), d = f && ((f.P.find(x => x.i === p) || (p === '*' ? { i:'*' } : null)) || f.P.find(x => x.e) || f.P[0]); V = { u, m, p:d ? d.i : p || '*' }; };
   poseV(); const etatH = { u, m, p:V.p }; if (o.hist !== 0) { if (o.hist === 'remplace' || meme) history.replaceState(etatH, ''); else history.pushState(etatH, ''); } LOC.set('univers-ici', { u, m });
-  const dess = () => { tete(); page(); if (!meme && !o.id) scrollTo(0, 0); }; meme || o.id ? dess() : doux(dess);
+  const dess = () => { if (!meme && !o.id) scrollTo(0, 0); tete(); page(); }; meme || o.id ? dess() : doux(dess);
   if (!fichier(u, m)) { const f = await charge(u, m); if (!V || V.u !== u || V.m !== m) return; if (!f) { $('#page').innerHTML = choixM() + `<div class="vide"><p>${navigator.onLine ? 'Cette liste ne se charge pas.' : 'Hors ligne : cette liste n’est pas encore sur l’appareil.'}</p><button type="button" class="bt" data-encore>Réessayer</button></div>`; return; } poseV(); tete(); page(); }
   avantP = (() => { const [a, b] = compte(u, m, parcours().L); return b ? a / b : 0; })(); if (o.id) montrer(o.id); if (m === 'voir') { reporter(u); affiches(u); } }
 function accueil(o = {}){ const u = V && V.u; V = null; chasse = ''; if (o.hist !== 0) history.replaceState(null, ''); doux(() => { tete(); page(); nomCarte(u, 'scene'); scrollTo(0, o.y || 0); }); setTimeout(() => nomCarte(u, ''), 700); }
+/* la place dans la page, c'est nous qui la remettons ; à l'actualisation, c'est le navigateur */
+history.scrollRestoration = 'manual'; addEventListener('pagehide', () => { history.scrollRestoration = 'auto'; }); addEventListener('pageshow', () => { history.scrollRestoration = 'manual'; });
 let yHub = 0; const retour = () => { if (history.state && history.state.u && venu) history.back(); else accueil({ y:yHub }); }; let venu = false;
 addEventListener('popstate', () => { const s = history.state; document.querySelectorAll('dialog[open]').forEach(d => d.close()); if (!IX) return; if (s && s.u) entrer(s.u, s.m, s.p, { hist:0 }); else if (V) accueil({ hist:0, y:yHub }); });
 
