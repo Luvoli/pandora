@@ -2,6 +2,7 @@
 window.UI = (() => {
   const P = { index:['Accueil','M4 10.5h16v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5zM3 6.5h18v4H3zM12 10.5v3.2'],
     watchlist:['Films','M3 8.5A1.5 1.5 0 0 1 4.5 7h15A1.5 1.5 0 0 1 21 8.5v1.8a1.8 1.8 0 0 0 0 3.4v1.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 15.5v-1.8a1.8 1.8 0 0 0 0-3.4zM14.5 7v2.2M14.5 11v2M14.5 14.8V17'],
+    univers:['Univers','M12 6.8a5.2 5.2 0 1 0 0 10.400 5.200 5.200 0 0 0 0-10.400M16.700 9.200c2.600-.9 4.500-1 4.900-.1.700 1.600-3.200 4.600-8.700 6.900s-10 2.900-10.600 1.300c-.4-1 .9-2.600 3.100-4.200'],
     paris:['Paris','M12 2.5V6M10.6 6h2.8M10.8 6 9.4 13.5M13.2 6l1.4 7.5M8.4 13.5h7.2M9.4 13.5 6.4 21M14.6 13.5l3 7.5M9 21c.1-2.2 1.3-3.6 3-3.6s2.9 1.4 3 3.6'],
     monde:['Monde','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3.4 9.5h17.2M3.4 14.5h17.2M12 3c-5 5.4-5 12.6 0 18M12 3c5 5.4 5 12.6 0 18'],
     table:['À table','M3.5 11.5h17a8.5 8.5 0 0 1-5 7.7V21H8.5v-1.8a8.5 8.5 0 0 1-5-7.7zM9 8c-.9-1.1.9-2.2 0-3.5M13.5 8c-.9-1.1.9-2.2 0-3.5'],
@@ -159,8 +160,9 @@ window.UI = (() => {
   const fiches = l => { const s = (l && l.state) || {}, z = k => s[k] || {}, G = {}, o = []; ((l && l.seed) || []).concat(s.customGroups || []).forEach(g => { if (!z('removedGroups')[g.id]) G[g.id] = (z('gedits')[g.id] || {}).t || g.t; });
     const add = (x, id, gid) => { if (G[gid] && x.n && !z('removed')[id] && !z('deleted')[id]) o.push({ id, t:x.n, s:[G[gid], x.place].filter(Boolean).join(' · '), n:x.note || '', v:!!z('done')[id] }); };
     ((l && l.seed) || []).forEach(g => (g.items || []).forEach(i => { const e = z('edits')[i.n] || {}; add({ ...i, ...e }, i.n, e.g || g.id); })); (s.custom || []).forEach(i => add(i, i.id, i.g)); return o; };
-  async function charger(){
+  async function charger(suite){
     const C = { l:LOC.get('liste'), p:LOC.get('paris'), m:LOC.get('monde'), t:LOC.get('table'), c:LOC.get('chat') };
+    const uni = LOC.get('univers');
     const manque = [!C.p && 'paris', !C.m && 'monde', !C.t && 'table', !C.c && 'chat'].filter(Boolean);
     try { if (manque.length) { const { data } = await sb().from('lists').select('id,state,seed').in('id', manque); (data || []).forEach(r => { C[r.id[0]] = r; }); }
       if (!Array.isArray(C.l)) { C.l = []; for (let f = 0;; f += 1000) { const { data, error } = await sb().from('items').select('id,data').range(f, f + 999); if (error) break; C.l.push(...data.map(r => [r.id, r.data])); if (data.length < 1000) break; } } } catch (e) {}
@@ -172,16 +174,21 @@ window.UI = (() => {
       (s.taches || []).forEach(x => x && x.t && m('chat', { id:'t:' + x.id, t:nu(x.t), s:['À faire', jj(x.d), x.p].filter(Boolean).join(' · '), n:nu(x.x), v:!!x.ok }));
       (s.achats || []).forEach(x => x && x.n && m('chat', { id:x.id, t:x.n, s:['Achat', +x.p > 0 ? (+x.p).toLocaleString('fr-FR', { minimumFractionDigits:x.p % 1 ? 2 : 0 }) + ' €' : ''].filter(Boolean).join(' · '), n:nu(x.s), v:x.st === 'recu', w:'reçu' }));
       (s.rubriques || []).forEach(r => (r.blocs || []).forEach(b => b && b.t && m('chat', { id:r.id + '/' + b.id, t:b.t, s:r.t, n:nu([b.x, ...(b.L || []).map(l => typeof l === 'string' ? l : Object.values(l || {}).filter(v => typeof v === 'string').join(' '))].join(' ')) }))); }
-    IDX = A; }
+    IDX = A; suite();
+    /* les sagas de la page Univers viennent ensuite : leurs listes sont sur l'appareil si on les a déjà ouvertes, sinon lues une fois */
+    try { let U = uni; if (!U) { const { data } = await sb().from('lists').select('state').eq('id', 'univers').maybeSingle(); U = data && data.state; if (U) LOC.set('univers', U); }
+      const F = ((U && U.L) || []).filter(u => u && /^[a-z]{2,8}$/.test(u.i)).flatMap(u => ['voir', 'lire'].filter(k => u.n && u.n[k] > 0).map(k => [u, k])), T = await Promise.all(F.map(([u, k]) => prive('univers-' + u.i + (k === 'lire' ? '-l' : ''), +U.v || 0).catch(() => '')));
+      F.forEach(([u, k], i) => { let f = null; try { f = JSON.parse(T[i]); } catch (e) {} ((f && f.S) || []).forEach(s => (s.L || []).forEach(x => x && x.t && m('univers', { id:u.i + (k === 'lire' ? '-l' : '') + ':' + x.i, t:x.t, s:[u.t, x.k, x.y].filter(Boolean).join(' · '), n:u.t, u:1 }))); }); } catch (e) {}
+    suite(); }
   const RAC = [['index', 'boite', 'Lancer la Poké Ball', 'Une soirée tirée au sort'], ['watchlist', 'nuit', 'Tirer un film', 'Ce soir, on regarde quoi ?'], ['paris', 'week', 'Tirer une sortie', 'Ce week-end à Paris'], ['table', 'r', 'Tirer un resto', 'On va où ?'], ['table', 'c', 'Tirer une recette', 'On cuisine quoi ?']];
-  const FAIT = { watchlist:'vu', paris:'fait', monde:'fait', table:'testé', chat:'fait' };
+  const FAIT = { watchlist:'vu', paris:'fait', monde:'fait', table:'testé', chat:'fait', univers:'vu' };
   function resultats(){
     const d = $('#chd'); if (!d) return; const brut = d.querySelector('input').value.trim(), q = nrm(brut), R = d.querySelector('.res'), L = [];
     let h = '';
     const li = (x, corps) => { L.push(x); return `<button type="button" class="li" role="option" data-i="${L.length - 1}">${corps}</button>`; };
     if (!q) h = '<h3>Raccourcis</h3>' + RAC.map(([p, a, t, s]) => li({ p, a }, `<span class="v">${ico(p)}</span><span><b>${t}</b><small>${s}</small></span>`)).join('');
     else if (!IDX) h = '<p class="vide">Un instant…</p>';
-    else { const w = q.split(' '), T = IDX.map(x => { if (!w.every(m => x.q.includes(' ' + m) || (m.length > 3 && x.q.includes(m)))) return null; return { x, n:(x.k === q ? 0 : x.k.startsWith(q) ? 1 : (' ' + x.k).includes(' ' + q) ? 2 : 3) + (x.v ? .5 : 0) }; }).filter(Boolean).sort((a, b) => a.n - b.n);
+    else { const w = q.split(' '), T = IDX.map(x => { if (!w.every(m => x.q.includes(' ' + m) || (m.length > 3 && x.q.includes(m)))) return null; return { x, n:(x.k === q ? 0 : x.k.startsWith(q) ? 1 : (' ' + x.k).includes(' ' + q) ? 2 : 3) + (x.v ? .5 : x.u ? .6 : 0) }; }).filter(Boolean).sort((a, b) => a.n - b.n);
       const par = Object.keys(P).slice(1).map(p => [p, T.filter(y => y.x.p === p)]).filter(y => y[1].length).sort((a, b) => a[1][0].n - b[1][0].n);
       h = par.map(([p, l]) => `<h3>${esc(P[p][0])}</h3>` + l.slice(0, 6).map(({ x }) => li({ p, id:x.id }, `<span class="v">${x.i ? `<img src="https://image.tmdb.org/t/p/w92${esc(x.i)}" alt="">` : ico(p)}</span><span><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span>${x.v ? `<em>${x.w || FAIT[p]}</em>` : ''}`)).join('')).join('') || `<p class="vide">Rien dans vos listes pour « ${esc(brut)} ».</p>`; }
     R.innerHTML = h; R._L = L; sel = 0; surligner(); R.scrollTop = 0;
@@ -199,7 +206,7 @@ window.UI = (() => {
       i.onkeydown = e => { const n = d.querySelectorAll('.li').length; if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (n) { sel = (sel + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; surligner(); } } else if (e.key === 'Enter') { e.preventDefault(); clearTimeout(t); const v = sel; resultats(); choisir(v); } };
       d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-x]')) return d.close(); const l = e.target.closest('.li'), a = e.target.closest('[data-p]'); if (l) choisir(+l.dataset.i); else if (a) aller(a.dataset.p, { n:i.value.trim().slice(0, 120), k:a.dataset.k }); });
       d.addEventListener('pointermove', e => { const l = e.target.closest('.li'); if (l && +l.dataset.i !== sel) { sel = +l.dataset.i; surligner(); } }); }
-    if (d.open) return; d.querySelector('input').value = ''; IDX = null; d.showModal(); resultats(); d.querySelector('input').focus(); charger().then(() => { if (d.open && d.querySelector('input').value.trim()) resultats(); });
+    if (d.open) return; d.querySelector('input').value = ''; IDX = null; d.showModal(); resultats(); d.querySelector('input').focus(); charger(() => { if (d.open && d.querySelector('input').value.trim()) resultats(); });
   }
   addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k' && monte) { e.preventDefault(); if ($('#chd') && $('#chd').open) fermer(); else chercher(); } });
   /* clavier du téléphone ouvert : la barre du bas s'efface au lieu de monter sur la page */

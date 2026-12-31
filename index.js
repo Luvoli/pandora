@@ -17,7 +17,7 @@ function tsRender(){ if (!window.turnstile) return tsLoad(); if (tsId !== null |
   tsId = window.turnstile.render('#ts', { sitekey:TS_KEY, language:'fr', appearance:'interaction-only', callback:t => { tsToken = t; }, 'expired-callback':() => { tsToken = ''; }, 'error-callback':() => { tsToken = ''; } }); }
 function tsReset(){ tsToken = ''; if (window.turnstile && tsId !== null) window.turnstile.reset(tsId); }
 /* page demandée avant connexion : gardée dans l'onglet (jamais dans l'adresse) */
-const nextPage = () => { try { const n = sessionStorage.getItem('pandora:next') || ''; return /^(watchlist|paris|monde|table|chat)\.html$/.test(n) ? n : ''; } catch (e) { return ''; } };
+const nextPage = () => { try { const n = sessionStorage.getItem('pandora:next') || ''; return /^(watchlist|univers|paris|monde|table|chat)\.html$/.test(n) ? n : ''; } catch (e) { return ''; } };
 if (location.search) history.replaceState(null, '', location.pathname);
 
 /* ---------- données : la copie de l'appareil d'abord, puis la base, puis en direct ---------- */
@@ -106,6 +106,7 @@ function dessine(){ if (!dedans) return; t0 = iso(new Date());
   const O = [...D.items.values()], all = O.filter(o => !(UP(o.c) && !o.v)), vus = all.filter(o => o.v).length;
   const barre = (id, p, a, b) => { $('#p' + id).style.width = Math.round(p * 100) + '%'; maj('#t' + id, `<span>${a}</span><span>${b}</span>`); };
   if (all.length) barre('wl', vus / all.length, `<b>${all.length - vus}</b> à voir`, `${vus} vu${vus > 1 ? 's' : ''}`);
+  { const u = ((D.univ || {})[UI.moi() || 'w']) || {}; if (u.t) barre('un', u.f / u.t, `<b>${+u.t - +u.f}</b> à découvrir`, `${+u.f} vu${u.f > 1 ? 's' : ''}`); else maj('#tun', '<span>Vos sagas, dans l’ordre</span>'); }
   for (const [k, id] of [['paris', 'pa'], ['monde', 'mo']]) { const s = (D[k] || {}).sum || (D[k] || {}).summary || {}; if (s.total) barre(id, (s.done || 0) / s.total, `<b>${s.total - (s.done || 0)}</b> à faire`, `${s.done || 0} fait${s.done > 1 ? 's' : ''}`); }
   const pl = plats(), fa = pl.filter(x => x.d).length, r = pl.filter(x => !x.d && x.k === 'r').length, c = pl.length - fa - r; if (pl.length) barre('ta', fa / pl.length, `<b>${r}</b> resto${r > 1 ? 's' : ''}, <b>${c}</b> recette${c > 1 ? 's' : ''}`, `${fa} testé${fa > 1 ? 's' : ''}`);
   chat(barre); uShow(diapos());
@@ -114,7 +115,7 @@ function dessine(){ if (!dedans) return; t0 = iso(new Date());
   const N = nouveaux(); $('#ajouts').hidden = !N.length; maj('#ajouts .file', N.map(x => `<button type="button" class="fi" ${lien(x)}><span class="v">${tm(x.p, 342) ? `<img src="${tm(x.p, 342)}" alt="" loading="lazy">` : x.ph && PH[x.ph] ? `<img src="${PH[x.ph]}" alt="">` : dess(x.h)}</span><b>${esc(x.t)}</b><span>${x.q}</span></button>`).join(''));
   soiree(); photos(UN.map(x => x.ph).concat(N.map(x => x.ph))).then(ok => { if (ok && dedans) { $('#une .uv') && uGo(ui, 0); dessine(); } }).catch(() => {}); }
 /* la carte du chat : son nom, sa photo et ses dates viennent de la base, jamais du code */
-function chat(barre){ const s = D.chat, c = $('.card.ch'); c.hidden = !s; $('#grid').classList.toggle('cinq', !!s); $('#nfCh').hidden = !s; if (!s) return; const nom = String(s.nom || '').slice(0, 20), auj = CHAT.jour(s, t0), F = s.fait[t0] || {}, la = !s.arrive || s.arrive <= t0; $('#chT').textContent = $('#nfCh b').textContent = nom;
+function chat(barre){ const s = D.chat, c = $('.card.ch'); c.hidden = !s; $('#grid').classList.toggle('six', !!s); $('#nfCh').hidden = !s; if (!s) return; const nom = String(s.nom || '').slice(0, 20), auj = CHAT.jour(s, t0), F = s.fait[t0] || {}, la = !s.arrive || s.arrive <= t0; $('#chT').textContent = $('#nfCh b').textContent = nom;
   const fait = la ? auj.gestes.filter(g => F[g.id]).length + auj.taches.filter(t => t.ok).length : CHAT.resume(s).done, tot = la ? auj.gestes.length + auj.taches.length : s.taches.filter(t => t.n !== 'petit' && t.d <= s.arrive).length, avant = la ? fait : s.taches.filter(t => t.n !== 'petit' && t.d <= s.arrive && t.ok).length, n = la ? 0 : jours(s.arrive);
   barre('ch', tot ? avant / tot : 1, la ? (s.arrive === t0 ? '<b>C’est aujourd’hui !</b>' : tot - fait ? `<b>${tot - fait}</b> à faire aujourd’hui` : 'Tout est fait aujourd’hui') : n === 1 ? '<b>Arrive demain !</b>' : `Arrive dans <b>${n}</b> jours`, la ? (tot ? `${fait} fait${fait > 1 ? 's' : ''}` : '') : `${avant} sur ${tot} prêt${avant > 1 ? 's' : ''}`);
   const im = $('#chIm'); if (im.hidden && !im._e) { im._e = 1; UI.prive('chat-carte').then(u => { im._e = 0; if (dedans && /^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(u)) { im.src = u; im.hidden = false; } }).catch(() => { im._e = 0; }); } }
@@ -194,24 +195,25 @@ let tt = null; function toast(m){ const t = $('#toast'), d = document.querySelec
 
 /* ---------- chargement ---------- */
 const etat = (c, t) => { const e = $('#etat'); e.className = 'etat ' + c; e.textContent = t; };
-function copie(){ const L = LOC.get('liste'); if (Array.isArray(L)) D.items = new Map(L); for (const k of ['paris', 'monde', 'table']) { const c = LOC.get(k); if (c) D[k] = c; } const s = LOC.get('seances'); if (s) D.seances = { state:s }; const ch = LOC.get('chat'); if (ch && ch.state) D.chat = CHAT.norm(ch.state); }
+function copie(){ const L = LOC.get('liste'); if (Array.isArray(L)) D.items = new Map(L); for (const k of ['paris', 'monde', 'table']) { const c = LOC.get(k); if (c) D[k] = c; } const s = LOC.get('seances'); if (s) D.seances = { state:s }; D.univ = LOC.get('univers-som'); const ch = LOC.get('chat'); if (ch && ch.state) D.chat = CHAT.norm(ch.state); }
 let enCours = false;
 async function charge(){ if (enCours) return; enCours = true;
   try { const items = new Map(), lire = async () => { for (let f = 0;; f += 1000) { const { data, error } = await sb.from('items').select('id,data').range(f, f + 999); if (error) throw error; data.forEach(r => items.set(r.id, r.data)); if (data.length < 1000) break; } };
-    const [, r] = await Promise.all([lire(), sb.from('lists').select('id,state,seed,summary').in('id', ['paris', 'monde', 'table', 'seances', 'soiree', 'lieux', 'chat'])]); if (r.error) throw r.error; if (!dedans) return;
+    const [, r] = await Promise.all([lire(), sb.from('lists').select('id,state,seed,summary').in('id', ['paris', 'monde', 'table', 'seances', 'soiree', 'lieux', 'chat', 'univers-vu'])]); if (r.error) throw r.error; if (!dedans) return;
     D.items = items; LOC.set('liste', [...items]); const R = Object.fromEntries((r.data || []).map(x => [x.id, x]));
     for (const k of ['paris', 'monde']) if (R[k]) { D[k] = { seed:R[k].seed || [], state:R[k].state || {}, sum:R[k].summary || {} }; if (R[k].seed) LOC.set(k, D[k]); }
+    if (R['univers-vu']) { D.univ = R['univers-vu'].summary; LOC.set('univers-som', D.univ); }
     if (R.table) { D.table = { state:R.table.state }; LOC.set('table', D.table); } if (R.seances) { D.seances = R.seances; LOC.set('seances', R.seances.state); } D.soiree = R.soiree || null; if (R.chat) { D.chat = CHAT.norm(R.chat.state); LOC.set('chat', { state:R.chat.state }); UI.nomChat(); } else D.chat = null; if (R.lieux) UI.lieux(R.lieux.state);
     dessine(); etat('', 'À jour'); direct(); } catch (e) { etat('err', 'Hors ligne : dernière copie affichée'); LOC.retry(); } finally { enCours = false; } }
 /* tout changement fait par l'autre arrive ici tout seul */
 let dT = null; const bientot = () => { clearTimeout(dT); dT = setTimeout(dessine, 150); };
 function direct(){ if (chan) return; chan = UI.canal('accueil-live').on('postgres_changes', { event:'*', schema:'public', table:'items' }, p => { if (p.eventType === 'DELETE') D.items.delete((p.old || {}).id); else if (p.new && p.new.id) D.items.set(p.new.id, p.new.data); bientot(); })
-  .on('postgres_changes', { event:'*', schema:'public', table:'lists' }, p => { const n = p.new || {}; if (!n.state) return; if (n.id === 'paris' || n.id === 'monde') D[n.id] = { seed:n.seed || (D[n.id] || {}).seed || [], state:n.state, sum:n.summary || {} }; else if (n.id === 'table' || n.id === 'seances' || n.id === 'soiree') D[n.id] = { state:n.state }; else if (n.id === 'chat') D.chat = CHAT.norm(n.state); else return; bientot(); }); UI.ecouter(chan); }
+  .on('postgres_changes', { event:'*', schema:'public', table:'lists' }, p => { const n = p.new || {}; if (!n.state) return; if (n.id === 'paris' || n.id === 'monde') D[n.id] = { seed:n.seed || (D[n.id] || {}).seed || [], state:n.state, sum:n.summary || {} }; else if (n.id === 'table' || n.id === 'seances' || n.id === 'soiree') D[n.id] = { state:n.state }; else if (n.id === 'univers-vu') D.univ = n.summary; else if (n.id === 'chat') D.chat = CHAT.norm(n.state); else return; bientot(); }); UI.ecouter(chan); }
 
 function show(session, ev){
   if (!session && ev !== 'SIGNED_OUT' && LOC.uid()) { etat('err', 'Hors ligne : dernière copie affichée'); LOC.retry(); return; } // connecté mais hors ligne : on laisse l'accueil affiché
   const on = !!session; document.body.classList.remove('boot'); $('#porte').hidden = on; $('#auth').hidden = on; $('#chez').hidden = !on;
-  if (!on) { dedans = false; clearTimeout(uT); UN = []; LOTS = []; for (const k in PH) delete PH[k]; D.items = new Map(); D.paris = D.monde = D.table = D.seances = D.soiree = D.chat = null; $('#chIm').hidden = true; $('#chIm').removeAttribute('src'); $('.card.ch').hidden = $('#nfCh').hidden = true; document.querySelectorAll('dialog[open]').forEach(d => d.close()); ['#une .uv', '#une .ud', '#agenda .ag', '#salle .file', '#ajouts .file', '#soir', '#lots', '#who', '#chT', '#nfCh b', '#tch'].forEach(s => { $(s).innerHTML = ''; $(s)._h = ''; }); if (chan) { sb.removeChannel(chan); chan = null; } NAMES.s = NAMES.w = NAMES.me = ''; UI.demonter(); document.title = 'Pandora'; tsRender(); return; }
+  if (!on) { dedans = false; clearTimeout(uT); UN = []; LOTS = []; for (const k in PH) delete PH[k]; D.items = new Map(); D.paris = D.monde = D.table = D.seances = D.soiree = D.chat = D.univ = null; $('#chIm').hidden = true; $('#chIm').removeAttribute('src'); $('.card.ch').hidden = $('#nfCh').hidden = true; document.querySelectorAll('dialog[open]').forEach(d => d.close()); ['#une .uv', '#une .ud', '#agenda .ag', '#salle .file', '#ajouts .file', '#soir', '#lots', '#who', '#chT', '#nfCh b', '#tch', '#tun'].forEach(s => { $(s).innerHTML = ''; $(s)._h = ''; }); if (chan) { sb.removeChannel(chan); chan = null; } NAMES.s = NAMES.w = NAMES.me = ''; UI.demonter(); document.title = 'Pandora'; tsRender(); return; }
   const nx = nextPage(); if (nx) { try { sessionStorage.removeItem('pandora:next'); } catch (e) {} location.replace(nx); return; }
   $('#who').textContent = 'Connecté : ' + (session.user.email || ''); dedans = true; UI.monter(); setTimeout(troisD, 250); if (ev === 'quick') return; if (ev === 'TOKEN_REFRESHED' || ev === 'USER_UPDATED') return; charge(); loadNames(sb).then(soiree); setTimeout(nfNeuf,4000); }
 if (!sb) { document.body.insertAdjacentHTML('beforeend', '<p style="text-align:center">Impossible de charger le service (connexion internet ?).</p>'); document.body.classList.remove('boot'); return; }
