@@ -51,7 +51,7 @@ li.item.done .phx img{filter:grayscale(.6) brightness(.75)}
 .note{grid-column:2/-1;padding-right:10px;color:var(--mut);font-size:14.5px;line-height:1.45}
 .tags{grid-column:2/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;padding-right:8px}
 .tag{font:600 13px/1.25 var(--f);padding:4px 9px;border:0;border-radius:8px;background:rgba(255,255,255,.075);color:var(--ink)}
-.tag.free{background:rgba(127,220,160,.17);color:#a9ebc0}.tag.resa{background:rgba(255,190,110,.17);color:#ffd49a}.tag.when{background:var(--acc);color:var(--on)}.tag.place{color:var(--acct)}
+.tag.free{background:rgba(127,220,160,.17);color:#a9ebc0}.tag.resa{background:rgba(255,190,110,.17);color:#ffd49a}.tag.when{background:var(--acc);color:var(--on)}.tag.ferme{background:rgba(255,120,120,.17);color:#ffb3b0}.tag.place{color:var(--acct)}
 li.item.done .name{text-decoration:line-through;text-decoration-color:var(--acct)}li.item.done .name,li.item.done .note{opacity:.7}li.item.done .tag.when{background:rgba(255,255,255,.075);color:var(--mut)}
 li.item.leaving{opacity:0;transform:translateX(14px);transition:opacity .28s,transform .28s;pointer-events:none}
 li.item.fresh,li.item.moved,section.moved{animation:signe 1.8s ease-out}@keyframes signe{0%,35%{box-shadow:0 0 0 2.5px var(--acct)}100%{box-shadow:0 0 0 2.5px transparent}}

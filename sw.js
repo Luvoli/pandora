@@ -60,5 +60,5 @@ self.addEventListener('fetch', e => {
     } else if (r.mode !== 'navigate' && u.pathname.startsWith(BASE)) e.respondWith(first(e, PAGES, r, true));
   }
   /* « reload » : une affiche déjà vue sans cors est inutilisable dans le cache du navigateur ; en dernier recours, la demande d'origine */
-  else if (u.hostname === 'image.tmdb.org' || u.hostname === 'upload.wikimedia.org') e.respondWith(first(e, AFFICHES, new Request(r.url, { mode: 'cors', credentials: 'omit', cache: 'reload' }), false, 2400).catch(() => fetch(r)));
+  else if (u.hostname === 'image.tmdb.org' || u.hostname === 'upload.wikimedia.org') e.respondWith(first(e, AFFICHES, new Request(r.url, { mode: 'cors', credentials: 'omit', cache: 'reload' }), false, 3600).catch(() => fetch(r)));
 });

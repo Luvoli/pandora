@@ -30,8 +30,7 @@
 #fx .skyline svg,#fx .refl svg{position:absolute;left:50%;bottom:0;width:auto;height:100%;aspect-ratio:2000/320;transform:translateX(-50%);-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 88%,transparent);mask:linear-gradient(90deg,transparent,#000 14%,#000 88%,transparent)}
 #fx .skyline .blink{animation:blink 1.6s steps(1) infinite}
 @keyframes blink{50%{opacity:.15}}
-#fx .win{animation:win var(--d) ease-in-out var(--dl) infinite}
-@keyframes win{0%,100%{opacity:.9}45%{opacity:.9}50%{opacity:.25}55%{opacity:.9}}
+#fx .win{opacity:.9;transition:opacity .35s}#fx .win.nuit{opacity:.25}
 #fx .sea{position:absolute;left:0;right:0;bottom:0;height:26px;overflow:hidden;background:linear-gradient(180deg,#1b4a5e,#0c2c44 45%,#061a2e)}
 #fx .refl{position:absolute;left:0;right:0;top:0;height:clamp(116px,10.5vw,160px);transform:scaleY(-1);transform-origin:top;opacity:.22;filter:blur(1.5px);-webkit-mask:linear-gradient(0deg,#000,transparent 45%);mask:linear-gradient(0deg,#000,transparent 45%)}
 #fx .glint{position:absolute;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(255,210,180,.7),transparent);animation:glint var(--d) ease-in-out var(--dl) infinite}

@@ -156,7 +156,7 @@ window.UI = (() => {
 
   /* ---------- recherche partout ---------- */
   const CAT = { film:'Film', serie:'Série', afilm:'Film d’animation', aserie:'Série d’animation', anime:'Animé', cine:'Au cinéma', stream:'En streaming' };
-  let IDX = null, sel = 0;
+  let IDX = null, sel = 0, SAG = null, sagV = ''; // SAG = les sagas déjà lues (plusieurs milliers de titres), relues seulement si une liste a changé
   const fiches = l => { const s = (l && l.state) || {}, z = k => s[k] || {}, G = {}, o = []; ((l && l.seed) || []).concat(s.customGroups || []).forEach(g => { if (!z('removedGroups')[g.id]) G[g.id] = (z('gedits')[g.id] || {}).t || g.t; });
     const add = (x, id, gid) => { if (G[gid] && x.n && !z('removed')[id] && !z('deleted')[id]) o.push({ id, t:x.n, s:[G[gid], x.place].filter(Boolean).join(' · '), n:x.note || '', v:!!z('done')[id] }); };
     ((l && l.seed) || []).forEach(g => (g.items || []).forEach(i => { const e = z('edits')[i.n] || {}; add({ ...i, ...e }, i.n, e.g || g.id); })); (s.custom || []).forEach(i => add(i, i.id, i.g)); return o; };
@@ -174,11 +174,15 @@ window.UI = (() => {
       (s.taches || []).forEach(x => x && x.t && m('chat', { id:'t:' + x.id, t:nu(x.t), s:['À faire', jj(x.d), x.p].filter(Boolean).join(' · '), n:nu(x.x), v:!!x.ok }));
       (s.achats || []).forEach(x => x && x.n && m('chat', { id:x.id, t:x.n, s:['Achat', +x.p > 0 ? (+x.p).toLocaleString('fr-FR', { minimumFractionDigits:x.p % 1 ? 2 : 0 }) + ' €' : ''].filter(Boolean).join(' · '), n:nu(x.s), v:x.st === 'recu', w:'reçu' }));
       (s.rubriques || []).forEach(r => (r.blocs || []).forEach(b => b && b.t && m('chat', { id:r.id + '/' + b.id, t:b.t, s:r.t, n:nu([b.x, ...(b.L || []).map(l => typeof l === 'string' ? l : Object.values(l || {}).filter(v => typeof v === 'string').join(' '))].join(' ')) }))); }
+    const ver = U => JSON.stringify(((U && U.L) || []).map(u => u && [u.i, u.v, u.t]));
+    if (SAG && uni && ver(uni) === sagV) { IDX = A.concat(SAG); return suite(); }
     IDX = A; suite();
     /* les sagas de la page Univers viennent ensuite : leurs listes sont sur l'appareil si on les a déjà ouvertes, sinon lues une fois */
     try { let U = uni; if (!U) { const { data } = await sb().from('lists').select('state').eq('id', 'univers').maybeSingle(); U = data && data.state; if (U) LOC.set('univers', U); }
       const F = ((U && U.L) || []).filter(u => u && /^[a-z]{2,8}$/.test(u.i)).flatMap(u => ['voir', 'lire'].filter(k => u.n && u.n[k] > 0).map(k => [u, k])), T = await Promise.all(F.map(([u, k]) => prive('univers-' + u.i + (k === 'lire' ? '-l' : ''), +U.v || 0).catch(() => '')));
-      F.forEach(([u, k], i) => { let f = null; try { f = JSON.parse(T[i]); } catch (e) {} ((f && f.S) || []).forEach(s => (s.L || []).forEach(x => x && x.t && m('univers', { id:u.i + (k === 'lire' ? '-l' : '') + ':' + x.i, t:x.t, s:[u.t, x.k, x.y].filter(Boolean).join(' · '), n:u.t, u:1 }))); }); } catch (e) {}
+      const souffle = () => new Promise(r => setTimeout(r)); let n = 0; // par petits morceaux : la frappe reste fluide
+      for (const [i, [u, k]] of F.entries()) { let f = null; try { f = JSON.parse(T[i]); } catch (e) {} await souffle();
+        for (const s of (f && f.S) || []) for (const x of s.L || []) if (x && x.t) { m('univers', { id:u.i + (k === 'lire' ? '-l' : '') + ':' + x.i, t:x.t, s:[u.t, x.k, x.y].filter(Boolean).join(' · '), n:u.t, u:1 }); if (++n % 400 === 0) await souffle(); } } if (T.every(Boolean)) { SAG = A.filter(x => x.p === 'univers'); sagV = ver(U); } } catch (e) {}
     suite(); }
   const RAC = [['index', 'boite', 'Lancer la Poké Ball', 'Une soirée tirée au sort'], ['watchlist', 'nuit', 'Tirer un film', 'Ce soir, on regarde quoi ?'], ['paris', 'week', 'Tirer une sortie', 'Ce week-end à Paris'], ['table', 'r', 'Tirer un resto', 'On va où ?'], ['table', 'c', 'Tirer une recette', 'On cuisine quoi ?']];
   const FAIT = { watchlist:'vu', paris:'fait', monde:'fait', table:'testé', chat:'fait', univers:'vu' };
@@ -206,7 +210,7 @@ window.UI = (() => {
       i.onkeydown = e => { const n = d.querySelectorAll('.li').length; if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (n) { sel = (sel + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; surligner(); } } else if (e.key === 'Enter') { e.preventDefault(); clearTimeout(t); const v = sel; resultats(); choisir(v); } };
       d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-x]')) return d.close(); const l = e.target.closest('.li'), a = e.target.closest('[data-p]'); if (l) choisir(+l.dataset.i); else if (a) aller(a.dataset.p, { n:i.value.trim().slice(0, 120), k:a.dataset.k }); });
       d.addEventListener('pointermove', e => { const l = e.target.closest('.li'); if (l && +l.dataset.i !== sel) { sel = +l.dataset.i; surligner(); } }); }
-    if (d.open) return; d.querySelector('input').value = ''; IDX = null; d.showModal(); resultats(); d.querySelector('input').focus(); charger(() => { if (d.open && d.querySelector('input').value.trim()) resultats(); });
+    if (d.open) return; d.querySelector('input').value = ''; d.showModal(); resultats(); d.querySelector('input').focus(); charger(() => { if (d.open && d.querySelector('input').value.trim()) resultats(); });
   }
   addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k' && monte) { e.preventDefault(); if ($('#chd') && $('#chd').open) fermer(); else chercher(); } });
   /* clavier du téléphone ouvert : la barre du bas s'efface au lieu de monter sur la page */
@@ -214,7 +218,9 @@ window.UI = (() => {
   addEventListener('focusin', saisie); addEventListener('focusout', () => setTimeout(saisie, 60));
   /* la barre est posée dès que la page commence, avant tout le reste : elle ne disparaît jamais pendant un chargement */
   if (document.body) monter(); else new MutationObserver((_, o) => { if (document.body) { o.disconnect(); monter(); } }).observe(document.documentElement, { childList:true });
-  addEventListener('load', () => { if (monte) { presence(); nouvelles(); } });
+  addEventListener('load', () => { if (monte) { presence(); nouvelles(); }
+    /* un décor sorti de l'écran ne bouge plus (batterie et chaleur du téléphone) */
+    if (window.IntersectionObserver) { const o = new IntersectionObserver(L => L.forEach(e => e.target.classList.toggle('dort', !e.isIntersecting)), { rootMargin:'30px' }); document.querySelectorAll('#fx,#sky,.card .poster').forEach(n => o.observe(n)); } });
   /* fondu entre deux pages : si le navigateur y renonce, ce n'est pas une erreur */
   ['pageswap', 'pagereveal'].forEach(n => addEventListener(n, e => { const v = e.viewTransition; if (v) ['ready', 'finished', 'updateCallbackDone'].forEach(k => v[k] && v[k].catch(() => {})); }));
   return { prive, nomChat, voix, son, chut, canal, ecouter, ico, monter, demonter, aller, pret, fait, moi, autre, esc, nrm, lieu, lieux, vue, credit, clos, salle, anime, suivi, cocher };

@@ -89,7 +89,7 @@ async function graduateCine(){
   const due=[...items.entries()].filter(([,o])=>UP(o.c)&&!o.v&&o.d&&leaveDate(o)<=today()).sort((a,b)=>a[1].d<b[1].d?-1:1);
   const names=[];
   for(const [id,o] of due){
-    let c='film';
+    let c=o.al>0?'anime':'film';
     try{
       if(/^m\d+$/.test(o.tm)){ const d=await tmdb('/movie/'+o.tm.slice(1)); const anim=(d.genres||[]).some(g=>g.id===16), jp=d.original_language==='ja'; c=anim?(jp?'anime':'afilm'):'film'; }
       else if(/^t\d+$/.test(o.tm)){ c='serie'; const d=await tmdb('/tv/'+o.tm.slice(1)); const anim=(d.genres||[]).some(g=>g.id===16), jp=d.original_language==='ja'||(d.origin_country||[]).includes('JP'); c=anim?(jp?'anime':'aserie'):'serie'; }
@@ -109,11 +109,13 @@ function streamOnly(rd){ const res=(rd&&rd.results)||[], so=l=>l.some(r=>r.type=
 function digitalDate(rd){ const res=(rd&&rd.results)||[], pick=x=>((x&&x.release_dates||[]).find(r=>r.type===4)||{}).release_date||'';
   const fr=pick(res.find(x=>x.iso_3166_1==='FR')); if(fr) return fr.slice(0,10);
   return res.map(pick).filter(Boolean).map(x=>x.slice(0,10)).sort()[0]||''; }
+/* pas encore de date française : une sortie mondiale du jeudi ou du vendredi arrive chez nous le mercredi de la même semaine (sauf films japonais, souvent des mois plus tard) */
+const mercredi=(iso,d)=>{ if(!iso||iso<=today()||iso.endsWith('-12-31')||d.original_language==='ja'||streamOnly(d.release_dates)) return iso; const j=new Date(iso+'T12:00').getDay(); return j===4||j===5?daysAfter(iso,3-j):iso; };
 async function movieInfo(id){
   const d=await tmdb('/movie/'+id,{append_to_response:'credits,release_dates'});
   const fr=((d.release_dates&&d.release_dates.results)||[]).find(x=>x.iso_3166_1==='FR');
   const frDate=fr?((fr.release_dates.find(x=>x.type===3)||{}).release_date||'').slice(0,10):'';
-  return {d,frDate,date:frDate||d.release_date||'',dirs:((d.credits&&d.credits.crew)||[]).filter(c=>c.job==='Director').map(c=>c.name).join(', ')};
+  return {d,frDate,date:frDate||mercredi(d.release_date||'',d),dirs:noms(((d.credits&&d.credits.crew)||[]).filter(c=>c.job==='Director'))};
 }
 async function refreshFromTMDB(){
   if(refreshing) return; refreshing=true;
@@ -149,7 +151,7 @@ async function refreshFromTMDB(){
           const y1=yearOf(d.first_air_date), y2=yearOf(d.last_air_date), ended=d.status==='Ended'||d.status==='Canceled';
           if(!o.y&&o.se&&sx&&sx.air_date) up.y=yearOf(sx.air_date);
           else if(!o.y&&y1) up.y=ended?(y2&&y2!==y1?y1+'–'+y2:y1):y1+'–';
-          if(!o.i){ const cr=(d.created_by||[]).map(c=>c.name).join(', '); if(cr) up.i=cr; }
+          if(!o.i){ const cr=noms(d.created_by); if(cr) up.i=cr; }
           if(!o.se&&o.c==='stream'&&!o.v&&(!o.d||o.de)&&d.first_air_date&&d.first_air_date>today()){ up.d=d.first_air_date; up.de=0; }
           if(maybeUp(o)){ // pas encore sortie : la série (ou la saison choisie) part dans « À venir »
             let fut=false, dd='';
@@ -495,7 +497,13 @@ $('#addBtn').onclick=()=>{ if(!blocked()) openEdit(null); };
 /* ---------- suggestions (titre, saga, réalisateur) : TMDB en direct ---------- */
 const snorm=x=>(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').normalize('NFC').replace(/[^\p{L}\p{N}]+/gu,' ').trim(); // garde le coréen, le japonais, etc.
 const IMG='https://image.tmdb.org/t/p/';
-const tmCache=new Map();
+const tmCache=new Map(), latin=t=>/[a-zà-ÿ]/i.test(t);
+/* pas de titre français : TMDB répond en coréen, en thaï, en japonais… On prend alors le titre anglais (une seule demande de plus, et seulement dans ce cas) */
+async function lisible(j,path,params){ const L=j&&(j.results||j.parts)||(j&&j.id?[j]:[]), n=x=>x.title||x.name||'', k=x=>(x.media_type||'')+x.id;
+  if(params.language||!/^\/(search\/(multi|movie|tv)|(movie|tv|collection)\/\d+)$/.test(path)||!L.some(x=>n(x)&&!latin(n(x))&&x.media_type!=='person')) return j;
+  try{ const e=await tmdb(path,{...params,language:'en-US'}), E=new Map((e.results||e.parts||[e]).map(x=>[k(x),n(x)])); L.forEach(x=>{ const t=E.get(k(x)); if(n(x)&&!latin(n(x))&&t&&latin(t)) x[x.title?'title':'name']=t; }); }catch(e){} return j; }
+/* des noms de personnes qu'on peut lire */
+const noms=L=>(L||[]).map(c=>c.name).filter(n=>n&&latin(n)).join(', ');
 async function tmdb(path,params={}){
   const qs=new URLSearchParams({path,...params}).toString();
   if(tmCache.has(qs)) return tmCache.get(qs);
@@ -505,7 +513,7 @@ async function tmdb(path,params={}){
     let r=await call(session&&session.access_token);
     if(r.status===401){ const {data}=await sb.auth.refreshSession(); if(data&&data.session) r=await call(data.session.access_token); }
     if(!r.ok) throw new Error('tmdb '+r.status);
-    return r.json();
+    return lisible(await r.json(),path,params);
   })();
   tmCache.set(qs,p); p.catch(()=>tmCache.delete(qs)); return p;
 }
@@ -654,7 +662,7 @@ async function pickTMDB(r){
       setTvInfo(d,r.name); fSe=0;
       const y1=yearOf(d.first_air_date), y2=yearOf(d.last_air_date), ended=d.status==='Ended'||d.status==='Canceled';
       $('#fY').value=!y1?'':ended?(y2&&y2!==y1?y1+'–'+y2:y1):y1+'–';
-      $('#fI').value=(d.created_by||[]).map(c=>c.name).join(', ')||((d.production_companies||[])[0]||{}).name||((d.networks||[])[0]||{}).name||'';
+      $('#fI').value=noms(d.created_by)||((d.production_companies||[])[0]||{}).name||((d.networks||[])[0]||{}).name||'';
       $('#fG').value='';
       const anim=(d.genres||[]).some(g=>g.id===16), jp=d.original_language==='ja'||(d.origin_country||[]).includes('JP');
       if(anim&&jp) curAni={tv:true,title:d.name||r.name,orig:d.original_name||'',year:+yearOf(d.first_air_date)||0};
@@ -796,7 +804,11 @@ function dvMettre(m){ DV=m; DVT=new Map([...m].filter(([,o])=>o.tm).map(([k,o])=
 const dvCopie=()=>({v:1,L:Object.fromEntries([...DV].map(([k,o])=>[k,dvPack(o)]))});
 async function dvLire(){ const {data,error}=await sb.from('lists').select('state').eq('id','dejavu').maybeSingle(); if(error) throw error; dvMettre(dvState(data&&data.state)); dvLu=!!data; LOC.set('dejavu',dvCopie()); }
 /* chaque changement est rejoué sur la version fraîche : l'autre a pu en faire un entre-temps */
-let dvFile=Promise.resolve(); const dvChange=fn=>dvFile=dvFile.catch(()=>{}).then(async()=>{ await dvLire(); if(!dvLu) return; fn(DV); dvMettre(DV); const st=dvCopie(), {error}=await sb.from('lists').update({state:st}).eq('id','dejavu'); if(error) throw error; LOC.set('dejavu',st); });
+let dvFile=Promise.resolve(); const dvChange=fn=>dvFile=dvFile.catch(()=>{}).then(async()=>{
+  for(let i=0;i<6;i++){ const {data,error}=await sb.from('lists').select('state,updated_at').eq('id','dejavu').maybeSingle(); if(error) throw error; if(!data) return;
+    const m=dvState(data.state); fn(m); dvMettre(m); dvLu=true; const st=dvCopie(), w=await sb.from('lists').update({state:st}).eq('id','dejavu').eq('updated_at',data.updated_at).select('updated_at'); if(w.error) throw w.error;
+    if(w.data&&w.data.length){ LOC.set('dejavu',st); return; } } // changé entre-temps par l'autre : on recommence sur sa version
+  throw Error('pas enregistré'); });
 const dvNom=k=>NAMES[k]||k.toUpperCase(), dvTv=o=>o.tm?o.tm[0]==='t':!!(o.sw.length||o.ss.length);
 const dvPlages=L=>{ const R=[]; L.forEach(n=>{ const a=R[R.length-1]; if(a&&a[1]===n-1) a[1]=n; else R.push([n,n]); }); const T=R.flatMap(([a,b])=>b===a?[a]:b===a+1?[a,b]:[a+' à '+b]); return T.length>1?T.slice(0,-1).join(', ')+' et '+T[T.length-1]:''+(T[0]||''); };
 const dvSai=L=>L.length?(L.length>1?'saisons ':'saison ')+dvPlages(L):'';
@@ -844,7 +856,7 @@ async function dvClic(e,id){ const d=$('#ficheDlg'), k=id.slice(3), o=DV.get(k),
   if(f.dataset.f==='revoir'){ if(blocked()) return; d.close(); const n='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,8), {dv,sw,ss,...x}=o; await put(n,{...x,w:true,s:true,v:false,vt:0,ck:0,mv:0,mx:0,k:'n',a:Date.now(),r:lastRank(o.c)+1000}); toast('« '+o.t+' » est dans À voir','Annuler',()=>remove(n)); return; }
   d.close(); }
 /* titre français et affiche de chaque fiche, lus une seule fois sur TMDB, en arrière-plan ; rien n'est gardé si l'année ne colle pas */
-const latin=t=>/[a-zà-ÿ]/i.test(t), pasLu=()=>{ throw Error('réponse vide'); };
+const pasLu=()=>{ throw Error('réponse vide'); };
 async function dvFiche(o){ const an=+yearNum(o), ok=d=>{ const y=+yearOf(d.release_date||d.first_air_date); return !an||!y||Math.abs(y-an)<=1; }; let tm=o.tm, d=null;
   if(tm){ d=await tmdb((tm[0]==='t'?'/tv/':'/movie/')+tm.slice(1)).catch(e=>{ if(/404/.test(e.message)) return null; throw e; }); if(d&&!d.id) pasLu(); if(!d||!ok(d)) d=null; }
   if(!d){ const tv=dvTv(o), j=await tmdb('/search/'+(tv?'tv':'movie'),{query:o.t}), R=(j.results||pasLu()).filter(x=>[x.title,x.name,x.original_title,x.original_name].some(t=>t&&snorm(t)===snorm(o.t))&&ok(x)); if(!an||R.length!==1) return {ck:Date.now(),tm:''}; tm=(tv?'t':'m')+R[0].id; d=await tmdb((tv?'/tv/':'/movie/')+R[0].id); if(!d||!d.id) pasLu(); }
@@ -867,6 +879,10 @@ const suKey=p=>p.kind+p.id+(p.se?':'+p.se:'');
 const suDe=(o,p)=>(p.al>0&&(o.al===p.al||snorm(o.t)===snorm(p.title)))||o.tm===p.kind+p.id&&(!p.se||o.se===p.se||(!o.se&&(!o.v||p.se===1||p.se<=(o.ns||0)))), suHave=p=>[...items.values()].some(o=>suDe(o,p))||(!p.se&&DVT.has(p.kind+p.id));
 const suites=()=>SUITES.L.filter(p=>{ const b=suBase(p); return b&&whoOk(b); }).filter(p=>!SUITES.no.includes(suKey(p))&&!suHave(p)&&!/^untitled\b/i.test(p.title||'')); // sans les projets qui n'ont pas encore de titre
 async function saveSuites(){ const {error}=await sb.from('lists').upsert({id:'suites',state:SUITES}); LOC.set('suites',SUITES); if(error) dbFail(error); }
+/* refuser une suite (ou se raviser) : toujours sur la version fraîche, une page restée ouverte n'efface ni un relevé plus récent ni les refus de l'autre */
+async function suRefus(k,on){ const pose=()=>{ SUITES.no=SUITES.no.filter(x=>x!==k); if(on) SUITES.no.push(k); }; pose(); render();
+  try{ for(let i=0;i<6;i++){ const {data,error}=await sb.from('lists').select('state,updated_at').eq('id','suites').maybeSingle(); if(error) throw error; const f=suState(data&&data.state); if(!f){ await saveSuites(); return; }
+      SUITES=f; pose(); const w=await sb.from('lists').update({state:SUITES}).eq('id','suites').eq('updated_at',data.updated_at).select('updated_at'); if(w.error) throw w.error; if(w.data&&w.data.length){ LOC.set('suites',SUITES); render(); return; } } throw Error('pas enregistré'); }catch(e){ dbFail(e); } }
 const suState=x=>x&&Array.isArray(x.L)?{at:+x.at||0,L:x.L.filter(p=>p&&/^[mta]$/.test(p.kind)&&Number.isInteger(p.id)),no:Array.isArray(x.no)?x.no:[],dv:x.dv===1?1:0}:null;
 async function lireSuites(){ const {data,error}=await sb.from('lists').select('state').eq('id','suites').maybeSingle(); if(error) return false; SUITES=suState(data&&data.state)||SUITES; LOC.set('suites',SUITES); render(); return true; }
 async function checkSuites(){
@@ -894,6 +910,7 @@ async function checkSuites(){
     // l'autre a pu refuser une suite pendant le relevé, ou finir le sien avant
     const again=suState(((await sb.from('lists').select('state').eq('id','suites').maybeSingle()).data||{}).state);
     if(again&&again.at>SUITES.at&&again.dv){ SUITES=again; render(); return; }
+    for(const p of L) if(p.kind==='t'&&p.se){ const h=[...items].find(([,o])=>!o.v&&!o.tm&&o.al>0&&(o.al===p.al||snorm(o.t)===snorm(p.title))); if(h) await patch(h[0],{tm:'t'+p.id,se:p.se,...(p.date&&!p.flou?{d:p.date,de:0}:{})},'bg'); }
     const no=new Set([...SUITES.no,...(again?again.no:[])]);
     /* une série déjà vue annonce la saison d'après : elle va toute seule dans « À voir », une seule fois (notée dans « no » : supprimée, elle ne revient pas) */
     const auto=dvLu?L.filter(p=>p.di&&(suBase(p)||{}).v&&!no.has(suKey(p))&&!suHave(p)&&!/^untitled\b/i.test(p.title||'')).slice(0,30):[];
@@ -901,11 +918,23 @@ async function checkSuites(){
     await saveSuites(); render(); const mis=[], rate=[];
     for(const p of auto){ try{ const o=vuPar(suBase(p)); await addSuggested(p,{ctx:{...suCtx(p,o),...suQui(o)}}); mis.push(p.title); }catch(e){ rate.push(suKey(p)); } }
     if(rate.length){ SUITES.no=SUITES.no.filter(k=>!rate.includes(k)); await saveSuites(); }
+    await alSuivre().catch(()=>{});
     if(mis.length){ render(); toast(mis.length===1?'Suite annoncée : « '+mis[0]+' » est dans À venir':mis.length+' suites annoncées sont dans À venir'); }
   }finally{ suBusy=false; } }
 /* suites d'animés : TMDB range souvent une nouvelle saison dans l'ancienne fiche, AniList l'annonce à part.
    lists « dejavu-al » { m:{ numéro AniList : clé de « déjà vu » } } = toutes les saisons déjà vues, pas seulement la première */
 const alJour=m=>{ const s=m.startDate||{}, z=n=>String(n).padStart(2,'0'); return !s.year?['',0]:!s.month?[fullD(''+s.year),1]:!s.day?[fullD(s.year+'-'+z(s.month)),2]:[s.year+'-'+z(s.month)+'-'+z(s.day),0]; };
+/* « … 2nd Season » : le nom de la série qu'ils connaissent, puis la saison (c'est aussi ce nom qui la relie à TMDB plus tard) */
+const alTitre=(t,o)=>{ t=String(t||''); const m=t.match(/^(.*?)[\s:–-]*\b(?:Season (\d+)|(\d+)(?:st|nd|rd|th) Season)$/i); return m?(o&&String(o.tm)[0]==='t'?tvBase(o):m[1])+' · Saison '+(m[2]||m[3]):t; };
+/* une suite ajoutée depuis AniList n'a pas de fiche TMDB : sa date (et sa fiche, dès qu'elle existe) est relue à chaque relevé */
+async function alSuivre(){ const Q=[...items].filter(([,o])=>!o.v&&o.al>0&&UP(o.c)&&(!o.tm||!o.d||o.de)).slice(0,50); if(!Q.length) return;
+  const d=await anilist(`query($i:[Int]){Page(perPage:50){media(id_in:$i,type:ANIME){${AL_FIELDS}}}}`,{i:Q.map(([,o])=>o.al)}), M=new Map(((d.Page&&d.Page.media)||[]).map(m=>[m.id,m])); let n=0;
+  for(const [id,o] of Q){ const m=M.get(o.al), up={};
+    if(m){ const [date,flou]=alJour(m); if(date&&(flou!==1||date.slice(0,4)!==o.d.slice(0,4))&&(date!==o.d||!flou===!!o.de)){ up.d=date; up.de=flou?1:0; } // l'année seule n'efface pas une date plus précise
+      if(!o.y&&date) up.y=date.slice(0,4);
+      const t=o.tm||/ · Saison \d+$/.test(o.t)?null:await alToTmdb(m); if(t&&![...items.values()].some(x=>x.tm===t.kind+t.id)){ up.tm=t.kind+t.id; if(t.poster) up.p=t.poster; } }
+    if(Object.keys(up).length&&items.has(id)){ await patch(id,up,'bg'); n++; } }
+  if(n) render(); }
 async function suAnimes(L,old){
   const {data,error}=await sb.from('lists').select('state').eq('id','dejavu-al').maybeSingle(); if(error) throw error; const M=(data&&data.state&&data.state.m)||{}, de=new Map();
   for(const a in M) if(DV.has(M[a])) de.set(+a,'dv:'+M[a]);
@@ -916,8 +945,11 @@ async function suAnimes(L,old){
       if(e.relationType!=='SEQUEL'||!n||n.type!=='ANIME'||!o||de.has(n.id)||faits.has(n.id)) continue; const [date,flou]=alJour(n), film=n.format==='MOVIE';
       if(!(n.status==='NOT_YET_RELEASED'||(n.status==='RELEASING'&&date>=old))) continue; faits.add(n.id);
       if(film?o.co>0&&L.some(p=>p.co===o.co):L.some(p=>p.kind==='t'&&p.se&&'t'+p.id===o.tm)) continue; // déjà trouvée sur TMDB
+      // la suite d'un film qui est la saison suivante de la série (même nom) : une seule ligne, avec la date d'AniList si TMDB n'en a pas
+      const deja=!film&&L.find(p=>p.kind==='t'&&p.se&&!p.al&&(m=>m.length>4&&[n.title.romaji,n.title.english].some(t=>anorm(t).startsWith(m)))(anorm(tvBase({t:p.title})))&&(!p.date||!date||p.date.slice(0,4)===date.slice(0,4)));
+      if(deja){ deja.al=n.id; if(!deja.date&&date){ deja.date=date; if(flou) deja.flou=flou; } continue; }
       let t=await alToTmdb(n); if(t&&t.kind+t.id===o.tm) t=null; const x=t||{kind:'a',id:n.id,title:'',date:'',poster:''}; if(L.some(p=>suKey(p)===suKey(x))) continue;
-      L.push({kind:x.kind,id:x.id,al:n.id,title:String(x.title&&latin(x.title)?x.title:n.title.english||n.title.romaji||x.title).replace(/[\s:–-]*\b(?:Season (\d+)|(\d+)(?:st|nd|rd|th) Season)\b/i,(m,a,b)=>' · Saison '+(a||b)),date:x.date||date,...(!x.date&&flou?{flou}:{}),poster:x.poster||o.p,b,...(film?{film:1}:{di:1})}); } } }
+      L.push({kind:x.kind,id:x.id,al:n.id,title:alTitre(x.title&&latin(x.title)?x.title:n.title.english||n.title.romaji||x.title,o),date:x.date||date,...(!x.date&&flou?{flou}:{}),poster:x.poster||o.p,b,...(film?{film:1}:{di:1})}); } } }
 /* « En salle » d'abord, toujours visible. Ordinateur : tout, dans la colonne de droite. Plus étroit : un onglet à la fois, pour arriver vite aux films */
 let extra=''; const suAdding=new Set(), wide=matchMedia('(min-width:1100px)');
 wide.addEventListener('change',()=>render());
@@ -970,8 +1002,8 @@ async function addSuite(k){ if(suAdding.has(k)||blocked()) return; const p=suite
   try{ const id=await addSuggested(p,{ctx:suCtx(p,vuPar(suBase(p)))}); render(); toast('« '+p.title+' » est dans la liste','Annuler',async()=>{ await remove(id); render(); }); } finally{ suAdding.delete(k); render(); } }
 function openSuite(k){ const p=suites().find(x=>suKey(x)===k); if(!p) return; const o=vuPar(suBase(p)), L=suites().filter(x=>x.b===p.b);
   sugOpen(L.length>1?'Ajouter ces suites ?':'Ajouter cette suite ?','La suite de « '+tvBase(o)+' », '+(o.v?'déjà vu.':'déjà dans la liste.'),L.map(x=>({...x,off:suKey(x)!==k})),suCtx(p,o)); }
-async function noSuite(k){ const p=SUITES.L.find(x=>suKey(x)===k); if(!p) return; SUITES.no.push(k); render(); await saveSuites();
-  toast('« '+p.title+' » ne sera plus proposé','Annuler',()=>{ SUITES.no=SUITES.no.filter(x=>x!==k); render(); saveSuites(); }); }
+async function noSuite(k){ const p=SUITES.L.find(x=>suKey(x)===k); if(!p||blocked()) return; await suRefus(k,true);
+  toast('« '+p.title+' » ne sera plus proposé','Annuler',()=>suRefus(k,false)); }
 
 /* AniList : public, sans compte ; on ne garde que les titres retrouvés à coup sûr sur TMDB */
 async function anilist(query,variables){
@@ -1017,7 +1049,7 @@ async function alToTmdb(m){
       const tn=[x.original_title||x.original_name,x.title||x.name].map(anorm);
       if(x.original_language&&x.original_language!=='ja') continue;
       if(yr&&xy&&Math.abs(xy-yr)>1) continue;
-      if(tn.includes(anorm(q))||names.some(n=>tn.includes(anorm(n)))) return {kind:mv?'m':'t',id:x.id,title:(mv?x.title:x.name)||q,date:xd,poster:x.poster_path||''}; } }
+      if(tn.includes(anorm(q))||names.some(n=>tn.includes(anorm(n)))){ const t=(mv?x.title:x.name)||q; return {kind:mv?'m':'t',id:x.id,title:latin(t)?t:m.title.english||m.title.romaji||t,date:xd,poster:x.poster_path||''}; } } }
   return null; }
 async function offerAnime(ctx,addedId,extra=[]){
   const fallback=()=>{ if(extra.length&&items.has(addedId)) offerSeasons(addedId,ctx,extra); };
@@ -1032,7 +1064,7 @@ async function offerAnime(ctx,addedId,extra=[]){
     const L=[...extra,...got.values()];
     sugOpen('D\'autres titres de '+(tvBase(added))+' ?','« '+added.t+' » est ajouté. Voilà '+(extra.length?(ctx.split?'les saisons (cochées = une ligne par saison, à la place de la ligne unique) et ':'les saisons suivantes et '):'')+'les films, suites et spin-offs retrouvés (d\'après AniList). Coche ceux à mettre dans la liste.',L,{...ctx,addedId,g:''});
   }catch(e){ fallback(); } }
-const tvBase=o=>o?String(o.t).replace(/\s*·\s*Saison\s*\d+$/,''):'cette série';
+const tvBase=o=>o?String(o.t).replace(/\s*[·–-]\s*Saison\s*\d+$/i,''):'cette série';
 function offerSeasons(addedId,ctx,extra){ const o=items.get(addedId);
   if(ctx.split) sugOpen('Une ligne par saison ?','« '+o.t+' » est ajouté en une seule ligne. Si tu préfères suivre les saisons séparément, coche-les : elles remplaceront cette ligne. Sinon, « Non merci ».',extra,{...ctx,addedId,g:''});
   else sugOpen('Les saisons suivantes de '+tvBase(o)+' ?','« '+o.t+' » est ajouté. Coche les autres saisons à mettre dans la liste, chacune sur sa ligne.',extra,{...ctx,addedId,g:''}); }
@@ -1050,7 +1082,7 @@ async function addSuggested(p,S){
     if(!p.date||p.date>t){ c='stream'; d=p.date?fullD(p.date):''; } else c=b.anim?(b.jp?'anime':'aserie'):'serie'; }
   else if(p.kind==='t'){ let tv=null; try{ tv=await tmdb('/tv/'+p.id); }catch(e){}
     const fa=(tv&&tv.first_air_date)||p.date||'', y1=yearOf(fa), y2=tv?yearOf(tv.last_air_date):'', ended=tv&&(tv.status==='Ended'||tv.status==='Canceled');
-    y=!y1?'':ended?(y2&&y2!==y1?y1+'–'+y2:y1):y1+'–'; inf=tv?((tv.created_by||[]).map(c=>c.name).join(', ')||((tv.production_companies||[])[0]||{}).name||''):'';
+    y=!y1?'':ended?(y2&&y2!==y1?y1+'–'+y2:y1):y1+'–'; inf=tv?(noms(tv.created_by)||((tv.production_companies||[])[0]||{}).name||''):'';
     const anim=tv?(tv.genres||[]).some(g=>g.id===16):true, jp=tv?(tv.original_language==='ja'||(tv.origin_country||[]).includes('JP')):true;
     if(fa?fa>t:p.al>0){ c='stream'; d=fullD(fa); } else c=anim?(jp?'anime':'aserie'):'serie';
   } else { let info=null; try{ info=await movieInfo(p.id); }catch(e){}

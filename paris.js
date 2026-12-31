@@ -43,7 +43,7 @@ CFG.decor=function(){
       P('M'+cx+' '+(top-roof+1)+' h6 v-'+(8+R()*8)+' h-6 Z',fill);
       if(windows){for(var r=0;r<3;r++)for(var c=0;c<Math.floor(w/16);c++){if(R()<.24){var wy=top+10+r*22,wx=x+8+c*16;if(wy>292)continue;
         var rc=document.createElementNS(NS,'rect');rc.setAttribute('x',wx);rc.setAttribute('y',wy);rc.setAttribute('width',6);rc.setAttribute('height',10);rc.setAttribute('fill','#ffd98a');
-        rc.setAttribute('class','win');rc.setAttribute('style','--d:'+(8+R()*16)+'s;--dl:'+(-R()*20)+'s');windows.push(rc);}}}
+        rc.setAttribute('class',R()<.3?'win nuit':'win');windows.push(rc);}}}
       x+=w;}
     d+=' L1000 300 Z';var p=P(d,fill);svg.insertBefore(p,svg.lastChild?null:null);
   }

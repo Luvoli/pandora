@@ -32,8 +32,7 @@
   background:linear-gradient(90deg,rgba(255,226,160,.55),rgba(255,226,160,0));filter:blur(2px);opacity:.55;animation:beam 9s linear infinite}
 #fx .beam.b2{animation-delay:-4.5s}
 @keyframes beam{0%{transform:rotate(-8deg) scaleX(1)}25%{transform:rotate(-8deg) scaleX(.05)}50%{transform:rotate(-8deg) scaleX(-1)}75%{transform:rotate(-8deg) scaleX(.05)}100%{transform:rotate(-8deg) scaleX(1)}}
-#fx .win{animation:win var(--d) steps(1) var(--dl) infinite}
-@keyframes win{0%,100%{opacity:.9}50%{opacity:.15}}
+#fx .win{opacity:.9}#fx .win.nuit{opacity:.15}
 
 </style>
 <script src="vendor/supabase-2.119.0.js"></script>

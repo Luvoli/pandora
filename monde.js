@@ -118,7 +118,7 @@ function worldSkyline(){
   // Big Ben + Parlement (x≈1050)
   p('M1032 320 L1032 150 L1068 150 L1068 320 Z M1028 150 L1072 150 L1072 140 L1028 140 Z M1034 140 L1050 92 L1066 140 Z M1048 92 L1050 70 L1052 92 Z M1068 320 L1068 262 L1200 262 L1200 320 Z M1080 262 L1080 244 L1088 236 L1096 244 L1096 262 Z M1120 262 L1120 248 L1128 240 L1136 248 L1136 262 Z M1162 262 L1162 240 L1170 230 L1178 240 L1178 262 Z M960 320 L960 272 L1032 272 L1032 320 Z',F);
   o+='<circle cx="1050" cy="164" r="9" fill="'+W+'" opacity=".85"/><path d="M1050 164 L1050 158 M1050 164 L1055 166" stroke="'+F+'" stroke-width="1.6"/>';
-  for(var i=0;i<7;i++)o+='<rect class="win" x="'+(1076+i*17)+'" y="'+(276+(i%2)*14)+'" width="6" height="9" fill="'+W+'" style="--d:'+(9+i*2)+'s;--dl:-'+(i*3)+'s"/>';
+  for(var i=0;i<7;i++)o+='<rect class="win" x="'+(1076+i*17)+'" y="'+(276+(i%2)*14)+'" width="6" height="9" fill="'+W+'"/>';
   // Taj Mahal (x≈1330)
   p('M1250 320 L1250 262 L1410 262 L1410 320 Z M1285 262 Q1282 222 1305 210 Q1330 196 1330 182 Q1330 196 1355 210 Q1378 222 1375 262 Z M1328 182 L1330 160 L1332 182 Z M1262 262 Q1262 248 1270 244 Q1278 248 1278 262 Z M1382 262 Q1382 248 1390 244 Q1398 248 1398 262 Z M1232 320 L1232 220 L1240 220 L1240 320 Z M1420 320 L1420 220 L1428 220 L1428 320 Z M1230 220 L1236 210 L1242 220 Z M1418 220 L1424 210 L1430 220 Z',F);
   o+='<path d="M1318 320 L1318 286 Q1330 272 1342 286 L1342 320 Z" fill="'+W+'" opacity=".55"/>';
@@ -138,12 +138,13 @@ CFG.decor=function(){
   // la Terre, qui tourne doucement
   var e=document.createElement('div');e.className='earth';
   e.innerHTML='<svg viewBox="-120 -120 240 240">'+earthSVG('ea',100,true)+'</svg>';fx.appendChild(e);
-  var land=e.querySelector('.land'),clouds=e.querySelector('.clouds'),lon=10,last=0;
+  var land=e.querySelector('.land'),clouds=e.querySelector('.clouds'),lon=10;
   var still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   function draw(){land.innerHTML=earthPaths(lon,18,100,EARTH_LAND).map(function(d){return d?'<path d="'+d+'"/>':'';}).join('');
     clouds.innerHTML=earthPaths(lon*1.15+40,18,100,EARTH_CLOUDS).map(function(d){return d?'<path d="'+d+'"/>':'';}).join('');}
   draw();
-  if(!still)(function loop(t){if(t-last>90){last=t;lon=(lon-0.07+360)%360;if(!document.hidden&&scrollY<520)draw();}requestAnimationFrame(loop);})(0);
+  // un minuteur, pas une boucle à chaque image : elle forçait le navigateur à tout recalculer 60 fois par seconde, même sans rien à dessiner
+  if(!still)setInterval(function(){lon=(lon-0.14+360)%360;if(!document.hidden&&!fx.classList.contains('dort'))draw();},180);
   for(var c=0;c<4;c++){var cl=document.createElement('span');cl.className='cloud';var w=180+R()*260;
     cl.style.cssText='top:'+(6+R()*30)+'%;left:0;width:'+w+'px;height:'+(w*.32)+'px;--d:'+(80+R()*60)+'s;--dl:'+(-R()*120)+'s';fx.appendChild(cl);}
   // petits avions : un feu qui clignote et une traînée

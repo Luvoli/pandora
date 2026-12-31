@@ -227,6 +227,10 @@ const jourDe = (g, it) => { const n = state.jours[it.id]; if (n != null) return 
 const nbJours = (g, its) => Math.max(plan(g).length, ...its.map(it => jourDe(g, it)), 0);
 const titreJour = (g, n) => { const t = (state.jtit[g.id] || {})[n]; return t != null ? t : (plan(g)[n - 1] || {}).t || ""; };
 const nomJour = (g, n) => (plan(g)[n - 1] || {}).j || "Jour " + n;
+// lieu fermé en ce moment ou dans moins de deux semaines : ko = [premier jour, dernier jour, 1 si la réouverture est estimée]
+const ferme = it => { const k = it.ko; if (!Array.isArray(k) || !k[1]) return ""; const z = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString("sv-SE"); }, t = z(0); if (k[1] < t || k[0] > z(14)) return "";
+  const j = (iso, o) => new Date(iso + "T12:00").toLocaleDateString("fr-FR", o), J = { day:"numeric", month:"long" }; if (k[2]) { const d = new Date(k[1] + "T12:00"); d.setDate(d.getDate() + 1); return (k[0] > t ? "Fermé à partir du " + j(k[0], J) : "Fermé") + ", rouvre vers " + d.toLocaleDateString("fr-FR", { month:"long" }); }
+  return k[0] > t ? "Fermé du " + j(k[0], J) + " au " + j(k[1], J) : "Fermé jusqu’au " + j(k[1], J); };
 const dateJour = (g, n) => { const t = todayTrip(g); if (!t || (plan(g)[0] || {}).j) return ""; const d = new Date(t.from + "T12:00:00"); d.setDate(d.getDate() + n - 1); return d <= new Date(t.to + "T23:00:00") ? d.toLocaleDateString("fr-FR", { weekday:"long", day:"numeric", month:"long" }) : ""; };
 const todayTrip = g => { const t = new Date(), i = t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0"); return state.trips.filter(x => x.g === g.id && x.to >= i).sort((a, b) => a.from.localeCompare(b.from))[0]; };
 const enTete = (g, n) => nomJour(g, n) + (titreJour(g, n) ? " · " + titreJour(g, n) : "");
@@ -313,6 +317,7 @@ function renderGroup(g, its, d, gi, pi, peers){
     if (C.places && it.place) tg.appendChild(el("span", "tag place", it.place));
     it.tags.forEach(t => { const def = C.tagDefs[t]; if (def) tg.appendChild(el("span", "tag " + (def.cls || t), def.label)); });
     if (C.prices && it.price) tg.appendChild(el("span", "tag price", it.price));
+    const fe = !isDone && ferme(it); if (fe) tg.appendChild(el("span", "tag ferme", fe));
     if (C.dates && !isDone && window.__x && __x.when) { const w = __x.when(it); if (w) tg.appendChild(el("span", "tag when", w)); }
     if (isDone && state.done[it.id] > 1) tg.appendChild(el("span", "tag when", "fait le " + new Date(state.done[it.id]).toLocaleDateString("fr-FR", { day:"numeric", month:"short", year:"numeric" })));
     const u = !isDone && site(it); if (u) { const a = el("a", "site" + (it.tags.includes("resa") || X.b ? " resa" : ""), it.tags.includes("resa") || X.b ? "Réserver" : it.u ? "Voir le site" : "Site officiel"); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; a.setAttribute("aria-label", a.textContent + " : " + it.n); tg.appendChild(a); }
@@ -609,6 +614,8 @@ function start(){
   $("#addBtn").addEventListener("click", () => { if (!blocked()) openItemModal(null); });
   const ag = $("#addGroupBtn"); if (ag) ag.addEventListener("click", () => { if (!blocked()) openGroupModal(null); });
   if (C.decor) C.decor();
+  /* les fenêtres de la ville s'allument et s'éteignent une par une */
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(() => { if (document.hidden) return; const W = document.querySelectorAll("#fx:not(.dort) .win"), E = [...W].filter(f => f.classList.contains("nuit")), L = E.length > W.length / 3 ? E : W; if (L.length) L[Math.floor(Math.random() * L.length)].classList.toggle("nuit"); }, 900);
   if (window.__x && __x.init) __x.init();
   const copy = LOC.get(LIST_ID); // dernière copie : affichée tout de suite, remplacée dès que la base répond
   if (copy && copy.state) { if (Array.isArray(copy.seed)) C.groups = copy.seed; state = normalize(copy.state); lastSaved = canon(state); mode = "cache"; quickNames(); }
