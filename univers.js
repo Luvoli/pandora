@@ -135,22 +135,30 @@ const affiche = (u, x, plus = '') => { const p = image(u, x); return `<span clas
 let V = null, q = '', types = [], cats = [], reste = false, vite = false, vueL = LOC.get('univers-vue') === 'liste' ? 'liste' : 'etagere', ouverts = new Set(), guet = null, SEC = [];
 const parcours = () => { const f = fichier(V.u, V.m); if (!f) return { t:'', L:[] }; const p = f.P.find(p => p.i === V.p); return p ? { ...p, L:p.L.map(i => f.A.get(i)).filter(Boolean) } : { i:'*', t:'', L:[...f.A.values()] }; };
 function couleurs(u){ const r = document.documentElement.style, c = u ? u.c : []; ['--ground', '--pan', '--pan2', '--acc', '--on', '--acct'].forEach((n, i) => { if (c[i]) r.setProperty(n, c[i]); else r.removeProperty(n); }); if (c[0]) { r.setProperty('--barre', c[0]); r.setProperty('--fen', c[1]); } else { r.removeProperty('--barre'); r.removeProperty('--fen'); } const t = $('meta[name=theme-color]'); t.content = c[0] || '#0b0d1d'; }
-/* iPhone : une transition animée pendant que la page change de hauteur de défilement laisse les barres fixes à l'ancienne place (elles restent au milieu de l'écran).
-   Au doigt, on défile donc d'abord, on change la page ensuite, et le fondu ne touche que le contenu. */
+/* iPhone : vider la page et la remplir d'autre chose en remontant d'un coup laisse les barres fixes à l'ancienne place (elles restent au milieu de l'écran).
+   Au doigt, un univers est donc une vraie page (univers.html?1), comme quand on passe de Films à Paris : jamais de changement sur place. */
 const doigt = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 1, calme = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
-const doux = f => { if (doigt || !document.startViewTransition || calme()) { f(); if (doigt && !calme()) $('#page').animate([{ opacity:.25 }, { opacity:1 }], 200); return; } const t = document.startViewTransition(f); ['ready', 'finished', 'updateCallbackDone'].forEach(k => t[k].catch(() => {})); };
+const doux = f => { if (doigt || !document.startViewTransition || calme()) return f(); const t = document.startViewTransition(f); ['ready', 'finished', 'updateCallbackDone'].forEach(k => t[k].catch(() => {})); };
 const nomCarte = (u, n) => { const c = u && document.querySelector(`.un[data-u="${u}"] .sc`); if (c) c.style.viewTransitionName = n; };
 async function entrer(u, m, p, o = {}){ const U = UNI(u); if (!U) return accueil(o); if (m !== 'lire' && m !== 'voir') m = ''; if (!m) m = seulLire(u) ? 'lire' : (LOC.get('univers-ici') || {}).u === u ? (LOC.get('univers-ici').m || 'voir') : 'voir'; if (!(U.n[m] > 0)) m = m === 'lire' ? 'voir' : 'lire';
-  const meme = V && V.u === u; q = ''; types = []; cats = []; reste = false; ouverts = new Set(); if (!meme) nomCarte(u, 'scene'); await Promise.race([charge(u, m), new Promise(ok => setTimeout(ok, 260))]);
+  const meme = V && V.u === u; q = ''; types = []; cats = []; reste = false; ouverts = new Set(); if (!meme && !doigt) nomCarte(u, 'scene'); await Promise.race([charge(u, m), new Promise(ok => setTimeout(ok, 260))]);
   const poseV = () => { const f = fichier(u, m), d = f && ((f.P.find(x => x.i === p) || (p === '*' ? { i:'*' } : null)) || f.P.find(x => x.e) || f.P[0]); V = { u, m, p:d ? d.i : p || '*' }; };
-  poseV(); const etatH = { u, m, p:V.p }; if (o.hist !== 0) { if (o.hist === 'remplace' || meme) history.replaceState(etatH, ''); else history.pushState(etatH, ''); } LOC.set('univers-ici', { u, m });
-  const dess = () => { if (!meme && !o.id) scrollTo(0, 0); tete(); page(); }; meme || o.id ? dess() : doux(dess);
+  poseV(); const etatH = { u, m, p:V.p, venu:!!o.neuf || venu() }; if (o.hist !== 0) { if (o.hist === 'remplace' || meme || doigt) history.replaceState(etatH, ''); else history.pushState(etatH, ''); } LOC.set('univers-ici', { u, m });
+  const dess = () => { if (!meme && !o.id && !doigt) scrollTo(0, 0); tete(); page(); }; meme || o.id ? dess() : doux(dess);
   if (!fichier(u, m)) { const f = await charge(u, m); if (!V || V.u !== u || V.m !== m) return; if (!f) { $('#page').innerHTML = choixM() + `<div class="vide"><p>${navigator.onLine ? 'Cette liste ne se charge pas.' : 'Hors ligne : cette liste n’est pas encore sur l’appareil.'}</p><button type="button" class="bt" data-encore>Réessayer</button></div>`; return; } poseV(); tete(); page(); }
   avantP = (() => { const [a, b] = compte(u, m, parcours().L); return b ? a / b : 0; })(); if (o.id) montrer(o.id); if (m === 'voir') { reporter(u); affiches(u); } }
 function accueil(o = {}){ const u = V && V.u; V = null; chasse = ''; if (o.hist !== 0) history.replaceState(null, ''); doux(() => { tete(); page(); nomCarte(u, 'scene'); scrollTo(0, o.y || 0); }); setTimeout(() => nomCarte(u, ''), 700); }
 /* la place dans la page, c'est nous qui la remettons ; à l'actualisation, c'est le navigateur */
-history.scrollRestoration = 'manual'; addEventListener('pagehide', () => { history.scrollRestoration = 'auto'; }); addEventListener('pageshow', () => { history.scrollRestoration = 'manual'; });
-let yHub = 0; const retour = () => { if (history.state && history.state.u && venu) history.back(); else accueil({ y:yHub }); }; let venu = false;
+if (!doigt) { history.scrollRestoration = 'manual'; addEventListener('pagehide', () => { history.scrollRestoration = 'auto'; }); addEventListener('pageshow', () => { history.scrollRestoration = 'manual'; }); }
+/* venu : cet univers a été ouvert depuis la liste des univers, donc « retour » y revient vraiment */
+let yHub = 0; function venu(){ return !!(history.state && history.state.venu); } const noter = () => history.replaceState({ ...V, venu:venu() }, '');
+const retour = () => { if (doigt) partir(() => { if (venu()) return history.back(); history.replaceState(null, ''); location.replace('univers.html'); }); else if (history.state && history.state.u && venu()) history.back(); else accueil({ y:yHub }); };
+/* avant de changer de page, on finit d'enregistrer ce qui vient d'être coché ; sans réseau, on prévient une fois, le toucher suivant part quand même */
+let enRoute = false, prevenu = 0; const range = () => !ops.length && !enCours && !djN;
+async function partir(go){ if (enRoute) return; enRoute = true; if (!range()) { ecrire(); for (let i = 0; i < 30 && !range(); i++) await new Promise(k => setTimeout(k, 100)); if ((!range() || sonde === 'erreur') && Date.now() - prevenu > 8000) { prevenu = Date.now(); enRoute = false; return toast('Pas encore enregistré : vérifie ta connexion'); } } setTimeout(() => { enRoute = false; }, 1500); go(); }
+const vers = (u, m, id) => partir(() => { try { sessionStorage.setItem('pandora:univers', JSON.stringify({ u, m, id:id || '', venu:!V || venu(), at:Date.now() })); } catch (e) {} if (!V) history.replaceState({ y:scrollY }, ''); location.href = 'univers.html?1'; });
+/* ce qu'il faut ouvrir en arrivant (gardé dans l'onglet, jamais dans l'adresse) */
+const arrivee = () => { try { const g = JSON.parse(sessionStorage.getItem('pandora:univers')); sessionStorage.removeItem('pandora:univers'); return location.search === '?1' && g && Date.now() - g.at < 60000 ? g : null; } catch (e) { return null; } };
 addEventListener('popstate', () => { const s = history.state; document.querySelectorAll('dialog[open]').forEach(d => d.close()); if (!IX) return; if (s && s.u) entrer(s.u, s.m, s.p, { hist:0 }); else if (V) accueil({ hist:0, y:yHub }); });
 
 /* ---------- le haut de la page ---------- */
@@ -242,15 +250,15 @@ function episode(u, N, Q){ const R = N.map(([s, n]) => [s, n, rangs(u, s)]), av 
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () => { if ($('#toast').parentNode === d) document.body.append($('#toast')); }));
 
 /* ---------- les boutons ---------- */
-function montrer(i){ const f = fichier(V.u, V.m), x = f && f.A.get(i); if (!x) return; if (!parcours().L.includes(x)) { V.p = '*'; history.replaceState({ ...V }, ''); tete(); page(); } const n = SEC.findIndex(g => g.L.includes(x)), s = document.querySelector(`#listes .sec[data-g="${n}"]`); if (s) { ouverts.add(SEC[n].n); const o = s.querySelector('.ouv'); if (o) o.setAttribute('aria-expanded', 'true'); remplir(s); const e = [...s.querySelectorAll('[data-i]')].find(z => z.dataset.i === i); if (e) e.scrollIntoView({ block:'center' }); } voir(x); }
+function montrer(i){ const f = fichier(V.u, V.m), x = f && f.A.get(i); if (!x) return; if (!parcours().L.includes(x)) { V.p = '*'; noter(); tete(); page(); } const n = SEC.findIndex(g => g.L.includes(x)), s = document.querySelector(`#listes .sec[data-g="${n}"]`); if (s) { ouverts.add(SEC[n].n); const o = s.querySelector('.ouv'); if (o) o.setAttribute('aria-expanded', 'true'); remplir(s); const e = [...s.querySelectorAll('[data-i]')].find(z => z.dataset.i === i); if (e) e.scrollIntoView({ block:'center' }); } voir(x); }
 $('#tete').addEventListener('click', e => { if (e.target.closest('[data-ret]')) retour(); });
 $('#page').addEventListener('click', e => { const b = e.target.closest('button,[data-rep]'); if (!b) return;
-  if (!V) { const r = e.target.closest('[data-rep]'), u = b.dataset.u || (r && r.dataset.rep); if (!u) return; yHub = scrollY; venu = true; entrer(u, r ? (seulLire(u) ? 'lire' : 'voir') : '', '', r ? {} : {}); return; }
+  if (!V) { const r = e.target.closest('[data-rep]'), u = b.dataset.u || (r && r.dataset.rep); if (!u) return; const m = r ? (seulLire(u) ? 'lire' : 'voir') : ''; if (doigt) return vers(u, m); yHub = scrollY; entrer(u, m, '', { neuf:1 }); return; }
   const li = b.closest('[data-i]'), x = li && fichier(V.u, V.m).A.get(li.dataset.i), sg = b.closest('[data-seg]');
   if (x) { if (b.hasAttribute('data-c')) cocher(V.u, V.m, [x], b.getAttribute('aria-pressed') !== 'true'); else if (b.hasAttribute('data-ok')) { if (cocher(V.u, V.m, [x], true)) $('#suiv').firstChild && $('#suiv').animate([{ opacity:.2 }, { opacity:1 }], 260); } else if (b.hasAttribute('data-aj')) ajouter(V.u, x); else if (b.dataset.film) UI.aller('watchlist', { id:b.dataset.film }); else if (vite && li.classList.contains('do') && sorti(x)) cocher(V.u, V.m, [x], !fait(V.u, V.m, x), true); else voir(x); return; }
   if (sg) { const v = b.dataset.v; if (sg.dataset.seg === 'm') { if (v !== V.m) entrer(V.u, v); return; } if (sg.dataset.seg === 'duo') { duo = v === '1'; LOC.set('univers-duo', duo ? 1 : 0); } else if (sg.dataset.seg === 'geste') { geste = v; LOC.set('univers-geste', v); } tete(); return page(); }
   if (b.hasAttribute('data-encore')) return entrer(V.u, V.m, V.p);
-  if (b.dataset.par != null) { V.p = b.dataset.par; types = []; cats = []; history.replaceState({ ...V }, ''); tete(); page(); const a = document.querySelector('.par [aria-pressed=true]'); if (a) a.scrollIntoView({ block:'nearest', inline:'center' }); avantP = 1; }
+  if (b.dataset.par != null) { V.p = b.dataset.par; types = []; cats = []; noter(); tete(); page(); const a = document.querySelector('.par [aria-pressed=true]'); if (a) a.scrollIntoView({ block:'nearest', inline:'center' }); avantP = 1; }
   else if (b.hasAttribute('data-reste')) { reste = !reste; b.setAttribute('aria-pressed', reste); listes(); } else if (b.hasAttribute('data-vite')) { vite = !vite; b.setAttribute('aria-pressed', vite); if (vite) toast('Touche un livre pour le cocher'); } else if (b.hasAttribute('data-vue')) { vueL = vueL === 'liste' ? 'etagere' : 'liste'; LOC.set('univers-vue', vueL); page(); }
   else if (b.hasAttribute('data-ou')) jensuis(); else if (b.hasAttribute('data-types') || b.hasAttribute('data-cats')) { const f = fichier(V.u, V.m), t = b.hasAttribute('data-types'), de = x => t ? x.k : cat(f, x), L = new Map(); parcours().L.forEach(x => { if (!L.has(de(x))) L.set(de(x), []); L.get(de(x)).push(x); });
     /* à droite de chaque choix : combien de vus sur combien */
@@ -268,14 +276,21 @@ async function connecter(){ let s; try { s = await needAuth(); } catch (e) { if 
     if (V && change0) entrer(V.u, V.m, V.p, { hist:0 }); else if (V) { maj(); etat(); if (V.m === 'voir') { reporter(V.u); affiches(V.u); } } else { const h = history.state; if (h && h.u && !demande) entrer(h.u, h.m, h.p, { hist:0 }); else { tete(); page(); } } }
   catch (e) { sonde = 'loin'; etat(); if (!IX) page(); LOC.retry(); return; }
   UI.ecouter(UI.canal('list-univers').on('postgres_changes', { event:'*', schema:'public', table:'lists', filter:'id=eq.' + ID }, p => { if (!p.new || !p.new.state) return; if (enCours) encore = true; else frais(p.new); }));
-  document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'hidden') { ecrire(); return; } T0 = jour0(); if (ops.length) { ecrire(); return; } relire().catch(() => {}); if (!djN) try { const [r] = await Promise.all([sb.from('lists').select('state').eq('id', 'dejavu').maybeSingle(), films()]); if (r.data && !djN) { mettreDj(r.data.state && r.data.state.L); maj(); } } catch (e) {} });
+  const frai = async () => { T0 = jour0(); if (ops.length) { ecrire(); return; } relire().catch(() => {}); if (!djN) try { const [r] = await Promise.all([sb.from('lists').select('state').eq('id', 'dejavu').maybeSingle(), films()]); if (r.data && !djN) { mettreDj(r.data.state && r.data.state.L); maj(); } } catch (e) {} };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') ecrire(); else frai(); });
+  /* page ressortie telle quelle par « retour » : on y remet ce qui a été coché entre-temps */
+  addEventListener('pageshow', e => { if (!e.persisted) return; enRoute = false; if (!V) history.replaceState(null, ''); if (!ops.length) { const c = LOC.get(ID), d = LOC.get('dejavu'); if (c) { base = normVu(c); rejouer(); } if (d && !djN) mettreDj(d.L); maj(); } frai(); });
   addEventListener('online', ecrire); addEventListener('pagehide', ecrire); }
 /* une nouvelle version des listes remplace l'ancienne sur l'appareil */
 async function menage(){ try { const c = await caches.open('pandora-photos'); for (const r of await c.keys()) if (/\/photo\/univers-/.test(r.url) && !r.url.endsWith('@' + IX.v)) await c.delete(r); } catch (e) {} }
 $('#logoutBtn').onclick = async () => { await sb.auth.signOut(); location.replace('./'); };
 if (!sb || !LOC.uid()) { if (sb) needAuth().catch(() => {}); return; }
 let demande = false; quickNames(); IX = normIx(LOC.get('univers')); { const c = LOC.get(ID); if (c) { base = normVu(c); rejouer(); } TM = normTm(LOC.get('univers-tm')); const d = LOC.get('dejavu'); if (d) mettreDj(d.L); const l = LOC.get('liste'); if (Array.isArray(l)) mettreFilms(l); if (IX) sonde = 'copie'; }
-{ const h = history.state; if (IX && h && h.u) entrer(h.u, h.m, h.p, { hist:0 }); else { tete(); page(); } } etat(); LOC.start(sb); connecter();
+const venue = arrivee(); if (venue) history.replaceState({ u:venue.u, m:venue.m, p:'', venu:venue.venu }, '');
+{ const h = history.state; if (IX && h && h.u) entrer(h.u, h.m, h.p, { hist:0 }); else { tete(); page();
+  /* retour à la liste des univers : si le navigateur n'a pas remis la page où elle était, on le fait */
+  if (h && h.y) { history.replaceState(null, ''); const f = () => requestAnimationFrame(() => requestAnimationFrame(() => { if (!scrollY) scrollTo(0, h.y); })); if (document.readyState === 'complete') f(); else addEventListener('load', f); } } } etat(); LOC.start(sb); connecter();
 /* arrivée depuis la recherche : « univers:titre » (« univers-l:livre » pour la lecture) */
-UI.pret(g => { if (!g.id && !g.u) return; demande = true; let n = 0; const go = () => { if (!IX || !pret) { if (n++ < 100) setTimeout(go, 100); return; } const [a, ...r] = String(g.id || g.u).split(':'), l = a.endsWith('-l'), u = a.replace(/-l$/, ''); if (UNI(u)) entrer(u, l ? 'lire' : r.length ? 'voir' : '', '', { id:r.join(':') }); }; go(); });
+let neuve = true; const viser = c => { demande = true; let n = 0; const go = () => { if (!IX || !pret) { if (n++ < 100) setTimeout(go, 100); return; } const [a, ...r] = String(c).split(':'), l = a.endsWith('-l'), u = a.replace(/-l$/, ''), m = l ? 'lire' : r.length ? 'voir' : '', id = r.join(':'); if (!UNI(u)) return; if (doigt && !deja && (!V || V.u !== u)) vers(u, m, id); else entrer(u, m, '', { id }); }, deja = neuve; go(); };
+UI.pret(g => { if (g.id || g.u) viser(g.id || g.u); }); if (venue && venue.id) viser(venue.u + (venue.m === 'lire' ? '-l' : '') + ':' + venue.id); neuve = false;
 })();
